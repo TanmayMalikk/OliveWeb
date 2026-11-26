@@ -785,7 +785,8 @@ service cloud.firestore {
         && data.lastMessageId is string && data.lastMessageId.size() <= 128
         && (!data.keys().hasAny(['lastSenderUid'])
           || (data.lastSenderUid is string && data.lastSenderUid.size() <= 128))
-        && ((!(data.keys().hasAny(['type']))
+        && (
+          ((!data.keys().hasAny(['type']) || data.type == 'DIRECT')
               && existsAfter(/databases/$(database)/documents/friendships/$(data.friendshipId))
               && data.participantIds == friendshipForConversation(data).participantIds
               && data.participantUsernames == friendshipForConversation(data).participantUsernames)

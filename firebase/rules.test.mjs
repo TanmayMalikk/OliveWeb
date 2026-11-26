@@ -617,6 +617,12 @@ test('users and safe contacts get encrypted private DMs and only the sender can 
 
   const roomKeys={'social-a':'wrapped-a','social-b':'wrapped-b'};
   const participantPublicKeys={'social-a':'alice-key','social-b':'bob-key'};
+  await assertSucceeds(updateDoc(doc(alice,'conversations/'+friendshipId),{updatedAt:serverTimestamp()}));
+  // Server-seeded direct chats may carry an explicit type. They keep the same membership checks.
+  await env.withSecurityRulesDisabled(async context =>
+    updateDoc(doc(context.firestore(),'conversations/'+friendshipId),{type:'DIRECT'}));
+  await assertFails(updateDoc(doc(charlie,'conversations/'+friendshipId),
+    {roomKeys,participantPublicKeys,updatedAt:serverTimestamp()}));
   await assertSucceeds(updateDoc(doc(alice,'conversations/'+friendshipId),
     {roomKeys,participantPublicKeys,updatedAt:serverTimestamp()}));
   const accountKeyId='123e4567-e89b-42d3-a456-426614174000';
