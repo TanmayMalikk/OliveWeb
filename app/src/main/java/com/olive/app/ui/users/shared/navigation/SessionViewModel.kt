@@ -661,9 +661,10 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      *
      * @param conversationId Unique identifier of the conversation or support ticket.
      * @param participantUid Participant user ID supplied to [addConversationParticipant].
+     * @param onAdded Runs once the contact has been added.
      */
-    fun addConversationParticipant(conversationId: String, participantUid: String) =
-        runtime.staffSupport.addParticipant(conversationId, participantUid)
+    fun addConversationParticipant(conversationId: String, participantUid: String, onAdded: () -> Unit = {}) =
+        runtime.staffSupport.addParticipant(conversationId, participantUid, onAdded)
     /**
      * Removes another member when the signed-in account owns this group chat.
      *

@@ -423,10 +423,12 @@
     <string name="chat_no_shared_items">لم تتم مشاركة ملفات أو عناصر أمان بعد.</string>
     <string name="chat_add_people">إضافة أشخاص</string>
     <string name="chat_add_person">إضافة %1$s</string>
+    <string name="chat_no_contacts_to_add">جميع جهات الاتصال المؤهلة موجودة بالفعل في هذه المحادثة. أضف صديقًا آخر لدعوته إلى هنا.</string>
     <string name="chat_remove_person">إزالة %1$s من هذه المجموعة</string>
     <string name="chat_request_staff_title">دعم الموظفين</string>
     <string name="chat_request_staff_description">أنشئ محادثة دعم منفصلة تضم جميع الأشخاص الموجودين في هذه المحادثة.</string>
     <string name="chat_request_staff_button">طلب موظف</string>
+    <string name="chat_action_requires_sign_in">سجّل الدخول عبر الإنترنت لإضافة أشخاص أو طلب دعم الموظفين.</string>
     <string name="chat_organization_member">فريق دعم Olive</string>
     <string name="chat_open_info">فتح معلومات المحادثة</string>
     <string name="shared_location_active_until">تمت مشاركة الموقع المباشر حتى %1$s</string>

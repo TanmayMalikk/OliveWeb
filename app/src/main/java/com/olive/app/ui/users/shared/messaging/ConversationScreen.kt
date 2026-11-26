@@ -202,7 +202,8 @@ internal fun ChatPane(
         return
     }
     Box(modifier.background(ChatPageBackground)) {
-        Column(Modifier.fillMaxSize()) {
+        val conversationAccessibility = if (showChatInfo) Modifier.semantics { hideFromAccessibility() } else Modifier
+        Column(Modifier.fillMaxSize().then(conversationAccessibility)) {
             ConversationHeader(
                 session, active, currentUid, chatHeaderFocus,
                 showBack = showBack,

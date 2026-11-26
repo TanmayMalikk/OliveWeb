@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
@@ -603,6 +604,7 @@ internal class MessageQueueDrainer(
 
 internal class SupportRepository(
     private val functions: FirebaseFunctions = FirebaseFunctions.getInstance("northamerica-northeast1"),
+    private val chatUser: () -> FirebaseUser? = { FirebaseAuth.getInstance().currentUser },
 ) {
     /**
      * Creates a new support ticket without sharing the safety plan.
@@ -664,7 +666,7 @@ internal class SupportRepository(
      * @param participantUid Participant user ID supplied to [addParticipant].
      */
     suspend fun addParticipant(conversationId: String, participantUid: String) {
-        functions.callJsonObject(
+        callChatAction(
             "conversationAddParticipant",
             mapOf("conversationId" to conversationId, "participantUid" to participantUid),
         )
@@ -677,10 +679,31 @@ internal class SupportRepository(
      * @return The resulting request staff for conversation string.
      */
     suspend fun requestStaffForConversation(conversationId: String): String =
-        functions.callJsonObject("conversationRequestStaff", mapOf("conversationId" to conversationId))
+        callChatAction("conversationRequestStaff", mapOf("conversationId" to conversationId))
             .optString("conversationId")
             .takeIf(String::isNotBlank)
             ?: error("The support chat was not created.")
+
+    /**
+     * Retries an authentication rejection once after refreshing the same account's token.
+     *
+     * @param name The callable that applies the chat action.
+     * @param data The arguments forwarded to the callable.
+     * @return The callable's response.
+     */
+    private suspend fun callChatAction(name: String, data: Map<String, Any>): JSONObject {
+        val user = checkNotNull(chatUser()) { "Sign in again to manage this chat." }
+        return try {
+            functions.callJsonObject(name, data)
+        } catch (failure: FirebaseFunctionsException) {
+            if (failure.code != FirebaseFunctionsException.Code.UNAUTHENTICATED || chatUser()?.uid != user.uid) {
+                throw failure
+            }
+            user.getIdToken(true).await()
+            if (chatUser()?.uid != user.uid) throw failure
+            functions.callJsonObject(name, data)
+        }
+    }
 
     /**
      * Removes one member after the server confirms the caller owns the group.

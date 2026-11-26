@@ -413,10 +413,12 @@
     <string name="chat_no_shared_items">尚未共享文件或安全项目。</string>
     <string name="chat_add_people">添加人员</string>
     <string name="chat_add_person">添加 %1$s</string>
+    <string name="chat_no_contacts_to_add">所有可添加的联系人都已在此聊天中。请先添加新好友，再邀请对方加入。</string>
     <string name="chat_remove_person">将 %1$s 移出此群聊</string>
     <string name="chat_request_staff_title">工作人员支持</string>
     <string name="chat_request_staff_description">创建一个单独的支持聊天，并保留此聊天中的所有人员。</string>
     <string name="chat_request_staff_button">请求工作人员</string>
+    <string name="chat_action_requires_sign_in">请联网登录后再添加人员或请求工作人员。</string>
     <string name="chat_organization_member">Olive 支持团队</string>
     <string name="chat_open_info">打开聊天信息</string>
     <string name="shared_location_active_until">实时位置共享至 %1$s</string>

@@ -5,7 +5,9 @@ import com.olive.app.ui.shared.OliveButton as Button
 import com.olive.app.ui.shared.OliveCard as Card
 import com.olive.app.ui.shared.OliveIconButton as IconButton
 import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.olive.app.R
@@ -109,7 +112,6 @@ private fun sharedChatItems(messages: List<ChatMessage>): List<SharedChatItem> =
  * @param onClose Callback invoked when close changes or occurs.
  * @param onOpenMedia Callback invoked when open media changes or occurs.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatInfoDialog(
     session: SessionViewModel,
@@ -143,7 +145,7 @@ internal fun ChatInfoDialog(
         session.messages.friends.filterNot { it.uid in conversation.participantIds }
     } else emptyList()
     val canRequestStaff = personalViewer && conversation.type != "SUPPORT" && conversation.closedAt == 0L
-    var requestedConversationId by remember { mutableStateOf("") }
+    var requestedConversationId by remember(conversation.id) { mutableStateOf("") }
     var showAddPeople by remember(conversation.id) { mutableStateOf(false) }
     val chatInfoScroll = rememberLazyListState()
 
@@ -157,15 +159,9 @@ internal fun ChatInfoDialog(
         }
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    ModalBottomSheet(
-        onDismissRequest = onClose,
-        sheetState = sheetState,
-        sheetGesturesEnabled = true,
-        containerColor = ChatPageBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
-        modifier = Modifier.fillMaxWidth().testTag("chat_info_screen")
-    ) {
+    val title = stringResource(if (showAddPeople) R.string.chat_add_people else R.string.chat_info)
+    BackHandler { if (showAddPeople) showAddPeople = false else onClose() }
+    ChatInfoSheet(title, onClose) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {
                 Row(
@@ -179,7 +175,7 @@ internal fun ChatInfoDialog(
                         }
                     }
                     Text(
-                        stringResource(if (showAddPeople) R.string.chat_add_people else R.string.chat_info),
+                        title,
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f),
                     )
@@ -188,6 +184,25 @@ internal fun ChatInfoDialog(
                             Text(stringResource(R.string.cancel))
                         }
                     }
+                }
+                if (session.staffSupport.saving > 0) LinearProgressIndicator(Modifier.fillMaxWidth())
+                session.staffSupport.addParticipantError?.let { message ->
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                            .testTag("chat_add_participant_error")
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                if (!showAddPeople) session.staffSupport.requestStaffError?.let { message ->
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                            .testTag("chat_request_staff_error")
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
                 val contentPadding = PaddingValues(
                     start = 20.dp, top = 16.dp, end = 20.dp, bottom = if (quickExit != null) 92.dp else 24.dp,
@@ -198,11 +213,19 @@ internal fun ChatInfoDialog(
                         contentPadding = contentPadding,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        if (candidates.isEmpty()) item {
+                            Text(
+                                stringResource(R.string.chat_no_contacts_to_add),
+                                color = Muted,
+                                modifier = Modifier.testTag("chat_add_people_empty"),
+                            )
+                        }
                         items(candidates, key = { it.uid }) { friend ->
                             OutlinedButton(
                                 onClick = {
-                                    session.messages.addConversationParticipant(conversation.id, friend.uid)
-                                    showAddPeople = false
+                                    session.messages.addConversationParticipant(conversation.id, friend.uid) {
+                                        showAddPeople = false
+                                    }
                                 },
                                 enabled = session.staffSupport.saving == 0,
                                 shape = RoundedCornerShape(14.dp),
@@ -331,22 +354,13 @@ internal fun ChatInfoDialog(
                         ) }
                     }
 
-                    session.staffSupport.addParticipantError?.let { message ->
-                        item {
-                            Text(
-                                message,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.testTag("chat_add_participant_error"),
-                            )
-                        }
-                    }
                     if (canAddPeople) {
                         item {
                             HorizontalDivider()
                             Spacer(Modifier.height(12.dp))
                             OutlinedButton(
                                 onClick = { showAddPeople = true },
-                                enabled = candidates.isNotEmpty() && session.staffSupport.saving == 0,
+                                enabled = session.staffSupport.saving == 0,
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth().height(52.dp)
                                     .testTag("chat_add_people"),
@@ -399,15 +413,6 @@ internal fun ChatInfoDialog(
                                 Text(
                                     stringResource(R.string.chat_request_staff_button),
                                     Modifier.padding(start = 8.dp),
-                                )
-                            }
-                        }
-                        session.staffSupport.requestStaffError?.let { message ->
-                            item {
-                                Text(
-                                    message,
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.testTag("chat_request_staff_error"),
                                 )
                             }
                         }
@@ -480,6 +485,37 @@ internal fun ChatInfoDialog(
                 )
             }
         }
+    }
+}
+
+/**
+ * Hosts Chat Info in the conversation window with a scrim and a bounded, scrollable panel.
+ *
+ * @param title The accessibility pane title.
+ * @param onClose Dismisses the panel when the scrim is pressed.
+ * @param content The details or contact picker.
+ */
+@Composable
+private fun ChatInfoSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val sheetHeight = maxHeight * 0.94f
+        Box(
+            Modifier.matchParentSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = stringResource(R.string.close),
+                    onClick = onClose,
+                ),
+        )
+        Surface(
+            modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp).fillMaxWidth()
+                .heightIn(max = sheetHeight).testTag("chat_info_screen")
+                .semantics { paneTitle = title },
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            color = ChatPageBackground,
+            content = content,
+        )
     }
 }
 

@@ -417,10 +417,12 @@
     <string name="chat_no_shared_items">Aucun fichier ni élément de sécurité n’a encore été partagé.</string>
     <string name="chat_add_people">Ajouter des personnes</string>
     <string name="chat_add_person">Ajouter %1$s</string>
+    <string name="chat_no_contacts_to_add">Tous les contacts admissibles sont déjà dans cette discussion. Ajoutez un autre ami pour l’inviter ici.</string>
     <string name="chat_remove_person">Retirer %1$s de ce groupe</string>
     <string name="chat_request_staff_title">Soutien du personnel</string>
     <string name="chat_request_staff_description">Créer une discussion de soutien séparée avec toutes les personnes déjà présentes.</string>
     <string name="chat_request_staff_button">Demander du personnel</string>
+    <string name="chat_action_requires_sign_in">Connectez-vous en ligne pour ajouter des personnes ou demander du soutien.</string>
     <string name="chat_organization_member">Équipe de soutien Olive</string>
     <string name="chat_open_info">Ouvrir les infos sur la discussion</string>
     <string name="shared_location_active_until">Position en direct partagée jusqu’à %1$s</string>
