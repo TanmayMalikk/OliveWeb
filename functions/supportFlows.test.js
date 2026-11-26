@@ -108,6 +108,31 @@ test("requesting staff makes a separate numbered ticket and closing it clears wo
   assert.equal(f.records.get("safetyStaff/staff").activeCount, 0);
   assert.equal(f.records.get("conversations/chat").supportConversationId, undefined);
 });
+
+test("an open legacy DM can request staff without changing the original chat type or members", async () => {
+  const f = prepared();
+  const conversationId = "friend--owner";
+  const sourcePath = `conversations/${conversationId}`;
+  const source = {friendshipId: conversationId, participantIds: ["owner", "friend"]};
+  Object.assign(f.profiles.get("staff"), {email: "staff@example.invalid", dob: "1990-01-01"});
+  f.records.set(sourcePath, {...source, closedAt: 123});
+  await assert.rejects(f.api.conversationRequestStaff({data: {conversationId}}), {code: "failed-precondition"});
+  f.records.set(sourcePath, {...source, type: "SUPPORT"});
+  await assert.rejects(f.api.conversationRequestStaff({data: {conversationId}}), {code: "failed-precondition"});
+  f.records.set(sourcePath, {...source, friendshipId: "different"});
+  await assert.rejects(f.api.conversationRequestStaff({data: {conversationId}}), {code: "failed-precondition"});
+  f.records.set(sourcePath, source);
+  const result = await f.api.conversationRequestStaff({data: {conversationId}});
+  const ticket = f.records.get(`conversations/${result.conversationId}`);
+  assert.equal(ticket.type, "SUPPORT");
+  assert.equal(ticket.sourceConversationId, conversationId);
+  assert.deepEqual(ticket.participantIds, ["owner", "friend", "staff"]);
+  const original = f.records.get(sourcePath);
+  assert.equal(original.type, undefined);
+  assert.deepEqual(original.participantIds, source.participantIds);
+  assert.equal(original.supportConversationId, result.conversationId);
+});
+
 test("consultations reuse active ticket numbers and reserve new numbers after stopping", async () => {
   const f = prepared(), api = f.load("safetyConsultations");
   f.records.set("safetyPlans/owner", {ownerUid: "owner", fields: {}, consultationRequested: false});

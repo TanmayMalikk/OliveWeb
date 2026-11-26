@@ -399,7 +399,14 @@ exports.conversationRequestStaff = onCall({invoker: "public"}, async (request) =
   if (!sourceSnapshot.exists) throw new HttpsError("not-found", "Conversation not found.");
   const source = sourceSnapshot.data();
   const personalParticipantUids = Array.isArray(source.participantIds) ? source.participantIds : [];
-  if (!["DIRECT", "GROUP"].includes(source.type) || source.closedAt ||
+  // Older DMs use the sorted friendship ID as the document ID and omit the type.
+  const legacyDirect = source.type === undefined &&
+    source.friendshipId === sourceConversationId &&
+    personalParticipantUids.length === 2 &&
+    personalParticipantUids.every(uid => typeof uid === "string" && uid.length > 0) &&
+    personalParticipantUids[0] !== personalParticipantUids[1] &&
+    [...personalParticipantUids].sort().join("--") === sourceConversationId;
+  if ((!["DIRECT", "GROUP"].includes(source.type) && !legacyDirect) || source.closedAt ||
       !personalParticipantUids.includes(caller.uid)) {
     throw new HttpsError("failed-precondition", "Only an open personal chat can request staff.");
   }
