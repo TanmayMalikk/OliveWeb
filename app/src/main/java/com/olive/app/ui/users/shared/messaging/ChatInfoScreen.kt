@@ -9,6 +9,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -143,46 +144,8 @@ internal fun ChatInfoDialog(
     } else emptyList()
     val canRequestStaff = personalViewer && conversation.type != "SUPPORT" && conversation.closedAt == 0L
     var requestedConversationId by remember { mutableStateOf("") }
-    var showAddPeople by remember { mutableStateOf(false) }
-
-    // Shows accepted Users and Safe Contacts in one picker instead of filling the page with buttons.
-    if (showAddPeople) {
-        AlertDialog(
-            onDismissRequest = { showAddPeople = false },
-            title = { Text(stringResource(R.string.chat_add_people)) },
-            text = {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.testTag("chat_add_people_list"),
-                ) {
-                    items(candidates, key = { "picker-${it.uid}" }) { friend ->
-                        OutlinedButton(
-                            onClick = {
-                                session.messages.addConversationParticipant(conversation.id, friend.uid)
-                                showAddPeople = false
-                            },
-                            enabled = session.staffSupport.saving == 0,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().height(52.dp)
-                                .testTag("chat_add_${friend.uid}"),
-                        ) {
-                            Icon(Icons.Outlined.PersonAdd, null)
-                            Text(
-                                stringResource(R.string.chat_add_person, friend.username),
-                                Modifier.padding(start = 8.dp),
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                OutlinedButton(onClick = { showAddPeople = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
-    }
+    var showAddPeople by remember(conversation.id) { mutableStateOf(false) }
+    val chatInfoScroll = rememberLazyListState()
 
     // Opens the new support chat after the live conversation listener receives it from Firebase.
     LaunchedEffect(requestedConversationId, session.messages.conversations) {
@@ -210,20 +173,56 @@ internal fun ChatInfoDialog(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onClose, modifier = Modifier.testTag("chat_info_back")) {
-                        Icon(Icons.Outlined.Close, stringResource(R.string.close))
+                    if (!showAddPeople) {
+                        IconButton(onClick = onClose, modifier = Modifier.testTag("chat_info_back")) {
+                            Icon(Icons.Outlined.Close, stringResource(R.string.close))
+                        }
                     }
                     Text(
-                        stringResource(R.string.chat_info),
+                        stringResource(if (showAddPeople) R.string.chat_add_people else R.string.chat_info),
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f),
                     )
+                    if (showAddPeople) {
+                        TextButton(onClick = { showAddPeople = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    }
+                }
+                val contentPadding = PaddingValues(
+                    start = 20.dp, top = 16.dp, end = 20.dp, bottom = if (quickExit != null) 92.dp else 24.dp,
+                )
+                if (showAddPeople) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().testTag("chat_add_people_list"),
+                        contentPadding = contentPadding,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(candidates, key = { it.uid }) { friend ->
+                            OutlinedButton(
+                                onClick = {
+                                    session.messages.addConversationParticipant(conversation.id, friend.uid)
+                                    showAddPeople = false
+                                },
+                                enabled = session.staffSupport.saving == 0,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                    .testTag("chat_add_${friend.uid}"),
+                            ) {
+                                Icon(Icons.Outlined.PersonAdd, null)
+                                Text(
+                                    stringResource(R.string.chat_add_person, friend.username),
+                                    Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                    return@Column
                 }
                 LazyColumn(
                     Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(
-                        start = 20.dp, top = 16.dp, end = 20.dp, bottom = if (quickExit != null) 92.dp else 24.dp,
-                    ),
+                    state = chatInfoScroll,
+                    contentPadding = contentPadding,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item {

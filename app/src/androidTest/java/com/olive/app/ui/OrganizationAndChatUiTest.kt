@@ -353,7 +353,7 @@ class OrganizationAndChatUiTest {
         scrollDialogTo(hasTestTag("chat_remove_member"))
         compose.onNodeWithTag("chat_remove_member").assertIsEnabled()
         scrollDialogTo(hasTestTag("chat_add_people"))
-        compose.onNodeWithTag("chat_add_people").performClick()
+        compose.onNodeWithTag("chat_add_people").performTouchInput { click() }
         compose.onNodeWithTag("chat_add_new").assertIsDisplayed()
         compose.onNodeWithTag("chat_add_member").assertDoesNotExist()
         compose.onNodeWithText(text(R.string.cancel)).performClick()
