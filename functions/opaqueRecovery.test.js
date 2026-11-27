@@ -86,7 +86,7 @@ test("opaque recovery requires an existing version-one encrypted account keyset"
   }
 });
 
-test("opaque recovery rate-limits after 5 failed unlock attempts until cooldown expires", () => {
+test("opaque recovery rate-limits after five reserved starts until cooldown expires", () => {
   const start = 1_700_000_000_000;
   let state = null;
   for (let attempt = 1; attempt < opaqueRecovery.MAX_UNLOCK_ATTEMPTS; attempt++) {
@@ -108,6 +108,14 @@ test("opaque recovery rate-limits after 5 failed unlock attempts until cooldown 
   const afterExpiry = opaqueRecovery.nextThrottleState(state, state.lockedUntil + 1);
   assert.equal(afterExpiry.failedAttempts, 1);
   assert.equal(afterExpiry.lockedUntil, 0);
+});
+
+test("a quiet recovery window expires without carrying old partial attempt counts forever", () => {
+  const now = 1_700_000_000_000;
+  const previous = {failedAttempts: 4, lockedUntil: 0, updatedAt: now};
+  const next = opaqueRecovery.nextThrottleState(previous, now + opaqueRecovery.THROTTLE_WINDOW_MS);
+  assert.equal(next.failedAttempts, 1);
+  assert.equal(next.lockedUntil, 0);
 });
 
 test("opaque recovery fails closed when its persistent server setup is unavailable", async () => {

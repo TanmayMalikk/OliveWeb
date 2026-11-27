@@ -70,6 +70,48 @@ async function createAndroidCompatibleEnvelope(
 }
 
 describe("OPAQUE password recovery flow", () => {
+  it("recovers the original ARK with the new password after finalization was interrupted", async () => {
+    await opaque.ready;
+    const uid = "pending-user";
+    const serverSetup = opaque.server.createSetup();
+    const ark = crypto.getRandomValues(new Uint8Array(32));
+    function register(password: string) {
+      const start = opaque.client.startRegistration({ password });
+      const response = opaque.server.createRegistrationResponse({
+        serverSetup, userIdentifier: uid, registrationRequest: start.registrationRequest,
+      });
+      return opaque.client.finishRegistration({ password,
+        clientRegistrationState: start.clientRegistrationState, registrationResponse: response.registrationResponse,
+      });
+    }
+    const old = register("OriginalPassword123!");
+    const pending = register("NewAccountPassword456!");
+    const envelope = await encryptOpaqueRecoveryEnvelope({ accountId: uid,
+      opaqueRecordId: "rec_pending_123456789", exportKeyBase64Url: pending.exportKey, recoveryKey: ark,
+    });
+    let pendingState = "";
+    let completedPending = false;
+    const flow = createOpaqueRecoveryFlow(async (name, raw) => {
+      const data = raw as Record<string, unknown>;
+      if (name === "opaqueRecoveryBeginUnlock") {
+        const common = {serverSetup, userIdentifier: uid, startLoginRequest: data.startLoginRequest as string};
+        const active = opaque.server.startLogin({...common, registrationRecord: old.registrationRecord});
+        const staged = opaque.server.startLogin({...common, registrationRecord: pending.registrationRecord});
+        pendingState = staged.serverLoginState;
+        return {sessionId: "session-pending", loginResponse: active.loginResponse, pendingLoginResponse: staged.loginResponse};
+      }
+      expect(name).toBe("opaqueRecoveryFinishUnlock");
+      expect(data.usePending).toBe(true);
+      opaque.server.finishLogin({serverLoginState: pendingState, finishLoginRequest: data.finishLoginRequest as string});
+      completedPending = true;
+      return {envelope};
+    });
+    const recovered = await flow.unlock(uid, "NewAccountPassword456!");
+    expect(recovered).toEqual(ark);
+    expect(completedPending).toBe(true);
+    recovered.fill(0);
+  });
+
   it("completes OPAQUE login exchange and decrypts an Android-compatible ARK envelope", async () => {
     await opaque.ready;
     const accountId = "user_alpha-1";
@@ -198,6 +240,23 @@ describe("OPAQUE password recovery flow", () => {
     ));
 
     await expect(flow.unlock("user-a", "SomePassword1!")).rejects.toThrow("15 minutes");
+  });
+
+  it("requires a staging-capable backend before accepting recovery preparation", async () => {
+    await opaque.ready;
+    const serverSetup = opaque.server.createSetup();
+    const calls: string[] = [];
+    const flow = createOpaqueRecoveryFlow(async (name, data) => {
+      calls.push(name);
+      if (name === "opaqueRecoveryBeginRegistration") {
+        return opaque.server.createRegistrationResponse({serverSetup, userIdentifier: "user-a",
+          registrationRequest: (data as {registrationRequest: string}).registrationRequest});
+      }
+      return {success: true}; // Missing the explicit prepared acknowledgement.
+    });
+    await expect(flow.prepareRotation("user-a", "NewAccountPassword456!", crypto.getRandomValues(new Uint8Array(32))))
+      .rejects.toThrow("Update the recovery service");
+    expect(calls).toEqual(["opaqueRecoveryBeginRegistration", "opaqueRecoveryPrepareRotation"]);
   });
 
   it("encrypts and decrypts an OPAQUE envelope and rejects tampered/mismatched metadata", async () => {

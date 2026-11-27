@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 class SessionSettingsPersistenceTest {
     private val identity=AccountIdentity("owner","fixture_owner")
     private val profile=UserProfile("fixture_owner","Synthetic owner","","","2000-01-01","English","","Edmonton",InputPolicy.triggerHash("moon garden"),address=DeliveryAddress(city="Edmonton"))
-    private fun fixture()=SessionRuntimeFixture().also { f ->
+    private fun fixture()=SessionRuntimeFixture(accountKeysetsOverride = mock(AccountKeysetRepository::class.java)).also { f ->
         f.runtime.enrollment=f.runtime.store.enroll(identity,profile,"123456")
         f.runtime.state.profile=profile
         f.runtime.state.page=SafePage.Settings
@@ -60,6 +60,7 @@ class SessionSettingsPersistenceTest {
     @Test
     fun passwordValidationBlocksMismatchesAndTheSuccessfulChangeRecordsOnlyHiddenAuditValues()=runBlocking<Unit> {
         fixture().use { f ->
+            `when`(f.runtime.accountKeysetRepository!!.isPasswordRecoveryEnrolled("owner")).thenReturn(false)
             f.runtime.settings.changePassword("","NewSecret!123","NewSecret!123")
             assertEquals("enter_your_current_password",f.runtime.state.message)
             f.runtime.settings.changePassword("old","NewSecret!123","different")

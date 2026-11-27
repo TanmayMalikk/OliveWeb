@@ -558,8 +558,26 @@ class SessionPasswordRecoveryTest {
     }
 
     @Test
-    fun changePasswordTriggersRotationWhenPasswordRecoveryIsEnrolled() = runBlocking<Unit> {
-        var rotatedOld: String? = null
+    fun changePasswordStagesRecoveryBeforeFirebaseAndFinalizesAfterward() =
+        verifyPasswordChangeSynchronization()
+
+    @Test
+    fun failedRecoveryPreparationLeavesFirebasePasswordUnchanged() =
+        verifyPasswordChangeSynchronization(failStage = true)
+
+    @Test
+    fun failedFinalizationReportsNewPasswordAndKeepsRecoveryStage() =
+        verifyPasswordChangeSynchronization(failCommit = true)
+
+    @Test
+    fun definitiveFirebaseRejectionDiscardsStageAndKeepsActiveRecovery() =
+        verifyPasswordChangeSynchronization(rejectFirebase = true)
+
+    private fun verifyPasswordChangeSynchronization(
+        failStage: Boolean = false, failCommit: Boolean = false, rejectFirebase: Boolean = false,
+    ) = runBlocking<Unit> {
+        val events = mutableListOf<String>()
+        var oldEnvelope: Map<String, Any>? = null
         val rotatingClient = object : OpaqueClientProtocol {
             override suspend fun startRegistration(password: String) = OpaqueClientProtocol.RegistrationStart("state", "req")
             override suspend fun finishRegistration(state: String, response: String, password: String) =
@@ -572,48 +590,69 @@ class SessionPasswordRecoveryTest {
             callable = AccountRecoveryCallable { name, data ->
                 when (name) {
                     "opaqueRecoveryBeginUnlock" -> mapOf("sessionId" to "sess_1", "loginResponse" to "srvLogin")
+                    "opaqueRecoveryFinishUnlock" -> mapOf("envelope" to oldEnvelope)
                     "opaqueRecoveryBeginRegistration" -> mapOf("registrationResponse" to "srvReg")
-                    "opaqueRecoveryRotate" -> {
-                        rotatedOld = "rotated"
+                    "opaqueRecoveryPrepareRotation" -> {
+                        assertEquals(true, data["prepareOnly"])
+                        events += "prepare"
+                        if (failStage) error("Stage failed")
+                        mapOf("success" to true, "prepared" to true)
+                    }
+                    "opaqueRecoveryCompleteRotation" -> {
+                        if (data["abort"] == true) events += "abort" else {
+                            events += "commit"
+                            if (failCommit) error("Lost finalization response")
+                        }
                         mapOf("success" to true)
                     }
-                    else -> emptyMap<String, Any?>()
+                    else -> error("Unexpected callable $name")
                 }
             },
-            authenticator = AccountRecoveryAuthenticator { _, _ -> },
+            authenticator = AccountRecoveryAuthenticator { _, credential -> events += "auth:$credential" },
             opaqueClient = rotatingClient,
         )
-
-        val keysetRepo = mock(com.olive.app.data.account.AccountKeysetRepository::class.java)
-
-        SessionRuntimeFixture(
-            accountKeysetsOverride = keysetRepo,
-            opaqueRecoveryOverride = rotatingRepo
-        ).use { fixture ->
+        val keysetRepo = mock(AccountKeysetRepository::class.java)
+        `when`(keysetRepo.isPasswordRecoveryEnrolled(uid)).thenReturn(true)
+        SessionRuntimeFixture(accountKeysetsOverride = keysetRepo, opaqueRecoveryOverride = rotatingRepo).use { fixture ->
             val runtime = fixture.runtime
             val identity = AccountIdentity(uid, "fixture_owner")
-            val profile = UserProfile(
-                "fixture_owner", "Synthetic enrolled user", "", "", "2000-01-01",
-                "English", "", "", InputPolicy.triggerHash("moon garden")
-            )
+            val profile = UserProfile("fixture_owner", "Synthetic enrolled user", "", "", "2000-01-01",
+                "English", "", "", InputPolicy.triggerHash("moon garden"))
             runtime.enrollment = runtime.store.enroll(identity, profile, "123456")
             runtime.state.profile = profile
             runtime.pinAuthorizedUid = uid
             runtime.pinAuthorizedEpoch = runtime.epoch
             runtime.state.screen = SessionScreen.Safe
-            runtime.state.accountRole = AccountRole.USER
-            runtime.state.passwordRecoveryEnrolled = true
-
-            // Enroll a local keyset and device record properly via protectDeviceRecoveryKey
-            enrollDeviceArk(runtime)
-
+            // Deliberately unknown UI state: the server's enrolled result must still be honored.
+            runtime.state.passwordRecoveryEnrolled = null
+            val ark = AccountRecoveryKey.generate()
+            val keyset = AccountKeysetEnvelope.create(uid, ark)
+            runtime.settings.protectDeviceRecoveryKey(uid, ark, keyset, runtime.epoch)
+            oldEnvelope = com.olive.app.security.OpaquePasswordRecoveryEnvelope.create(
+                uid, "rec_original_123456789", ByteArray(32), ark,
+            ).toMap()
             val newPassword = "NewPassword456!"
+            `when`(fixture.accounts.changePassword(identity, password, newPassword)).thenAnswer {
+                events += "firebase"
+                if (rejectFirebase) throw FirebaseAuthInvalidCredentialsException("ERROR_WEAK_PASSWORD", "Rejected")
+                Unit
+            }
             runtime.settings.changePassword(password, newPassword, newPassword)
             fixture.await { !runtime.state.busy }
-
             assertNull(runtime.state.deviceLockRequest)
-            assertEquals("password_changed", runtime.state.message)
-            assertEquals("rotated", rotatedOld)
+            if (failStage) {
+                assertFalse(events.contains("firebase"))
+                assertFalse(events.contains("commit"))
+            } else if (rejectFirebase) {
+                assertTrue(events.contains("abort"))
+                assertFalse(events.contains("commit"))
+            } else {
+                assertTrue(events.indexOf("prepare") < events.indexOf("firebase"))
+                assertTrue(events.indexOf("firebase") < events.indexOf("commit"))
+                assertTrue(events.contains("auth:$newPassword"))
+                assertEquals(if (failCommit) "password_changed_recovery_pending" else "password_changed", runtime.state.message)
+                assertFalse(events.contains("abort"))
+            }
         }
     }
 

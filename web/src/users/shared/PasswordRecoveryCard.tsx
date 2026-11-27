@@ -19,7 +19,7 @@ export function PasswordRecoveryCard({
     <section className="panel" data-walkthrough-id="settings-password-recovery">
       <h2>Password recovery</h2>
       <p>
-        Use your account password as a zero-knowledge recovery method so you can unlock encrypted documents, notes, and conversations across devices.
+        Use your account password to unlock encrypted documents, notes, and conversations across devices. Recovery keys stay on your device; Firebase Authentication separately verifies your sign-in password.
       </p>
       {s.passwordRecoveryEnrolled === null ? (
         <p className="help-note">Checking recovery status…</p>
@@ -28,18 +28,16 @@ export function PasswordRecoveryCard({
           <p className="help-note">
             <ShieldCheck size={16} aria-hidden="true" /> Password recovery is active for this account.
           </p>
-          {s.hasEncryptedAccess ? (
-            <p className="help-note">
-              Encrypted access is unlocked for this browser tab.
-            </p>
-          ) : (
+          {s.hasEncryptedAccess && (
+            <p className="help-note">Encrypted access is unlocked for this browser tab. You can also verify your current password to finish a pending recovery update.</p>
+          )}
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 const entered = password;
                 setPassword("");
                 void s.perform(async () => {
-                  await s.recoverEncryptedAccess(entered);
+                  await s.recoverEncryptedAccess(entered, s.hasEncryptedAccess);
                   s.clearMessage();
                   onNotice?.("Encrypted documents and messages are unlocked for this browser tab.");
                 });
@@ -58,10 +56,9 @@ export function PasswordRecoveryCard({
                 }
               />
               <Button type="submit" disabled={s.busy || !password}>
-                {s.busy ? "Unlocking…" : "Unlock encrypted access"}
+                {s.busy ? "Verifying…" : s.hasEncryptedAccess ? "Verify and synchronize recovery" : "Unlock encrypted access"}
               </Button>
             </form>
-          )}
         </>
       ) : s.passwordRecoveryKeysetExists ? (
         <p className="help-note">

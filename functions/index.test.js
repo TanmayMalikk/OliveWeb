@@ -85,6 +85,7 @@ test("deployment keeps the existing callable endpoint names", () => {
     "adminListAccounts", "adminCreateAccount", "adminDeleteAccount", "createPublicAccount",
     "opaqueRecoveryBeginRegistration", "opaqueRecoveryFinishRegistration", "opaqueRecoveryBeginUnlock",
     "opaqueRecoveryFinishUnlock", "opaqueRecoveryRotate", "opaqueRecoveryRemove",
+    "opaqueRecoveryPrepareRotation", "opaqueRecoveryCompleteRotation",
     "completeOrganizationProfile", "resolveOrganizationLogin", "restoreOrganizationLoginAlias",
     "safetyPlanSync", "safetyPlanConsultations", "safetyPlanAvailability", "safetyPlanConsult",
     "safetyPlanShareContacts", "safetyPlanMediaRecipients", "safetyPlansSharedWithMe", "mediaCreateUpload",

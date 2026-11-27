@@ -414,6 +414,7 @@ internal fun SettingsEditor(session: SessionViewModel, profile: UserProfile) {
                                     stringResource(R.string.change_password)
                                 )
                             }
+                            PasswordRecoverySyncSection(session)
                         }
                         if (userRole) {
                             SettingsSection(uiText(R.string.entry_pin_setup), targetId = "settings_card_entry_pin") {

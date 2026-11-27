@@ -89,30 +89,38 @@ export async function enrollBrowserAccountRecovery(
   }
 }
 
-/** Rotates an enrolled account's OPAQUE password recovery envelope after a password change. */
-export async function rotateBrowserPasswordRecovery(
+/** Stages recovery before Firebase changes; active recovery stays usable until finalization. */
+export async function prepareBrowserPasswordRecoveryChange(
   uid: string,
   currentPassword: string,
   newPassword: string,
-): Promise<void> {
+): Promise<{ commit: () => Promise<void>; abort: () => Promise<void> }> {
+  await reauthenticateForRecovery(uid, currentPassword);
   const { db, functions } = await firebase();
-  const { doc, getDoc } = await import("firebase/firestore");
+  const { doc, getDocFromServer } = await import("firebase/firestore");
   const { httpsCallable } = await import("firebase/functions");
-  const snapshot = await getDoc(doc(db, "accountKeysets", uid));
-  if (!snapshot.exists()) return;
+  // A stale cached absence must never cause an enrolled account to skip recovery rotation.
+  const snapshot = await getDocFromServer(doc(db, "accountKeysets", uid));
+  if (!snapshot.exists()) return { commit: async () => {}, abort: async () => {} };
   const data = snapshot.data() as AccountKeysetEnvelope & { passwordRecovery?: unknown };
-  if (!data.passwordRecovery || typeof data.passwordRecovery !== "object") return;
-
-  await reauthenticateForRecovery(uid, newPassword);
+  if (!data.passwordRecovery || typeof data.passwordRecovery !== "object") {
+    return { commit: async () => {}, abort: async () => {} };
+  }
   const flow = createOpaqueRecoveryFlow(
     async (name, payload) => (await httpsCallable(functions, name)(payload)).data,
   );
   const recoveryKey = await flow.unlock(uid, currentPassword);
   try {
-    await flow.rotate(uid, newPassword, recoveryKey);
-    if (!accountKeysetSession.current(uid)) {
-      accountKeysetSession.install(await unlockAccountKeyset(uid, recoveryKey, data));
-    }
+    const keyset = await unlockAccountKeyset(uid, recoveryKey, data);
+    const prepared = await flow.prepareRotation(uid, newPassword, recoveryKey);
+    return {
+      commit: async () => {
+        await reauthenticateForRecovery(uid, newPassword);
+        await flow.completeRotation(prepared.opaqueRecordId);
+        accountKeysetSession.install(keyset);
+      },
+      abort: () => flow.completeRotation(prepared.opaqueRecordId, true),
+    };
   } finally {
     recoveryKey.fill(0);
   }
@@ -122,7 +130,11 @@ export async function rotateBrowserPasswordRecovery(
 export async function recoverBrowserAccountKeyset(
   uid: string,
   password: string,
+  verifyCurrentPassword = false,
 ): Promise<void> {
+  // Keep legacy recovery usable with its previous account password. An explicit
+  // synchronization action, however, must verify the current sign-in password.
+  if (verifyCurrentPassword) await reauthenticateForRecovery(uid, password);
   const { db, functions } = await firebase();
   const { doc, getDoc } = await import("firebase/firestore");
   const { httpsCallable } = await import("firebase/functions");

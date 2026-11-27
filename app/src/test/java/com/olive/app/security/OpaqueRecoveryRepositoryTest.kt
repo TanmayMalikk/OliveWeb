@@ -138,6 +138,45 @@ class OpaqueRecoveryRepositoryTest {
     }
 
     @Test
+    fun `pending password recovery uses its proof and clears export keys on completion failure`() = runBlocking<Unit> {
+        for (failCompletion in listOf(false, true)) {
+            var deliveredKey: ByteArray? = null
+            val envelope = OpaquePasswordRecoveryEnvelope.create(
+                accountId, "rec_pending_123456789", exportKey.copyOf(), recoveryKey,
+            )
+            val client = object : OpaqueClientProtocol {
+                override suspend fun startRegistration(password: String) = error("Unused")
+                override suspend fun finishRegistration(state: String, response: String, password: String) = error("Unused")
+                override suspend fun startLogin(password: String) = OpaqueClientProtocol.LoginStart("state", "request")
+                override suspend fun finishLogin(state: String, response: String, password: String): OpaqueClientProtocol.LoginFinish? {
+                    if (response != "pending-response") return null
+                    val key = exportKey.copyOf()
+                    deliveredKey = key
+                    return OpaqueClientProtocol.LoginFinish("pending-proof", key)
+                }
+            }
+            val repository = OpaqueRecoveryRepository(opaqueClient = client,
+                callable = AccountRecoveryCallable { name, data ->
+                    when (name) {
+                        "opaqueRecoveryBeginUnlock" -> mapOf("sessionId" to "session", "loginResponse" to "old-response", "pendingLoginResponse" to "pending-response")
+                        "opaqueRecoveryFinishUnlock" -> {
+                            assertEquals(true, data["usePending"])
+                            assertEquals("pending-proof", data["finishLoginRequest"])
+                            if (failCompletion) error("Disconnected")
+                            mapOf("envelope" to envelope.toMap())
+                        }
+                        else -> error("Unexpected callable")
+                    }
+                })
+            val result = runCatching { repository.unlock(accountId, "NewAccountPassword456!") }
+            if (failCompletion) assertTrue(result.isFailure) else assertTrue(
+                recoveryKey.encodedCopy().contentEquals(result.getOrThrow().encodedCopy())
+            )
+            assertTrue(checkNotNull(deliveredKey).all { it == 0.toByte() })
+        }
+    }
+
+    @Test
     fun `password change rotates OPAQUE record and recovery envelope`() = runBlocking {
         val calls = mutableListOf<Pair<String, Map<String, Any?>>>()
         val fakeCallable = AccountRecoveryCallable { name, data ->
