@@ -288,6 +288,7 @@ sealed interface VoipSessionState {
         val microphoneMuted: Boolean,
         val speakerEnabled: Boolean = false,
         val remoteParticipantCount: Int = 0,
+        val connectedAtElapsedRealtime: Long? = null,
     ) : VoipSessionState
     data class Leaving(val call: VoipCall) : VoipSessionState
     data class Error(val call: VoipCall?, val message: String) : VoipSessionState
@@ -296,7 +297,8 @@ sealed interface VoipSessionState {
 /** Coordinates VoIP API calls and LiveKit audio sessions. */
 class VoipSessionController(
     private val voipManager: VoipManager,
-    private val audioSession: VoipAudioSession
+    private val audioSession: VoipAudioSession,
+    private val elapsedRealtime: () -> Long = android.os.SystemClock::elapsedRealtime,
 ) {
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow<VoipSessionState>(VoipSessionState.Idle)
@@ -309,7 +311,11 @@ class VoipSessionController(
             remoteParticipantCount = count.coerceAtLeast(0)
             val active = mutableState.value as? VoipSessionState.Active
             if (active != null) {
-                mutableState.value = active.copy(remoteParticipantCount = remoteParticipantCount)
+                mutableState.value = active.copy(
+                    remoteParticipantCount = remoteParticipantCount,
+                    connectedAtElapsedRealtime = active.connectedAtElapsedRealtime
+                        ?: if (remoteParticipantCount > 0) elapsedRealtime() else null,
+                )
             }
         }
         audioSession.setOnDisconnected { message ->
@@ -540,6 +546,7 @@ class VoipSessionController(
                 call,
                 microphoneMuted = false,
                 remoteParticipantCount = remoteParticipantCount,
+                connectedAtElapsedRealtime = if (remoteParticipantCount > 0) elapsedRealtime() else null,
             )
             return call
         } catch (error: Exception) {

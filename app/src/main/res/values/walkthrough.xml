@@ -17,7 +17,7 @@
     <string name="walkthrough_cat_account">Account &amp; security</string>
 
     <string name="walkthrough_topic_cover_title">Settings tabs &amp; secret entry</string>
-    <string name="walkthrough_topic_cover_summary">Tour every Settings tab: Profile &amp; Cover disguise, Password &amp; Trigger phrase, Privacy &amp; Passkeys, and Permissions.</string>
+    <string name="walkthrough_topic_cover_summary">Tour every Settings tab: Profile &amp; Cover disguise, Password &amp; Trigger phrase, Privacy, and Permissions.</string>
     <string name="walkthrough_topic_cover_step_1">Pick Daily Digest or Fitness Tracker in Settings so the launcher icon and app name blend in on your phone.</string>
     <string name="walkthrough_topic_cover_step_2">Type your secret trigger phrase into the cover search bar, or double-tap the tiny olive icon in the cover Account screen.</string>
     <string name="walkthrough_topic_cover_step_3">Pass your 4–6 digit app PIN or Android device lock check to unlock Your Safe Space.</string>
@@ -79,7 +79,7 @@
     <string name="walkthrough_topic_activity_title">Account activity &amp; security log</string>
     <string name="walkthrough_topic_activity_summary">Inspect timestamped settings edits, cover trigger uses, PIN attempts, and capture privacy events.</string>
     <string name="walkthrough_topic_activity_step_1">Open Account activity to inspect timestamped settings edits, trigger events, PIN attempts, and privacy events.</string>
-    <string name="walkthrough_topic_activity_step_2">In Settings → Privacy, enroll a Passkey Account Recovery Key so encrypted files and chats can be restored on a new device.</string>
+    <string name="walkthrough_topic_activity_step_2">In Settings → Password, keep encrypted recovery synchronized with your account password so files and chats can be restored on a new device.</string>
     <string name="walkthrough_topic_activity_step_3">Use Settings → Permissions to review and grant camera, microphone, location, notification, and health permissions.</string>
 
     <!-- Multi-step tour titles and bodies -->
@@ -176,8 +176,8 @@
     <string name="wt_step_settings_privacy_capture_body">Review the 2s cover olive emergency gesture and block screenshots/screen recording across Your Safe Space.</string>
     <string name="wt_step_settings_privacy_idle_title">Settings (Privacy tab) · Idle auto-lock</string>
     <string name="wt_step_settings_privacy_idle_body">Adjust how quickly inactivity locks Your Safe Space back to your cover (you can also extend this directly from the lock popup).</string>
-    <string name="wt_step_settings_privacy_passkey_title">Settings (Privacy tab) · Passkey recovery</string>
-    <string name="wt_step_settings_privacy_passkey_body">Enroll a Passkey Account Recovery Key so encrypted documents and chats can be restored cleanly on a new device.</string>
+    <string name="wt_step_settings_privacy_passkey_title">Settings (Password tab) · Account recovery</string>
+    <string name="wt_step_settings_privacy_passkey_body">Keep encrypted recovery synchronized with your account password before moving to a new device.</string>
     <string name="wt_step_settings_privacy_cache_title">Settings (Privacy tab) · Offline media cache</string>
     <string name="wt_step_settings_privacy_cache_body">Control whether recently opened encrypted media stays cached temporarily on this device for offline access.</string>
     <string name="wt_step_settings_permissions_install_title">Settings (Permissions tab) · App updates</string>

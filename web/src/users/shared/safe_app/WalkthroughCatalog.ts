@@ -185,7 +185,7 @@ const ALL_TOPICS: WebWalkthroughTopic[] = [
     steps: [
       "Open Account activity to filter timestamped settings edits, cover trigger uses, and PIN checks.",
       "Use Settings and My profile to rotate passwords, trigger phrases, email consent, and browser PIN.",
-      "Enroll a Passkey Account Recovery Key so encrypted documents and chats restore cleanly on a new browser.",
+      "In Settings → Password, keep encrypted recovery synchronized with your account password to restore documents and chats on a new browser.",
     ],
     targetPage: "Activity",
     targetLabel: "Account activity",
@@ -196,11 +196,11 @@ const ALL_TOPICS: WebWalkthroughTopic[] = [
     id: "cover_entry",
     title: "Settings, idle lock & recovery keys",
     summary:
-      "Tour all Settings tools: idle auto-lock delay, personal entry link, password/trigger/PIN rotation, and Passkey recovery.",
+      "Tour all Settings tools: idle auto-lock delay, personal entry link, password/trigger/PIN rotation, and encrypted account recovery.",
     steps: [
       "Adjust your idle auto-lock timeout or rotate your personal bookmark entry link and password.",
       "Update your trigger phrase or browser PIN cleanly anytime.",
-      "Enroll a Passkey Account Recovery Key to restore encrypted documents and chats on a new browser.",
+      "Keep encrypted recovery synchronized with your account password in Settings → Password before moving to a new browser.",
     ],
     targetPage: "Settings",
     targetLabel: "Settings",

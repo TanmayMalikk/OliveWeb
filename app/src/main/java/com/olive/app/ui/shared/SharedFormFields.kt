@@ -206,7 +206,7 @@ private fun AddressTextField(
  * @param onChange Callback invoked when the value or observed state changes.
  */
 @Composable
-private fun AddressAutocomplete(
+internal fun AddressAutocomplete(
     current: DeliveryAddress,
     label: String,
     onFocus: (() -> Unit)? = null,
@@ -214,25 +214,24 @@ private fun AddressAutocomplete(
     fieldError: String? = null,
     shakeTrigger: Int = 0,
     onChange: (DeliveryAddress) -> Unit,
+    configured: Boolean = GeoapifyClient.configured,
+    autocomplete: suspend (String, Boolean) -> List<AddressSuggestion> = { query, city ->
+        GeoapifyClient.autocomplete(query, city, minLength = 2)
+    },
 ) {
     val text = rememberResourceText()
     var suggestions by remember { mutableStateOf<List<AddressSuggestion>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
-    var selectedText by remember { mutableStateOf<String?>(null) }
-    var focused by remember { mutableStateOf(false) }
+    var requested by remember { mutableStateOf(false) }
     val query = if (cityOnly) current.city else current.line1
-    LaunchedEffect(query, focused) {
-        if (selectedText == query) {
-            selectedText = null
-            suggestions = emptyList()
-            return@LaunchedEffect
-        }
-        if (!focused || query.trim().length < 2 || !GeoapifyClient.configured) {
+    // IME dismissal clears field focus; it must not discard a list the user is selecting.
+    LaunchedEffect(query, requested) {
+        if (!requested || query.trim().length < 2 || !configured) {
             suggestions = emptyList()
             return@LaunchedEffect
         }
         delay(50.milliseconds)
-        runCatching { GeoapifyClient.autocomplete(query, cityOnly, minLength = 2) }
+        runCatching { autocomplete(query, cityOnly) }
             .onSuccess { suggestions = it }
             .onFailure {
                 if (it is CancellationException) throw it
@@ -244,6 +243,7 @@ private fun AddressAutocomplete(
     OutlinedTextField(
         value = query,
         onValueChange = { typed ->
+            requested = true
             onChange(
                 if (cityOnly) current.copy(city = typed.take(160), latitude = null, longitude = null)
                 else current.copy(line1 = typed.take(160), latitude = null, longitude = null)
@@ -254,7 +254,7 @@ private fun AddressAutocomplete(
         label = { Text(label) },
         modifier = Modifier.fillMaxWidth().testTag(if (cityOnly) "address_city" else "address_line1")
             .oliveErrorShake(effectiveShake)
-            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }
+            .onFocusChanged { if (it.isFocused) { requested = true; onFocus?.invoke() } }
             .keepVisibleWhileTyping(),
         isError = error != null || fieldError != null,
         supportingText = (fieldError ?: error)?.let { message -> { AccessibleMessage(message) } },
@@ -270,7 +270,7 @@ private fun AddressAutocomplete(
                     latitude = resolved.latitude,
                     longitude = resolved.longitude,
                 ) else resolved.copy(line2 = current.line2)
-                selectedText = if (cityOnly) selected.city else selected.line1
+                requested = false
                 suggestions = emptyList()
                 onChange(selected)
                 onFocus?.invoke()
@@ -289,6 +289,9 @@ private fun AddressAutocomplete(
     }
     if (suggestions.isNotEmpty()) {
         Text(text(R.string.powered_by_geoapify), style = MaterialTheme.typography.labelSmall, color = Muted)
+        TextButton(onClick = { requested = false; suggestions = emptyList() }) {
+            Text(text(R.string.close))
+        }
     }
 }
 

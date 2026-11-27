@@ -17,7 +17,7 @@
     <string name="walkthrough_cat_account">Compte et sécurité</string>
 
     <string name="walkthrough_topic_cover_title">Onglets des paramètres et accès secret</string>
-    <string name="walkthrough_topic_cover_summary">Parcourez tous les onglets de Paramètres : Profil et couverture, Mot de passe et phrase secrète, Confidentialité et Passkey, Autorisations.</string>
+    <string name="walkthrough_topic_cover_summary">Parcourez les onglets des Paramètres : Profil et couverture, Mot de passe et phrase secrète, Confidentialité, Autorisations.</string>
     <string name="walkthrough_topic_cover_step_1">Choisissez Daily Digest ou Fitness Tracker dans les paramètres pour adapter l’icône et le nom de l’application.</string>
     <string name="walkthrough_topic_cover_step_2">Saisissez votre phrase déclencheuse dans la recherche ou touchez deux fois la petite olive dans l’onglet Compte.</string>
     <string name="walkthrough_topic_cover_step_3">Validez votre NIP à 4–6 chiffres ou le verrouillage de l’appareil Android pour ouvrir votre espace sécurisé.</string>
@@ -79,7 +79,7 @@
     <string name="walkthrough_topic_activity_title">Activité du compte et journal de sécurité</string>
     <string name="walkthrough_topic_activity_summary">Consultez les changements de paramètres, déclencheurs de couverture, tentatives de NIP et alertes de capture.</string>
     <string name="walkthrough_topic_activity_step_1">Ouvrez Activité du compte pour vérifier les changements de paramètres, déclencheurs et tentatives de NIP.</string>
-    <string name="walkthrough_topic_activity_step_2">Dans Paramètres → Confidentialité, ajoutez une clé Passkey pour récupérer vos fichiers chiffrés sur un nouvel appareil.</string>
+    <string name="walkthrough_topic_activity_step_2">Dans Paramètres → Mot de passe, synchronisez la récupération chiffrée avec votre mot de passe pour restaurer fichiers et chats sur un nouvel appareil.</string>
     <string name="walkthrough_topic_activity_step_3">Utilisez Paramètres → Autorisations pour gérer caméra, micro, localisation, notifications et santé.</string>
 
     <string name="wt_step_quick_exit_fab_title">Sortie rapide et verrouillage</string>
@@ -175,8 +175,8 @@
     <string name="wt_step_settings_privacy_capture_body">Consultez le geste d’urgence 2 s et bloquez les captures ou enregistrements d’écran dans l’espace privé.</string>
     <string name="wt_step_settings_privacy_idle_title">Paramètres (Confidentialité) · Verrouillage auto</string>
     <string name="wt_step_settings_privacy_idle_body">Réglez le délai d’inactivité avant retour à la couverture (aussi prolongeable depuis l’alerte de verrouillage).</string>
-    <string name="wt_step_settings_privacy_passkey_title">Paramètres (Confidentialité) · Clé Passkey</string>
-    <string name="wt_step_settings_privacy_passkey_body">Ajoutez une clé Passkey pour restaurer vos documents et chats chiffrés sur un nouvel appareil.</string>
+    <string name="wt_step_settings_privacy_passkey_title">Paramètres (Mot de passe) · Récupération du compte</string>
+    <string name="wt_step_settings_privacy_passkey_body">Synchronisez la récupération chiffrée avec votre mot de passe avant de changer de dispositif.</string>
     <string name="wt_step_settings_privacy_cache_title">Paramètres (Confidentialité) · Cache hors ligne</string>
     <string name="wt_step_settings_privacy_cache_body">Choisissez si les médias chiffrés récents restent temporairement en cache pour la lecture hors ligne.</string>
     <string name="wt_step_settings_permissions_install_title">Paramètres (Autorisations) · Mises à jour</string>

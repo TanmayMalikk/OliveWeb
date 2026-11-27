@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voip_sign_in_again">Reconnectez-vous avant de passer un appel vocal.</string>
+    <string name="voip_timeout">La connexion vocale a expiré. Réessayez.</string>
+    <string name="chat_leave_group">Quitter le groupe</string>
+    <string name="chat_leave_confirmation">Quitter ce groupe ? Vous ne recevrez plus ses messages. Si vous en êtes propriétaire, un autre membre le devient.</string>
+    <string name="chat_leave_failed">Impossible de quitter ce groupe. Réessayez.</string>
+    <string name="chat_member_left">%1$s a quitté le groupe</string>
+</resources>

@@ -1,6 +1,6 @@
 & {
-    $version = 'v4.1.2.90'
-    $releaseNotes = @('Group Chats / Calls')
+    $version = 'v4.1.2.92'
+    $releaseNotes = @('Address suggestions, voice call reliability and timer, group leaving, chat info, walkthrough fixes, and Skip returns Home')
     $mandatory = $true
 
     Set-Location -LiteralPath 'C:/Users/Tanma/StudioProjects/FinalPres'

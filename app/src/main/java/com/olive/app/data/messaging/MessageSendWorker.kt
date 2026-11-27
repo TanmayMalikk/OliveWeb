@@ -718,6 +718,11 @@ internal class SupportRepository(
         )
     }
 
+    /** Leaves only the signed-in member; membership and key cleanup are enforced by the server. */
+    suspend fun leaveConversation(conversationId: String) {
+        callChatAction("conversationLeave", mapOf("conversationId" to conversationId))
+    }
+
     /**
      * Closes the support ticket and archives it for every participant.
      *

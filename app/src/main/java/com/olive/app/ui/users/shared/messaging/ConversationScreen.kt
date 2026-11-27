@@ -550,7 +550,9 @@ private fun ConversationTimeline(
                     val participant = active.senderDisplayName(
                         event.participantUid, event.participantName.ifBlank { accountName }, session.accountRole, staffName, adminName,
                     )
-                    stringResource(
+                    if (!added && event.actorUid == event.participantUid) {
+                        stringResource(R.string.chat_member_left, participant)
+                    } else stringResource(
                         if (added) R.string.chat_member_added else R.string.chat_member_removed,
                         actor, participant,
                     )

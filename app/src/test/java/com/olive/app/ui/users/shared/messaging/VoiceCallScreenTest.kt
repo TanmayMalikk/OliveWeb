@@ -17,6 +17,14 @@ import org.junit.Test
 
 class VoiceCallScreenTest {
     @Test
+    fun reopenedCallUsesTheOriginalSessionTime() {
+        assertEquals(30L, connectedCallSeconds(1000L, 31000L))
+        assertEquals(90L, connectedCallSeconds(1000L, 91000L))
+        assertEquals(0L, connectedCallSeconds(null, 91000L))
+        assertEquals(0L, connectedCallSeconds(1000L, 500L))
+    }
+
+    @Test
     fun callDurationUsesPhoneStyleClockFormatting() {
         assertEquals("00:00", formatCallDuration(0))
         assertEquals("09:05", formatCallDuration(545))

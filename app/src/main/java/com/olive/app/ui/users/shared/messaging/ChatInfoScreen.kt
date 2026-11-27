@@ -32,6 +32,7 @@ import com.olive.app.R
 import com.olive.app.data.account.AccountRole
 import com.olive.app.data.messaging.ChatMembershipAction
 import com.olive.app.data.messaging.ChatMessage
+import com.olive.app.data.messaging.VoipSessionState
 import com.olive.app.data.safety.SafetyDocument
 import com.olive.app.ui.shared.*
 import com.olive.app.ui.users.shared.navigation.LocalQuickExit
@@ -68,7 +69,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private data class SharedChatItem(
+internal data class SharedChatItem(
     val key: String,
     val kind: String,
     val id: String,
@@ -82,14 +83,14 @@ private data class SharedChatItem(
  * @param messages Collection of messages values to process.
  * @return List of resulting shared chat items items.
  */
-private fun sharedChatItems(messages: List<ChatMessage>): List<SharedChatItem> = messages
+internal fun sharedChatItems(messages: List<ChatMessage>): List<SharedChatItem> = messages
     .asSequence()
     .filterNot(ChatMessage::unsent)
     .mapNotNull { message ->
         val parts = message.body.split(":", limit = 3)
         val kind = parts.firstOrNull().orEmpty()
         if (kind !in setOf(
-                "SHARED_MEDIA", "SHARED_VOICE", "SHARED_NOTE", "SHARED_INCIDENT", "SHARED_SAFETY_PLAN", "SHARED_LOCATION"
+                "SHARED_MEDIA", "SHARED_NOTE", "SHARED_INCIDENT", "SHARED_SAFETY_PLAN", "SHARED_LOCATION"
             )
         ) return@mapNotNull null
         val id = parts.getOrNull(1).orEmpty()
@@ -97,7 +98,7 @@ private fun sharedChatItems(messages: List<ChatMessage>): List<SharedChatItem> =
             key = "$kind:${id.ifBlank { message.id }}",
             kind = kind,
             id = id,
-            title = if (kind == "SHARED_VOICE") "Voice message.m4a" else parts.getOrNull(2).orEmpty(),
+            title = parts.getOrNull(2).orEmpty(),
             senderUid = message.senderUid,
         )
     }
@@ -147,6 +148,31 @@ internal fun ChatInfoDialog(
     val canRequestStaff = personalViewer && conversation.type != "SUPPORT" && conversation.closedAt == 0L
     var requestedConversationId by remember(conversation.id) { mutableStateOf("") }
     var showAddPeople by remember(conversation.id) { mutableStateOf(false) }
+    var confirmLeave by remember(conversation.id) { mutableStateOf(false) }
+    val canLeave = personalViewer && conversation.type == "GROUP" && conversation.closedAt == 0L &&
+        currentUid in conversation.participantIds
+    if (confirmLeave) AlertDialog(
+        onDismissRequest = { confirmLeave = false },
+        title = { Text(stringResource(R.string.chat_leave_group)) },
+        text = { Text(stringResource(R.string.chat_leave_confirmation)) },
+        confirmButton = {
+            TextButton(onClick = {
+                confirmLeave = false
+                session.messages.leaveConversation(conversation.id) {
+                    val call = when (val state = session.calls.state.value) {
+                        is VoipSessionState.Active -> state.call
+                        is VoipSessionState.Connecting -> state.call
+                        else -> null
+                    }
+                    if (call?.conversationId == conversation.id) session.calls.finish(currentUid, call.callId)
+                    onClose()
+                }
+            }, enabled = session.staffSupport.saving == 0) {
+                Text(stringResource(R.string.chat_leave_group))
+            }
+        },
+        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.cancel)) } },
+    )
     val chatInfoScroll = rememberLazyListState()
 
     // Opens the new support chat after the live conversation listener receives it from Firebase.
@@ -185,6 +211,10 @@ internal fun ChatInfoDialog(
                         }
                     }
                 }
+                if (!showAddPeople && canLeave) TextButton(
+                    onClick = { confirmLeave = true }, enabled = session.staffSupport.saving == 0,
+                    modifier = Modifier.fillMaxWidth().testTag("chat_leave_group"),
+                ) { Text(stringResource(R.string.chat_leave_group), color = MaterialTheme.colorScheme.error) }
                 if (session.staffSupport.saving > 0) LinearProgressIndicator(Modifier.fillMaxWidth())
                 session.staffSupport.addParticipantError?.let { message ->
                     Text(

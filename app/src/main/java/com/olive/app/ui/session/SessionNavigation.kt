@@ -501,6 +501,32 @@ internal class StaffSupportController(
         }
     }
 
+    /** Any personal member can leave a group; the owner role is transferred server-side. */
+    fun leaveGroup(conversationId: String, onLeft: () -> Unit) {
+        if (runtime.localMode || saving > 0 || conversationId.isBlank() ||
+            runtime.state.accountRole !in setOf(AccountRole.USER, AccountRole.SAFE_CONTACT)) return
+        val actor = runtime.coverAccountId ?: return
+        saving++
+        addParticipantError = null
+        runtime.scope.launch {
+            try {
+                withContext(Dispatchers.IO) { repository.leaveConversation(conversationId) }
+                if (runtime.coverAccountId == actor) {
+                    runtime.state.conversations = runtime.state.conversations.filterNot { it.id == conversationId }
+                    if (runtime.state.activeConversation?.id == conversationId) runtime.conversationActions.closeConversation()
+                    onLeft()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (runtime.coverAccountId == actor) addParticipantError = failure.message
+                    ?: runtime.application.getString(R.string.chat_leave_failed)
+            } finally {
+                if (runtime.coverAccountId == actor) saving = (saving - 1).coerceAtLeast(0)
+            }
+        }
+    }
+
     /**
      * Creates a new support chat from an existing user and safe-contact conversation.
      *
