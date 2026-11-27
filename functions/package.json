@@ -16,7 +16,7 @@
     "delete-load-test-accounts": "node scripts/delete-load-test-accounts.js",
     "backfill-account-directory-summaries": "node scripts/backfill-account-directory-summaries.js",
     "purge-plaintext-ocr": "node scripts/purgePlaintextOcr.js",
-    "publish-android-release": "node scripts/publish-android-release.js"
+    "publish-android-release": "node --trace-warnings scripts/publish-android-release.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1165.0",
@@ -34,5 +34,9 @@
   },
   "devDependencies": {
     "c8": "^12.0.0"
+  },
+  "allowScripts": {
+    "@firebase/util@1.15.3": true,
+    "protobufjs@7.6.6": true
   }
 }

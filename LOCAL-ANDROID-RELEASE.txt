@@ -1,9 +1,9 @@
 & {
-    $version = 'v2.1.2.20'
-    $releaseNotes = @('Website Games')
+    $version = 'v4.1.2.89'
+    $releaseNotes = @('Group Chats / Calls')
     $mandatory = $true
 
-    Set-Location -LiteralPath 'C:/Users/Tanma/StudioProjects/F26_D1'
+    Set-Location -LiteralPath 'C:/Users/Tanma/StudioProjects/FinalPres'
     $ErrorActionPreference = 'Stop'
     $javaHomes = @(
         $env:JAVA_HOME,
@@ -69,9 +69,9 @@
     if ($localHash -ne $buildHash) {
         throw 'The distribution APK does not match the signed build output.'
     }
-    npm.cmd ci --prefix functions
+    .\scripts\Invoke-ReleaseNpm.ps1 ci --prefix functions
     if ($LASTEXITCODE -ne 0) { throw 'Publisher dependency installation failed.' }
-    npm.cmd --prefix functions run publish-android-release
+    .\scripts\Invoke-ReleaseNpm.ps1 --prefix functions run publish-android-release
     if ($LASTEXITCODE -ne 0) { throw 'Publishing reported an error. Check the live manifest before retrying.' }
 
 

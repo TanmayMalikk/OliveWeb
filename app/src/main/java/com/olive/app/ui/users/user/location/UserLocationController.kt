@@ -611,7 +611,7 @@ internal class LocationMapController(
                         .first { it.uid == configuration.identity.uid && it.updatedAt >= startedAt }
                 }
                 runCatching {
-                    repository?.setLiveSessionState(
+                    repository.setLiveSessionState(
                         configuration.identity.uid,
                         recipients.map { it.uid },
                         end,

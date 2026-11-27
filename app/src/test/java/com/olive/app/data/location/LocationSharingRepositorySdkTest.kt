@@ -161,7 +161,14 @@ class LocationSharingRepositorySdkTest {
                 val now = System.currentTimeMillis()
                 fun snapshot(data: Map<String, Any?>, key: String = "point"): DataSnapshot = mock(DataSnapshot::class.java, Answer { call -> when(call.method.name) {
                     "getKey" -> key
-                    "child" -> snapshot((data[call.getArgument<String>(0)] as? Map<String, Any?>) ?: mapOf("value" to data[call.getArgument<String>(0)]))
+                    "child" -> {
+                        val value = data[call.getArgument<String>(0)]
+                        val childData = (value as? Map<*, *>)?.entries?.associate { (key, childValue) ->
+                            check(key is String) { "Snapshot field names must be strings" }
+                            key to childValue
+                        } ?: mapOf("value" to value)
+                        snapshot(childData)
+                    }
                     "getValue" -> data["value"]
                     else -> RETURNS_DEFAULTS.answer(call)
                 } })

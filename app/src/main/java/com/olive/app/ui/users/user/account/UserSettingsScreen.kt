@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -615,17 +616,24 @@ private fun IdleTimeoutSetting(session: SessionViewModel) {
 
     val currentDuration = duration(timeout)
     val selectedLabel = if (timeout <= 120) uiText(R.string.idle_lock_recommended, currentDuration) else currentDuration
+    // Preserve the value-based overload's state lifecycle and discrete timeout choices.
+    val sliderState = remember(options) {
+        SliderState(
+            options.indexOf(timeout).coerceAtLeast(0).toFloat(),
+            options.size - 2,
+            0f..options.lastIndex.toFloat(),
+        )
+    }
+    sliderState.value = options.indexOf(timeout).coerceAtLeast(0).toFloat()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         Text(selectedLabel, style = MaterialTheme.typography.bodyLarge, color = OliveGreen)
         Slider(
-            value = options.indexOf(timeout).coerceAtLeast(0).toFloat(),
+            state = sliderState,
             onValueChange = { timeout = options[it.roundToInt().coerceIn(options.indices)] },
             onValueChangeFinished = {
                 if (timeout != session.idleTimeoutSeconds()) session.setIdleTimeoutSeconds(timeout)
             },
-            valueRange = 0f..options.lastIndex.toFloat(),
-            steps = options.size - 2,
             modifier = Modifier.fillMaxWidth().testTag("idle_timeout").semantics {
                 contentDescription = title
                 stateDescription = selectedLabel

@@ -311,7 +311,7 @@ internal fun ChatInfoDialog(
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth().testTag("chat_member_$uid"),
                         ) { ListItem(
-                            headlineContent = { Text(name) },
+                            content = { Text(name) },
                             supportingContent = if (uid == currentUid) ({ Text(stringResource(R.string.you)) }) else null,
                             leadingContent = {
                                 Box(
