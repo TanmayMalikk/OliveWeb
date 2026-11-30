@@ -226,4 +226,34 @@ class OpaqueRecoveryRepositoryTest {
             Base64.getEncoder().encodeToString(recoveredArk.encodedCopy()),
         )
     }
+
+    @Test
+    fun `unlock clears the export key even if the recovery response is missing or malformed`() {
+        val replies = listOf(null, emptyMap<String, Any?>(), mapOf("envelope" to emptyMap<String, Any?>()))
+        replies.forEach { finishReply ->
+            val key = ByteArray(32) { 7 }
+            val opaque = object : OpaqueClientProtocol {
+                override suspend fun startRegistration(password: String) = error("Not called")
+                override suspend fun finishRegistration(state: String, response: String, password: String) = error("Not called")
+                override suspend fun startLogin(password: String) =
+                    OpaqueClientProtocol.LoginStart("login-state", "login-request")
+                override suspend fun finishLogin(state: String, response: String, password: String) =
+                    OpaqueClientProtocol.LoginFinish("finish-request", key)
+            }
+            val repository = OpaqueRecoveryRepository(
+                callable = AccountRecoveryCallable { name, _ ->
+                    when (name) {
+                        "opaqueRecoveryBeginUnlock" -> mapOf("sessionId" to "test-session", "loginResponse" to "login-response")
+                        "opaqueRecoveryFinishUnlock" -> finishReply
+                        else -> throw AssertionError("Unexpected call: $name")
+                    }
+                },
+                authenticator = AccountRecoveryAuthenticator { _, _ -> throw AssertionError("Unlock should not reauthenticate") },
+                opaqueClient = opaque,
+            )
+
+            assertThrows(RuntimeException::class.java) { runBlocking { repository.unlock(accountId, password) } }
+            assertTrue("OPAQUE export key must be cleared after a failed recovery response", key.all { it == 0.toByte() })
+        }
+    }
 }

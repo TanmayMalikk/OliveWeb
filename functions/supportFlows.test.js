@@ -221,3 +221,44 @@ test("support, consultation, group escalation, and admin requests prefer key-rea
   const escalated = await f.api.safetySupportAdmin({data: {conversationId: "escalate"}});
   assert.equal(escalated.adminUid, "admin2");
 });
+
+test("consultation contact requires owner, assigned staff, sharing and accepted friendship", async () => {
+  const f = prepared();
+  const request = {data: {safeContactUid: "friend"}};
+  f.setCaller({uid: "staff", role: "STAFF"});
+  await assert.rejects(f.api.safetySupportContact(request), {code: "permission-denied"});
+  f.setCaller({uid: "owner", role: "USER"});
+  await assert.rejects(f.api.safetySupportContact(request), /Open the safety plan first/);
+  const plan = {ownerUid: "owner", safeContactUids: ["friend"]};
+  f.records.set("safetyPlans/owner", plan);
+  await assert.rejects(f.api.safetySupportContact(request), /Request a plan consultation/);
+  Object.assign(plan, {staffUid: "staff", consultationRequested: true});
+  await assert.rejects(f.api.safetySupportContact({data: {safeContactUid: "unshared"}}), /Share the safety plan/);
+  f.records.delete("friendLists/owner/friends/friendship");
+  await assert.rejects(f.api.safetySupportContact(request), /Only an accepted safe contact/);
+  f.records.set("friendLists/owner/friends/friendship", {friendUid: "friend", friendUsername: "friend_name"});
+  await assert.rejects(f.api.safetySupportContact(request), /Request a new plan consultation/);
+
+  plan.consultationConversationId = "consultation";
+  const added = await f.api.safetySupportContact(request);
+  assert.deepEqual(added, {conversationId: "consultation", safeContactUid: "friend"});
+  assert.deepEqual(f.records.get("conversations/consultation").participantIds.sort(), ["friend", "owner", "staff"]);
+  assert.equal(f.records.get("safetyPlans/owner").supportSafeContactUid, "friend");
+
+  const removed = await f.api.safetySupportContact({data: {}});
+  assert.deepEqual(removed, {conversationId: "consultation", safeContactUid: ""});
+  assert.deepEqual(f.records.get("conversations/consultation").participantIds.sort(), ["owner", "staff"]);
+  assert.equal(f.records.get("safetyPlans/owner").supportSafeContactUid, "");
+});
+
+test("admin escalation leaves an assigned chat unchanged when no eligible admin exists", async () => {
+  const f = prepared();
+  f.setCaller({uid: "staff", role: "STAFF"});
+  f.users.get("admin").disabled = true;
+  await assert.rejects(f.api.safetySupportAdmin({data: {conversationId: "chat"}}), {
+    code: "failed-precondition",
+    message: "No administrator is available.",
+  });
+  assert.deepEqual(f.records.get("conversations/chat").participantIds, ["owner", "staff", "admin"]);
+  assert.ok(![...f.records.values()].some(value => value.action === "ADMIN_HELP_REQUESTED"));
+});

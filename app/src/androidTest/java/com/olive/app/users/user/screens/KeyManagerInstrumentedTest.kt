@@ -2,10 +2,17 @@
 package com.olive.app.users.user.screens
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.olive.app.data.account.AndroidOpaqueClient
 import com.olive.app.security.EncryptionUtils
 import com.olive.app.security.KeyManager
 import org.junit.Assert.assertArrayEquals
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.security.SecureRandom
@@ -49,5 +56,22 @@ class KeyManagerInstrumentedTest {
 
         assertEquals(accountWrapped, restored.wrappedKeyBase64)
         assertArrayEquals(original.encoded, restored.secretKey.encoded)
+    }
+
+    @Test
+    fun bundledOpaqueWebViewBuildsFreshRequestsAndRejectsInvalidServerResponses() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val client = AndroidOpaqueClient(context)
+        val password = "Synthetic fixture 'phrase' with unicode ñ"
+        withTimeout(60_000) {
+            val registration = client.startRegistration(password)
+            val firstLogin = client.startLogin(password)
+            val secondLogin = client.startLogin(password)
+            assertTrue(registration.clientRegistrationState.isNotBlank())
+            assertTrue(registration.registrationRequest.isNotBlank())
+            assertTrue(firstLogin.clientLoginState.isNotBlank())
+            assertNotEquals(firstLogin.startLoginRequest, secondLogin.startLoginRequest)
+            assertNull(client.finishLogin(firstLogin.clientLoginState, "invalid-response", password))
+        }
     }
 }

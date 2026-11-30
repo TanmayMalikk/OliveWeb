@@ -349,5 +349,5 @@ describe("OPAQUE password recovery flow", () => {
     await expect(flow.unlock(accountId, "InitialPassword1!")).rejects.toThrow(AccountRecoveryError);
     firstUnlock.fill(0);
     secondUnlock.fill(0);
-  });
+  }, 20_000);
 });

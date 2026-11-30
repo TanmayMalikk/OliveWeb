@@ -21,10 +21,12 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import com.olive.app.ui.shared.olivePress
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.roundToInt
 
 class OlivePressUiTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -45,9 +47,26 @@ class OlivePressUiTest {
             }
         }
         val button = compose.onNodeWithTag("press_target")
-        fun edgeColor(): Color {
+        fun edgeColor(): Color = runCatching {
             val pixels = button.captureToImage().toPixelMap()
-            return pixels[1, pixels.height / 2]
+            pixels[1, pixels.height / 2]
+        }.getOrElse { failure ->
+            val bounds = button.fetchSemanticsNode().boundsInWindow
+            val screen = IntArray(2)
+            val window = IntArray(2)
+            compose.runOnIdle {
+                val decor = compose.activity.window.decorView
+                decor.getLocationOnScreen(screen)
+                decor.getLocationInWindow(window)
+            }
+            val image = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: throw failure
+            try {
+                val x = bounds.left.roundToInt() + screen[0] - window[0] + 1
+                val y = bounds.center.y.roundToInt() + screen[1] - window[1]
+                Color(image.getPixel(x, y))
+            } finally {
+                image.recycle()
+            }
         }
 
         assertEquals(Color.Black, edgeColor())

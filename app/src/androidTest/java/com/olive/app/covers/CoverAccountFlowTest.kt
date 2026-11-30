@@ -102,6 +102,7 @@ class CoverAccountFlowTest : OliveUiTestBase() {
         click("cover_dob_day_2")
         fill("address_city", "Calgary")
         hideKeyboard()
+        compose.onNodeWithTag("address_city").assertTextContains("Calgary")
         compose.onNodeWithTag("cover_language").assertDoesNotExist()
         compose.onNodeWithTag("language").assertDoesNotExist()
         val session =

@@ -2,6 +2,7 @@ import { readSafetyChecklist, writeSafetyChecklist } from "../src/services/Safet
 
 const viewer = new URLSearchParams(location.search).get("role");
 export const cloudMode = true;
+export const accountKeysetSession = { current: () => null };
 export const accounts = {
   identity: viewer === "admin" ? { uid: "admin", role: "ADMIN", username: "Admin fixture" }
     : viewer === "staff" ? { uid: "staff", role: "STAFF", username: "Staff fixture" }
@@ -124,6 +125,12 @@ export async function uploadBrowserDocument(file: File) {
   return "uploaded";
 }
 export async function listBrowserDocuments() { return [...documents]; }
+export async function loadBrowserDocumentById(_identity: unknown, id: string) {
+  const document = documents.find(entry => entry.id === id);
+  if (!document) throw new Error("Document missing");
+  return document;
+}
+export async function loadSharedPrivateEntry() { return null; }
 export async function setBrowserDocumentEvidence(id: string, evidence: boolean) {
   const file = documents.find(document => document.id === id);
   if (!file) throw new Error("Document missing");

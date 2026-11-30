@@ -41,8 +41,16 @@ class NutritionControlsUiTest {
         it.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     } }
     private fun capture(tag: String, name: String) {
-        java.io.File(context.getExternalFilesDir(null), name).outputStream().use {
-            compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        val node = compose.onNodeWithTag(tag).assertIsDisplayed()
+        val bitmap = runCatching { node.captureToImage().asAndroidBitmap() }.getOrElse { failure ->
+            InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: throw failure
+        }
+        try {
+            java.io.File(context.getExternalFilesDir(null), name).outputStream().use {
+                check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally {
+            bitmap.recycle()
         }
     }
 

@@ -222,7 +222,7 @@ class SafeSupportUiTest : OliveUiTestBase() {
                 true
             )
         }
-        waitFor("full_name")
+        waitForProfileSetup()
         compose.runOnIdle {
             session.account.saveSetupProfile(
                 UserProfile(
@@ -245,7 +245,7 @@ class SafeSupportUiTest : OliveUiTestBase() {
             "confirm_pin",
             "123456"
         )
-        click("pin_setup_submit")
+        submitPinSetup()
         waitCover()
         if (!showInitialWalkthrough) markInitialWalkthroughSeen(session)
         compose.onNodeWithTag("support_menu_toggle").assertDoesNotExist()

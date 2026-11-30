@@ -468,7 +468,9 @@ export class Accounts {
     return pending;
   }
   async changePassword(current: string, next: string) {
-    const { identity, raw } = this.active();
+    const identity = this.identity;
+    const raw = this.raw;
+    if (!identity || !raw) throw new Error("Unlock your account first.");
     if (!cloudMode) return changeLocalPassword(identity, current, next);
     const { auth } = await firebase();
     const { reauthenticateWithCredential, EmailAuthProvider, updatePassword } =
@@ -487,8 +489,7 @@ export class Accounts {
         await updatePassword(user, next);
       },
       saveLocalPassword: async () => {
-        const active = this.active();
-        if (active.identity.uid !== identity.uid || active.raw !== raw) throw new Error("Account session changed.");
+        if (this.identity?.uid !== identity.uid || this.raw !== raw) throw new Error("Account session changed.");
         // Locking the tab clears the live buffer while PBKDF2 is awaiting its result.
         const snapshot = raw.slice();
         try {

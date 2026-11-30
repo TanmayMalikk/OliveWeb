@@ -37,7 +37,7 @@ class FirstRunLocationPermissionUiTest : OliveUiTestBase() {
                 true
             )
         }
-        waitFor("full_name")
+        waitForProfileSetup()
         compose.runOnIdle {
             session.account.saveSetupProfile(
                 UserProfile(
@@ -60,7 +60,7 @@ class FirstRunLocationPermissionUiTest : OliveUiTestBase() {
             "confirm_pin",
             "123456"
         )
-        click("pin_setup_submit")
+        submitPinSetup()
         compose.waitUntil(10_000) { session.screen == SessionScreen.Cover }
         assertTrue(session.account.configured)
         assertEquals(SessionScreen.Cover, session.screen)
@@ -96,7 +96,7 @@ class FirstRunLocationPermissionUiTest : OliveUiTestBase() {
             context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            click("background_location")
+            waitFor("background_location_continue")
             click("background_location_continue")
             compose.waitUntil(10_000) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

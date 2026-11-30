@@ -29,7 +29,7 @@ class SafeEntryUiTest : OliveUiTestBase() {
                 true
             )
         }
-        waitFor("full_name")
+        waitForProfileSetup()
         compose.runOnIdle {
             session.account.saveSetupProfile(
                 UserProfile(
@@ -56,7 +56,7 @@ class SafeEntryUiTest : OliveUiTestBase() {
         chooseAppPin()
         fill("new_pin", "123456")
         fill("confirm_pin", "123456")
-        click("pin_setup_submit")
+        submitPinSetup()
         waitCover()
         trigger()
         val session = ViewModelProvider(compose.activity)[SessionViewModel::class.java]
@@ -119,7 +119,7 @@ class SafeEntryUiTest : OliveUiTestBase() {
             "confirm_pin",
             "123456"
         )
-        click("pin_setup_submit")
+        submitPinSetup()
         waitCover()
         unlock()
         compose.runOnIdle {
