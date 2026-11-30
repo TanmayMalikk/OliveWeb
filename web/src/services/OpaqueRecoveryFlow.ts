@@ -70,7 +70,7 @@ function mapCallableFailure(error: unknown): never {
     : "";
   if (code.includes("resource-exhausted")) {
     throw new AccountRecoveryError(
-      "Too many failed recovery attempts. Wait 15 minutes and try again.",
+      "Too many recovery attempts. Wait 15 minutes and try again.",
       error,
     );
   }
@@ -246,10 +246,11 @@ export async function encryptOpaqueRecoveryEnvelope({
 /** Coordinates the client-side OPAQUE password recovery flows with Cloud Functions. */
 export function createOpaqueRecoveryFlow(call: Callable) {
   async function submitRegistration(
-    finishCallableName: "opaqueRecoveryFinishRegistration" | "opaqueRecoveryRotate",
+    finishCallableName: "opaqueRecoveryFinishRegistration" | "opaqueRecoveryRotate" | "opaqueRecoveryPrepareRotation",
     accountId: string,
     password: string,
     recoveryKey: Uint8Array,
+    prepareOnly = false,
   ): Promise<OpaqueRecoveryEnvelope> {
     if (!validAccountId(accountId)) {
       throw new AccountRecoveryError("Missing account identity.");
@@ -296,12 +297,16 @@ export function createOpaqueRecoveryFlow(call: Callable) {
         opaqueRecordId,
         registrationRecord: regFinish.registrationRecord,
         envelope,
+        ...(prepareOnly ? { prepareOnly: true } : {}),
       });
     } catch (error) {
       mapCallableFailure(error);
     }
     if (!finishRaw || typeof finishRaw !== "object" || (finishRaw as { success?: unknown }).success !== true) {
       throw new AccountRecoveryError("Failed to save password recovery.");
+    }
+    if (prepareOnly && (finishRaw as {prepared?: unknown}).prepared !== true) {
+      throw new AccountRecoveryError("Update the recovery service before changing your password.");
     }
     return envelope;
   }
@@ -321,6 +326,19 @@ export function createOpaqueRecoveryFlow(call: Callable) {
       recoveryKey: Uint8Array,
     ): Promise<OpaqueRecoveryEnvelope> {
       return submitRegistration("opaqueRecoveryRotate", accountId, newPassword, recoveryKey);
+    },
+
+    async prepareRotation(accountId: string, password: string, recoveryKey: Uint8Array) {
+      return submitRegistration("opaqueRecoveryPrepareRotation", accountId, password, recoveryKey, true);
+    },
+
+    async completeRotation(opaqueRecordId: string, abort = false): Promise<void> {
+      let result: unknown;
+      try { result = await call("opaqueRecoveryCompleteRotation", { opaqueRecordId, abort }); }
+      catch (error) { mapCallableFailure(error); }
+      if (!result || typeof result !== "object" || (result as {success?: unknown}).success !== true) {
+        throw new AccountRecoveryError("Could not finalize recovery password update.");
+      }
     },
 
     async unlock(accountId: string, password: string): Promise<Uint8Array> {
@@ -345,16 +363,25 @@ export function createOpaqueRecoveryFlow(call: Callable) {
       if (!beginRaw || typeof beginRaw !== "object") {
         throw new AccountRecoveryError("Invalid password recovery unlock response.");
       }
-      const begin = beginRaw as { sessionId?: unknown; loginResponse?: unknown };
+      const begin = beginRaw as { sessionId?: unknown; loginResponse?: unknown; pendingLoginResponse?: unknown };
       if (!nonEmpty(begin.sessionId) || !nonEmpty(begin.loginResponse)) {
         throw new AccountRecoveryError("Invalid password recovery unlock response.");
       }
 
-      const loginFinish = opaque.client.finishLogin({
+      let loginFinish = opaque.client.finishLogin({
         clientLoginState: loginStart.clientLoginState,
         loginResponse: begin.loginResponse,
         password,
       });
+      let usePending = false;
+      if (!loginFinish && nonEmpty(begin.pendingLoginResponse)) {
+        loginFinish = opaque.client.finishLogin({
+          clientLoginState: loginStart.clientLoginState,
+          loginResponse: begin.pendingLoginResponse,
+          password,
+        });
+        usePending = Boolean(loginFinish);
+      }
       if (!loginFinish) {
         throw new AccountRecoveryError("Incorrect recovery password.");
       }
@@ -364,6 +391,7 @@ export function createOpaqueRecoveryFlow(call: Callable) {
         finishRaw = await call("opaqueRecoveryFinishUnlock", {
           sessionId: begin.sessionId,
           finishLoginRequest: loginFinish.finishLoginRequest,
+          ...(usePending ? { usePending: true } : {}),
         });
       } catch (error) {
         mapCallableFailure(error);

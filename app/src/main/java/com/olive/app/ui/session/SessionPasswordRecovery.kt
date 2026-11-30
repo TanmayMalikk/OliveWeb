@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 import javax.crypto.AEADBadTagException
 
 /**
- * Controller managing primary zero-knowledge OPAQUE password recovery workflows.
+ * Controller managing OPAQUE password recovery workflows.
  */
 internal class SessionPasswordRecovery(private val runtime: SessionRuntime) {
 
@@ -170,11 +170,15 @@ internal class SessionPasswordRecovery(private val runtime: SessionRuntime) {
                 application.getString(R.string.password_recovery_error_unsupported),
                 failureFor = ::passwordRecoveryFailure,
             ) { token ->
+                recovery.verifyAccountPassword(uid, password)
                 val keyset = dataSources.accountKeysets?.fetch(uid)
                     ?: error("Missing account keyset")
                 val ark = recovery.unlock(uid, password)
                 withContext(Dispatchers.IO) { keyset.unlock(uid, ark) }
                 settings.protectDeviceRecoveryKey(uid, ark, keyset, token)
+                if (currentRecoverySession(uid, token)) {
+                    message = application.getString(R.string.password_recovery_sync_complete)
+                }
             }
         }
     }

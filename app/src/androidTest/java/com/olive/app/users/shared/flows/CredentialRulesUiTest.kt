@@ -25,7 +25,7 @@ class CredentialRulesUiTest : OliveUiTestBase() {
         fill("password", "Unrelated123!")
         fill("confirm_password", "Unrelated123!")
         click("credentials_submit")
-        waitFor("full_name")
+        waitForProfileSetup()
     }
 
     // Inputs: a 7-character username and a 25-character username. Expected: short input is rejected and overflow is capped at 24.
@@ -41,7 +41,7 @@ class CredentialRulesUiTest : OliveUiTestBase() {
         fill("username", "a" + "1".repeat(24))
         compose.onNodeWithTag("username").assertTextContains("a" + "1".repeat(23))
         click("credentials_submit")
-        waitFor("full_name")
+        waitForProfileSetup()
     }
 
     // Inputs: valid credentials with a mismatched confirmation, then a correction. Expected: inline error clears and setup advances.
@@ -56,7 +56,7 @@ class CredentialRulesUiTest : OliveUiTestBase() {
         compose.onNodeWithText("Passwords differ").assertExists()
         fill("confirm_password", "Unrelated123!")
         click("credentials_submit")
-        waitFor("full_name")
+        waitForProfileSetup()
         compose.onNodeWithText("Passwords differ").assertDoesNotExist()
     }
 }

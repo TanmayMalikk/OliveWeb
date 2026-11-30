@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voip_sign_in_again">Sign in again before using voice calls.</string>
+    <string name="voip_timeout">The voice connection timed out. Please try again.</string>
+    <string name="chat_leave_group">Leave group</string>
+    <string name="chat_leave_confirmation">Leave this group? You will stop receiving its messages. If you own the group, ownership passes to another member.</string>
+    <string name="chat_leave_failed">Could not leave this group. Please try again.</string>
+    <string name="chat_member_left">%1$s left the group</string>
+</resources>

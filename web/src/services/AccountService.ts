@@ -8,13 +8,13 @@ import {
   changeLocalPassword,
 } from "./LocalDataStore";
 import { unwrapKey, wrapKey, triggerHash } from "./EncryptionService";
+import { changePasswordWithRecovery } from "./PasswordChangeCoordinator";
 import { readStoredObject } from "./StoredAccountJson";
 import type { UnlockedAccountKeyset } from "./AccountKeysetCrypto";
 import {
   emptyHistory,
   emptyProfile,
   normalizeCover,
-  normalizeUsername,
   signInEmail,
   purgeEntry,
   validPin,
@@ -166,33 +166,22 @@ export class Accounts {
           ).user;
         } catch (error) {
           if (role === "STAFF" || role === "ADMIN") {
-            // Older staff and admin accounts used a role-specific Olive address before the current alias was introduced.
             try {
+              const result = await httpsCallable(
+                functions,
+                "resolveOrganizationLogin",
+              )({ identifier: username.trim().toLowerCase(), role });
               user = (
                 await sdk.signInWithEmailAndPassword(
                   auth,
-                  `${normalizeUsername(username)}@${role.toLowerCase()}.olive.invalid`,
+                  String((result.data as { authEmail: string }).authEmail),
                   password,
                 )
               ).user;
             } catch {
-              try {
-                const result = await httpsCallable(
-                  functions,
-                  "resolveOrganizationLogin",
-                )({ identifier: username.trim().toLowerCase(), role });
-                user = (
-                  await sdk.signInWithEmailAndPassword(
-                    auth,
-                    String((result.data as { authEmail: string }).authEmail),
-                    password,
-                  )
-                ).user;
-              } catch {
-                throw new Error(
-                  "This organization account could not be found. Check the selected role and username, then ask an administrator to confirm the account alias.",
-                );
-              }
+              throw new Error(
+                "This organization account could not be found. Check the selected role and username or email.",
+              );
             }
           } else if (role !== "USER")
             user = (
@@ -479,28 +468,39 @@ export class Accounts {
     return pending;
   }
   async changePassword(current: string, next: string) {
-    const { identity } = this.active();
+    const identity = this.identity;
+    const raw = this.raw;
+    if (!identity || !raw) throw new Error("Unlock your account first.");
     if (!cloudMode) return changeLocalPassword(identity, current, next);
     const { auth } = await firebase();
     const { reauthenticateWithCredential, EmailAuthProvider, updatePassword } =
       await import("firebase/auth");
-    if (!auth.currentUser) throw new Error("Sign in again first.");
+    const user = auth.currentUser;
+    if (!user || user.uid !== identity.uid) throw new Error("Sign in again first.");
     await reauthenticateWithCredential(
-      auth.currentUser,
-      EmailAuthProvider.credential(auth.currentUser.email!, current),
+      user,
+      EmailAuthProvider.credential(user.email!, current),
     );
-    await updatePassword(auth.currentUser, next);
-    try {
-      const { rotateBrowserPasswordRecovery } = await import("./BrowserAccountKeysetRecovery");
-      await rotateBrowserPasswordRecovery(identity.uid, current, next);
-    } catch (error) {
-      console.warn("Failed to rotate password recovery", error);
-    }
-    await (
-      await database
-    ).put("accounts", {
-      id: `CLOUD:${identity.uid}`,
-      passwordKey: await wrapKey(next, this.active().raw),
+    const { prepareBrowserPasswordRecoveryChange } = await import("./BrowserAccountKeysetRecovery");
+    await changePasswordWithRecovery({
+      prepare: () => prepareBrowserPasswordRecoveryChange(identity.uid, current, next),
+      changeSignInPassword: async () => {
+        if (auth.currentUser?.uid !== identity.uid) throw new Error("Sign-in account changed. Try again.");
+        await updatePassword(user, next);
+      },
+      saveLocalPassword: async () => {
+        if (this.identity?.uid !== identity.uid || this.raw !== raw) throw new Error("Account session changed.");
+        // Locking the tab clears the live buffer while PBKDF2 is awaiting its result.
+        const snapshot = raw.slice();
+        try {
+          await (await database).put("accounts", {
+            id: `CLOUD:${identity.uid}`,
+            passwordKey: await wrapKey(next, snapshot),
+          });
+        } finally {
+          snapshot.fill(0);
+        }
+      },
     });
   }
   async changePin(current: string, next: string, profile: Profile) {

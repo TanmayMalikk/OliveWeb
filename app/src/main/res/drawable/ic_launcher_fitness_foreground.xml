@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <bitmap
-            android:gravity="fill"
-            android:src="@drawable/fitness_launcher_art" />
-    </item>
-</layer-list>
+<!-- Leave room for launcher masks and shift the artwork slightly left to center the leaf. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="13%"
+    android:insetTop="15%"
+    android:insetRight="17%"
+    android:insetBottom="15%">
+    <bitmap
+        android:filter="true"
+        android:gravity="fill"
+        android:src="@drawable/fitness_launcher_art" />
+</inset>

@@ -94,10 +94,11 @@ internal interface OpaqueClientProtocol {
 }
 
 /**
- * Repository for zero-knowledge password recovery.
+ * Repository for client-side OPAQUE key recovery.
  *
  * Facilitates the client-side OPAQUE exchange with Cloud Functions to enroll, rotate, and unlock
- * the Account Recovery Key (ARK). The plaintext password and export key never leave the client.
+ * the Account Recovery Key (ARK). OPAQUE calls exclude plaintext passwords and export keys;
+ * Firebase Authentication separately verifies the shared account password.
  */
 internal class OpaqueRecoveryRepository(
     private val callable: AccountRecoveryCallable = FirebaseAccountRecoveryCallable(),
@@ -175,25 +176,31 @@ internal class OpaqueRecoveryRepository(
         val sessionId = beginResult["sessionId"] as? String ?: error("Missing unlock session ID")
         val loginResponse = beginResult["loginResponse"] as? String ?: error("Missing server login response")
 
-        val loginFinish = opaqueClient.finishLogin(
+        var loginFinish = opaqueClient.finishLogin(
             loginStart.clientLoginState,
             loginResponse,
             password,
-        ) ?: throw IllegalArgumentException("Incorrect recovery password")
-
-        val finishResult = response(callable.call(FINISH_UNLOCK, mapOf(
-            "sessionId" to sessionId,
-            "finishLoginRequest" to loginFinish.finishLoginRequest,
-        )))
-
-        val envelopeMap = finishResult["envelope"] as? Map<*, *>
-            ?: error("Missing password recovery envelope from server")
-        val envelope = OpaquePasswordRecoveryEnvelope.fromMap(envelopeMap)
+        )
+        var usePending = false
+        val pendingResponse = beginResult["pendingLoginResponse"] as? String
+        if (loginFinish == null && pendingResponse != null) {
+            loginFinish = opaqueClient.finishLogin(loginStart.clientLoginState, pendingResponse, password)
+            usePending = loginFinish != null
+        }
+        val completed = loginFinish ?: throw IllegalArgumentException("Incorrect recovery password")
 
         return try {
-            envelope.open(accountId, envelope.opaqueRecordId, loginFinish.exportKey)
+            val finishResult = response(callable.call(FINISH_UNLOCK, mapOf(
+                "sessionId" to sessionId,
+                "finishLoginRequest" to completed.finishLoginRequest,
+                "usePending" to usePending,
+            )))
+            val envelopeMap = finishResult["envelope"] as? Map<*, *>
+                ?: error("Missing password recovery envelope from server")
+            val envelope = OpaquePasswordRecoveryEnvelope.fromMap(envelopeMap)
+            envelope.open(accountId, envelope.opaqueRecordId, completed.exportKey)
         } finally {
-            loginFinish.exportKey.fill(0)
+            completed.exportKey.fill(0)
         }
     }
 
@@ -213,11 +220,12 @@ internal class OpaqueRecoveryRepository(
         newPassword: String,
         currentRecoveryKey: AccountRecoveryKey? = null,
         firebasePassword: String = oldPassword,
+        prepareOnly: Boolean = false,
     ): OpaquePasswordRecoveryEnvelope {
         require(newPassword.isNotBlank()) { "New password cannot be blank" }
         authenticator.reauthenticate(accountId, firebasePassword)
 
-        val activeKey = currentRecoveryKey ?: unlock(accountId, oldPassword)
+        val activeKey = if (prepareOnly) unlock(accountId, oldPassword) else currentRecoveryKey ?: unlock(accountId, oldPassword)
 
         val regStart = opaqueClient.startRegistration(newPassword)
         val beginResult = response(callable.call(BEGIN_REGISTRATION, mapOf(
@@ -244,14 +252,34 @@ internal class OpaqueRecoveryRepository(
             regFinish.exportKey.fill(0)
         }
 
-        val rotateResult = response(callable.call(ROTATE, mapOf(
+        val rotateResult = response(callable.call(if (prepareOnly) "opaqueRecoveryPrepareRotation" else ROTATE, mapOf(
             "opaqueRecordId" to recordId,
             "registrationRecord" to regFinish.registrationRecord,
             "envelope" to newEnvelope.toMap(),
+            "prepareOnly" to prepareOnly,
         )))
         check(rotateResult["success"] == true) { "Failed to rotate recovery password" }
+        check(!prepareOnly || rotateResult["prepared"] == true) { "Update the recovery service before changing your password" }
 
         return newEnvelope
+    }
+
+    /** Finalizes a staged record only after Firebase has accepted the new password. */
+    suspend fun completeRotation(accountId: String, recordId: String, firebasePassword: String) {
+        authenticator.reauthenticate(accountId, firebasePassword)
+        val result = response(callable.call("opaqueRecoveryCompleteRotation", mapOf("opaqueRecordId" to recordId)))
+        check(result["success"] == true) { "Recovery finalization is pending" }
+    }
+
+    /** Verifies the current Firebase password before the explicit synchronization action. */
+    suspend fun verifyAccountPassword(accountId: String, password: String) {
+        authenticator.reauthenticate(accountId, password)
+    }
+
+    /** Discards a stage only when Firebase definitively rejected the password change. */
+    suspend fun abortRotation(recordId: String) {
+        val result = response(callable.call("opaqueRecoveryCompleteRotation", mapOf("opaqueRecordId" to recordId, "abort" to true)))
+        check(result["success"] == true) { "Could not discard pending recovery update" }
     }
 
     /**

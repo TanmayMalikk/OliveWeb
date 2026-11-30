@@ -423,10 +423,12 @@
     <string name="chat_no_shared_items">لم تتم مشاركة ملفات أو عناصر أمان بعد.</string>
     <string name="chat_add_people">إضافة أشخاص</string>
     <string name="chat_add_person">إضافة %1$s</string>
+    <string name="chat_no_contacts_to_add">جميع جهات الاتصال المؤهلة موجودة بالفعل في هذه المحادثة. أضف صديقًا آخر لدعوته إلى هنا.</string>
     <string name="chat_remove_person">إزالة %1$s من هذه المجموعة</string>
     <string name="chat_request_staff_title">دعم الموظفين</string>
     <string name="chat_request_staff_description">أنشئ محادثة دعم منفصلة تضم جميع الأشخاص الموجودين في هذه المحادثة.</string>
     <string name="chat_request_staff_button">طلب موظف</string>
+    <string name="chat_action_requires_sign_in">سجّل الدخول عبر الإنترنت لإضافة أشخاص أو طلب دعم الموظفين.</string>
     <string name="chat_organization_member">فريق دعم Olive</string>
     <string name="chat_open_info">فتح معلومات المحادثة</string>
     <string name="shared_location_active_until">تمت مشاركة الموقع المباشر حتى %1$s</string>
@@ -524,7 +526,7 @@
     <string name="email_notifications_disabled">معطّلة</string>
     <string name="email_invalid_message">أدخل عنوان بريد إلكتروني صالحاً.</string>
     <string name="password_recovery_title">استرداد الحساب</string>
-    <string name="password_recovery_help">استخدم كلمة مرور حسابك في Olive Branch مع تشفير OPAQUE دون المعرفة الصفرية لاستعادة محادثاتك وملفاتك المشفرة على جهاز جديد. لا يتلقى الخادم أو يخزن أبداً كلمة المرور أو مفتاح الاسترداد الخاصين بك.</string>
+    <string name="password_recovery_help">استخدم كلمة مرور حسابك في Olive Branch لاستعادة المحادثات والملفات المشفرة على جهاز جديد. تبقى مفاتيح الاسترداد على جهازك؛ وتتحقق Firebase Authentication بشكل منفصل من كلمة مرور تسجيل الدخول.</string>
     <string name="password_recovery_warning">بمجرد التفعيل، يبقى استرداد كلمة المرور مفعّلاً بشكل دائم لحماية وصولك إلى البيانات المشفرة على الأجهزة الجديدة.</string>
     <string name="password_recovery_dialog_prompt">أدخل كلمة مرور حسابك في Olive Branch لتفعيل استرداد الحساب.</string>
     <string name="password_recovery_add">إعداد كلمة مرور الاسترداد</string>
@@ -540,7 +542,7 @@
     <string name="password_recovery_error_corrupted">حزمة الاسترداد تالفة. أبلغ الدعم: OPK-04.</string>
     <string name="password_recovery_error_account_mismatch">عدم تطابق الحساب. سجل الاسترداد يخص مستخدماً آخر. الرمز: OPK-05.</string>
     <string name="password_recovery_error_revoked">الاسترداد غير متاح بسبب إلغاء حق الوصول إلى الحساب. الرمز: OPK-06.</string>
-    <string name="password_recovery_error_throttled">تم تجاوز عدد محاولات الاسترداد الفاشلة. انتظر 15 دقيقة ثم أعد المحاولة. الرمز: OPK-07.</string>
+    <string name="password_recovery_error_throttled">تم تجاوز عدد محاولات الاسترداد. انتظر 15 دقيقة ثم أعد المحاولة. الرمز: OPK-07.</string>
     <string name="password_recovery_error_session_expired">انتهت جلسة تسجيل الدخول. سجّل الدخول مرة أخرى قبل إدارة استرداد الحساب. الرمز: OPK-08.</string>
     <string name="password_recovery_unlock_cancelled">تم إلغاء استرداد الحساب ولم تُجرَ أي تغييرات. الرمز: OPK-09.</string>
     <string name="password_recovery_error_device_lock_required">فعّل قفل شاشة الجهاز قبل إعداد أو استعادة استرداد الحساب. الرمز: OPK-10.</string>
@@ -562,4 +564,9 @@
     <string name="encrypted_access_restore_failed">تعذرت استعادة الوصول المشفّر. تحقق من الاتصال وكلمة مرور الاسترداد ثم حاول مرة أخرى.</string>
     <string name="ok">حسنًا</string>
     <string name="password_recovery_confirm_device">أكّد هويتك لحماية استرداد الحساب المشفّر على هذا الجهاز.</string>
+    <string name="password_changed_recovery_pending">تم تغيير كلمة مرور حسابك، لكن تحديث الاسترداد لم يكتمل بعد. احتفظ بكلمة المرور الجديدة واستخدمها لفتح البيانات المشفرة وإكمال المزامنة.</string>
+    <string name="password_recovery_sync_help">يستخدم الاسترداد كلمة مرور حسابك. إذا انقطع تحديث كلمة المرور، فتحقق من كلمة المرور الحالية هنا لإكمال المزامنة.</string>
+    <string name="password_recovery_sync">التحقق ومزامنة الاسترداد</string>
+    <string name="password_recovery_sync_complete">تم فتح البيانات المشفرة ومزامنة الاسترداد مع كلمة المرور التي أدخلتها.</string>
+    <string name="password_update_uncertain">تعذر تأكيد تحديث كلمة المرور. احتفظ بكلمتي المرور حتى تتمكن من تسجيل الدخول مجدداً. إذا نجحت كلمة المرور الجديدة، فاستخدمها لفتح البيانات المشفرة وإكمال مزامنة الاسترداد.</string>
 </resources>

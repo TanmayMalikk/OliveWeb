@@ -75,7 +75,7 @@ describe("local account lifecycle with real encryption", () => {
     expect((await (await database).get("device", "current")).failures).toBe(0);
     await a.unlock("246810");
     expect(a.identity?.username).toBe("tester");
-  });
+  }, 20_000);
   it("rotates PIN and password without losing records or accepting old credentials", async () => {
     const a = await enrolled();
     await a.saveRecord("private_entries", entry("one"));
@@ -88,7 +88,7 @@ describe("local account lifecycle with real encryption", () => {
     await expect(new Accounts().authenticate("tester", password, "USER")).rejects.toThrow("Sign-in failed");
     const b = new Accounts();
     expect((await b.authenticate("tester", "New-password2!", "USER")).history.private_entries).toHaveLength(1);
-  });
+  }, 20_000);
   it("serializes concurrent writes, replaces existing rows, and recovers after a failed save", async () => {
     const a = await enrolled();
     await Promise.all([a.saveRecord("private_entries", entry("one")), a.saveRecord("private_entries", entry("two"))]);

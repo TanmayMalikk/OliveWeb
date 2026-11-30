@@ -6,7 +6,7 @@ async function openPlan(page: Page, role = "owner", panel = "safety") {
     const html = await response.text();
     await route.fulfill({ response, body: html.replace("/src/main.tsx", "/tests/safetyPlanFixture.tsx") });
   });
-  await page.route(/\/src\/services\/(AccountService|SafetyPlanService|MessagingService|MediaService|OrganizationSupportService)\.ts(?:\?|$)/, route =>
+  await page.route(/\/src\/services\/(AccountService|SafetyPlanService|MessagingService|MediaService|SharedPrivateEntryService|OrganizationSupportService)\.ts(?:\?|$)/, route =>
     route.fulfill({ status: 307, headers: { location: "/tests/safetyPlanBindings.ts" } }));
   await page.route(/\/src\/session\/SessionProvider\.tsx(?:\?|$)/, route =>
     route.fulfill({ status: 307, headers: { location: "/tests/safetyPlanBindings.ts" } }));
@@ -112,13 +112,15 @@ test("incident attachments can be uploaded, retry after failure and are marked a
   await attachment.setInputFiles({ name: "empty.txt", mimeType: "text/plain", buffer: Buffer.alloc(0) });
   await expect(page.getByRole("alert")).toHaveText("This file is empty.");
   await attachment.setInputFiles({ name: "Evidence.txt", mimeType: "text/plain", buffer: Buffer.from("Synthetic evidence") });
-  await expect(page.getByRole("checkbox", { name: "Evidence.txt", exact: true })).toBeChecked();
+  const evidenceFile = page.getByRole("checkbox", { name: /Evidence\.txt/ });
+  await expect(evidenceFile).toBeChecked();
   await page.getByRole("button", { name: "Save entry" }).click();
   const entry = page.getByRole("button", { name: /Synthetic incident with evidence/ });
   await expect(entry).toContainText("1 attached file");
   await entry.click();
   await page.getByText("Add attachment", { exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: "Evidence.txt · Evidence" })).toBeChecked();
+  await expect(evidenceFile).toBeChecked();
+  await expect(page.locator(".attachment-storage-card").filter({ has: evidenceFile }).getByText("Evidence", { exact: true })).toBeVisible();
 });
 
 test("documents persist evidence, report rejected uploads, and hide locked previews", async ({ page }) => {
@@ -252,13 +254,13 @@ test("ticket owners open shared records, manage invited friends and can unsend t
   const incident = page.getByRole("dialog", { name: "Private fixture incident" });
   await expect(incident.getByText("Synthetic incident details")).toBeVisible();
   await expect(incident.getByText(/Fixture location/)).toBeVisible();
-  await incident.getByRole("button", { name: "Open attached evidence" }).click();
+  await incident.getByRole("button", { name: /Identification\.txt/ }).click();
   const document = page.getByRole("dialog", { name: "Identification.txt" });
   await expect(document.getByText("Private sample document")).toBeVisible();
   await document.getByRole("button", { name: "Close dialog", exact: true }).click();
   await incident.getByRole("button", { name: "Close dialog" }).click();
   await log.getByRole("button", { name: /Unavailable record/ }).click();
-  await expect(page.getByRole("status").filter({ hasText: "This protected record is not stored" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "This protected record could not be opened on this device yet." })).toBeVisible();
   await log.getByRole("button", { name: /Plan fixture/ }).click();
   await log.getByRole("button", { name: /Shared live location/ }).click();
   expect(await page.evaluate(() => (window as Window & { panelEvents?: unknown[][] }).panelEvents)).toEqual([

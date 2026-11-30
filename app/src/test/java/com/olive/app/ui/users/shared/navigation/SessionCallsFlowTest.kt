@@ -30,6 +30,22 @@ class SessionCallsFlowTest {
     }
 
     @Test
+    fun backgroundAuthenticationFailureDoesNotInterruptConnectedAudio() = runBlocking<Unit> {
+        `when`(manager.getLiveKitConnectionDetails("call")).thenReturn(details)
+        calls.joinActive(room, "owner", AccountRole.USER)
+        val connected = calls.state.value
+        `when`(manager.listCalls()).thenAnswer {
+            throw VoipApiException(401, "unauthorized", "A valid Firebase bearer token is required")
+        }
+        calls.observeInvitations("owner", AccountRole.USER)
+        assertEquals(connected, calls.state.value)
+        assertNull(calls.message)
+        assertNotNull(calls.pollingError)
+        calls.joinActive(room, "owner", AccountRole.USER)
+        verify(manager, times(1)).getLiveKitConnectionDetails("call")
+    }
+
+    @Test
     fun outgoingGroupCallTargetsEveryoneElseAndWrongNotificationCannotEndIt() = runBlocking<Unit> {
         val group = ChatConversation("group", "group", listOf("owner", "friend", "third"),
             mapOf("owner" to "Owner", "friend" to "Friend", "third" to "Third"), type = "GROUP")
@@ -129,14 +145,15 @@ class SessionCallsFlowTest {
         calls.observeInvitations("owner", AccountRole.USER)
         assertEquals(VoipSessionState.Idle, calls.state.value)
 
-        // Second poll throws exception and populates message
+        // Background polling failures stay out of the call-action error dialog
         calls.observeInvitations("owner", AccountRole.STAFF)
         calls.observeInvitations("owner", AccountRole.USER)
         // Re-observe triggers poll cleanly after reset
         val endedCalls = SessionCalls(RuntimeEnvironment.getApplication(), scope, manager, controller, available = true)
         try {
             endedCalls.observeInvitations("owner", AccountRole.USER)
-            assertEquals("Poll failure", endedCalls.message)
+            assertNull(endedCalls.message)
+            assertEquals("Poll failure", endedCalls.pollingError)
         } finally {
             endedCalls.close()
         }

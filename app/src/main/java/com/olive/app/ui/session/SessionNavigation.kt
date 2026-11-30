@@ -446,15 +446,21 @@ internal class StaffSupportController(
      *
      * @param conversationId Unique identifier of the conversation or support ticket.
      * @param participantUid Participant user ID supplied to [addParticipant].
+     * @param onAdded Runs after the server confirms the addition for the same account.
      */
-    fun addParticipant(conversationId: String, participantUid: String) {
-        if (runtime.localMode || conversationId.isBlank() || participantUid.isBlank() || saving > 0) return
-        val actor = runtime.coverAccountId ?: return
+    fun addParticipant(conversationId: String, participantUid: String, onAdded: () -> Unit = {}) {
+        if (conversationId.isBlank() || participantUid.isBlank() || saving > 0) return
+        val actor = runtime.coverAccountId
+        if (runtime.localMode || actor == null) {
+            addParticipantError = runtime.application.getString(R.string.chat_action_requires_sign_in)
+            return
+        }
         saving++
         addParticipantError = null
         runtime.scope.launch {
             try {
                 withContext(Dispatchers.IO) { repository.addParticipant(conversationId, participantUid) }
+                if (runtime.coverAccountId == actor) onAdded()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) { // Keep the members unchanged and explain the server's actual reason.
@@ -495,6 +501,32 @@ internal class StaffSupportController(
         }
     }
 
+    /** Any personal member can leave a group; the owner role is transferred server-side. */
+    fun leaveGroup(conversationId: String, onLeft: () -> Unit) {
+        if (runtime.localMode || saving > 0 || conversationId.isBlank() ||
+            runtime.state.accountRole !in setOf(AccountRole.USER, AccountRole.SAFE_CONTACT)) return
+        val actor = runtime.coverAccountId ?: return
+        saving++
+        addParticipantError = null
+        runtime.scope.launch {
+            try {
+                withContext(Dispatchers.IO) { repository.leaveConversation(conversationId) }
+                if (runtime.coverAccountId == actor) {
+                    runtime.state.conversations = runtime.state.conversations.filterNot { it.id == conversationId }
+                    if (runtime.state.activeConversation?.id == conversationId) runtime.conversationActions.closeConversation()
+                    onLeft()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (runtime.coverAccountId == actor) addParticipantError = failure.message
+                    ?: runtime.application.getString(R.string.chat_leave_failed)
+            } finally {
+                if (runtime.coverAccountId == actor) saving = (saving - 1).coerceAtLeast(0)
+            }
+        }
+    }
+
     /**
      * Creates a new support chat from an existing user and safe-contact conversation.
      *
@@ -502,10 +534,14 @@ internal class StaffSupportController(
      * @param onCreated Callback invoked when created changes or occurs.
      */
     fun requestStaffForConversation(conversationId: String, onCreated: (String) -> Unit) {
-        if (runtime.localMode || conversationId.isBlank() || saving > 0 ||
+        if (conversationId.isBlank() || saving > 0 ||
             runtime.state.accountRole !in setOf(AccountRole.USER, AccountRole.SAFE_CONTACT)
         ) return
-        val actor = runtime.coverAccountId ?: return
+        val actor = runtime.coverAccountId
+        if (runtime.localMode || actor == null) {
+            requestStaffError = runtime.application.getString(R.string.chat_action_requires_sign_in)
+            return
+        }
         saving++
         requestStaffError = null
         runtime.scope.launch {

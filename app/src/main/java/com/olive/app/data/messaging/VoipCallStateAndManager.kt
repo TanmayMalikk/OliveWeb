@@ -155,7 +155,11 @@ internal fun isVoipApiConfigured(apiBaseUrl: String = BuildConfig.VOIP_API_BASE_
 
 class VoipManager(
     apiBaseUrl: String = BuildConfig.VOIP_API_BASE_URL,
-    private val httpClient: OkHttpClient = OkHttpClient(),
+    private val httpClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
+        .build(),
     private val bearerTokenProvider: suspend () -> String? = {
         FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
     },
@@ -412,6 +416,8 @@ class VoipManager(
                 "Voice calling is unavailable because this build has no VoIP service configured"
             }
             val cachedToken = bearerTokenProvider()?.takeIf(String::isNotBlank)
+                ?: refreshedBearerTokenProvider()?.takeIf(String::isNotBlank)
+                ?: throw VoipApiException(401, "authentication_required", "Sign in again before using voice calls")
 
             // A rejected cached Firebase token is refreshed once before showing an authentication error.
             try {
@@ -485,6 +491,13 @@ class VoipManager(
                 } catch (error: UnknownHostException) {
                     lastDnsError = error
                     if (attempt + 1 < attempts) delay((750L * (attempt + 1)).milliseconds)
+                } catch (error: IOException) {
+                    // A GET can be replayed safely; never retry an ambiguous call-creation POST.
+                    val transientRead = request.method == "GET" && (error is java.net.SocketTimeoutException ||
+                        error is java.net.ConnectException || error is java.net.SocketException ||
+                        (error is VoipApiException && error.statusCode in 500..599))
+                    if (!transientRead || attempt >= 1) throw error
+                    delay(250.milliseconds)
                 }
             }
             throw IOException(

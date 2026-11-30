@@ -10,8 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.platform.app.InstrumentationRegistry
-import com.olive.app.BuildConfig
 import com.olive.app.R
 import com.olive.app.ui.users.shared.walkthrough.WalkthroughVisits
 import com.olive.app.dismissTestKeyboard
@@ -64,12 +65,14 @@ class OrganizationAndChatUiTest {
         role: AccountRole,
         initialize: SessionViewModel.() -> Unit,
     ): SessionViewModel {
-        check(!BuildConfig.FIREBASE_CONFIGURED)
         val activity = compose.activity
         lateinit var session: SessionViewModel
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {
-            session = ViewModelProvider(activity)[SessionViewModel::class.java]
+            val localFixture = viewModelFactory {
+                initializer { SessionViewModel(activity.application, localMode = true) }
+            }
+            session = ViewModelProvider(activity, localFixture)[SessionViewModel::class.java]
         }
         compose.waitUntil(15_000) {
             var ready = false
@@ -353,12 +356,22 @@ class OrganizationAndChatUiTest {
         scrollDialogTo(hasTestTag("chat_remove_member"))
         compose.onNodeWithTag("chat_remove_member").assertIsEnabled()
         scrollDialogTo(hasTestTag("chat_add_people"))
-        compose.onNodeWithTag("chat_add_people").performClick()
+        compose.onNodeWithTag("chat_add_people").performTouchInput { click() }
         compose.onNodeWithTag("chat_add_new").assertIsDisplayed()
         compose.onNodeWithTag("chat_add_member").assertDoesNotExist()
         compose.onNodeWithText(text(R.string.cancel)).performClick()
+        compose.runOnIdle {
+            session.runtime.state.friends = listOf(Friend("old", "member", "Private friend"))
+        }
+        scrollDialogTo(hasTestTag("chat_add_people"))
+        compose.onNodeWithTag("chat_add_people").performClick()
+        compose.onNodeWithTag("chat_add_people_empty").assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.cancel)).performClick()
         scrollDialogTo(hasTestTag("chat_request_staff"))
-        compose.onNodeWithTag("chat_request_staff").assertIsEnabled()
+        compose.onNodeWithTag("chat_request_staff").assertIsEnabled().performTouchInput { click() }
+        compose.onNodeWithTag("chat_request_staff_error")
+            .assertIsDisplayed()
+            .assertTextEquals(text(R.string.chat_action_requires_sign_in))
         scrollDialogTo(hasText("Shared rehearsal"))
         compose.onNodeWithText("Shared rehearsal").assertIsDisplayed()
         compose.onNodeWithText("Duplicate share").assertDoesNotExist()

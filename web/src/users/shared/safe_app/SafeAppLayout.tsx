@@ -257,7 +257,7 @@ export default function SafeApp() {
             setActiveTourStepId(null);
             navigate("Walkthrough");
           }}
-          onSkip={() => setActiveTourStepId(null)}
+          onSkip={() => navigate("Home")}
         />
       )}
       {s.idleSeconds !== null && (

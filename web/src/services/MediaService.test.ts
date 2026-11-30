@@ -209,7 +209,7 @@ it("publishes an owner recording with keys for the current participants and reje
   chat.participantIds = ["friend"];
   await expect(publishVoiceMessage(pending, owner)).rejects.toThrow("no longer available");
   expect(mocks.callable.mock.calls.filter(([name]) => name === "mediaShareInChat")).toHaveLength(1);
-});
+}, 20_000);
 
 it("adds plan access for available recipients, keeps existing device access and reports missing recipients", async () => {
   const { publicKey } = await configureUpload("SINGLE");

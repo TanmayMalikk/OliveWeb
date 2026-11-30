@@ -25,7 +25,8 @@ const mocks = vi.hoisted(() => ({
   },
   unlock: vi.fn(),
   register: vi.fn(),
-  rotate: vi.fn(),
+  prepareRotation: vi.fn(),
+  completeRotation: vi.fn(),
   unlockKeyset: vi.fn(),
 }));
 
@@ -44,7 +45,8 @@ vi.mock("./OpaqueRecoveryFlow", () => ({
   createOpaqueRecoveryFlow: () => ({
     unlock: mocks.unlock,
     register: mocks.register,
-    rotate: mocks.rotate,
+    prepareRotation: mocks.prepareRotation,
+    completeRotation: mocks.completeRotation,
   }),
 }));
 vi.mock("./AccountKeysetCrypto", async (importOriginal) => ({
@@ -54,6 +56,7 @@ vi.mock("./AccountKeysetCrypto", async (importOriginal) => ({
 vi.mock("firebase/firestore", () => ({
   doc: mocks.doc,
   getDoc: mocks.getDoc,
+  getDocFromServer: mocks.getDoc,
   serverTimestamp: mocks.serverTimestamp,
   writeBatch: () => ({
     set: mocks.batchSet,
@@ -70,7 +73,7 @@ import {
   enrollBrowserAccountRecovery,
   getBrowserPasswordRecoveryStatus,
   recoverBrowserAccountKeyset,
-  rotateBrowserPasswordRecovery,
+  prepareBrowserPasswordRecoveryChange,
 } from "./BrowserAccountKeysetRecovery";
 import { accountKeysetSession } from "./AccountService";
 import {
@@ -93,7 +96,8 @@ describe("browser account-keyset recovery", () => {
     mocks.getDoc.mockResolvedValue({exists: () => true, data: () => ({accountId: "user-a"})});
     mocks.unlock.mockResolvedValue(new Uint8Array(32).fill(7));
     mocks.register.mockResolvedValue({version: 1});
-    mocks.rotate.mockResolvedValue({version: 1});
+    mocks.prepareRotation.mockResolvedValue({version: 1, opaqueRecordId: "rec_prepared_123456789"});
+    mocks.completeRotation.mockResolvedValue(undefined);
     mocks.unlockKeyset.mockResolvedValue({accountId: "user-a", privateKey: "private"});
   });
 
@@ -106,7 +110,15 @@ describe("browser account-keyset recovery", () => {
     expect(mocks.unlock).toHaveBeenCalledWith("user-a", "RecoveryPassword123!");
     expect(mocks.unlockKeyset).toHaveBeenCalledWith("user-a", key, {accountId: "user-a"});
     expect(mocks.install).toHaveBeenCalledWith({accountId: "user-a", privateKey: "private"});
+    expect(mocks.reauth).not.toHaveBeenCalled(); // Preserve access to legacy recovery passwords.
     expect([...key]).toEqual(Array(32).fill(0));
+  });
+
+  it("verifies the current account password before an explicit synchronization action", async () => {
+    mocks.reauth.mockRejectedValueOnce(new Error("Wrong current account password"));
+    await expect(recoverBrowserAccountKeyset("user-a", "PreviousAccountPassword1!", true))
+      .rejects.toThrow("Wrong current account password");
+    expect(mocks.unlock).not.toHaveBeenCalled();
   });
 
   it("does not invoke OPAQUE unlock when the encrypted keyset is absent", async () => {
@@ -267,10 +279,14 @@ describe("browser account-keyset recovery", () => {
       exists: () => true,
       data: () => ({ accountId: "user-a", passwordRecovery: { version: 1 } }),
     });
-    await rotateBrowserPasswordRecovery("user-a", "OldPass1!", "NewPass2!");
+    const prepared = await prepareBrowserPasswordRecoveryChange("user-a", "OldPass1!", "NewPass2!");
+    expect(mocks.credential).toHaveBeenCalledWith("user@example.com", "OldPass1!");
+    expect(mocks.install).not.toHaveBeenCalled();
+    await prepared.commit();
     expect(mocks.credential).toHaveBeenCalledWith("user@example.com", "NewPass2!");
+    expect(mocks.completeRotation).toHaveBeenCalledWith("rec_prepared_123456789");
     expect(mocks.unlock).toHaveBeenCalledWith("user-a", "OldPass1!");
-    expect(mocks.rotate).toHaveBeenCalledTimes(1);
+    expect(mocks.prepareRotation).toHaveBeenCalledTimes(1);
     expect([...recoveredArk]).toEqual(Array(32).fill(0));
     expect(mocks.install).toHaveBeenCalled();
   });

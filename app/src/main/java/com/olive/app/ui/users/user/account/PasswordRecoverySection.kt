@@ -76,3 +76,25 @@ internal fun PasswordRecoveryUnlockDialog(session: SessionViewModel) {
         },
     )
 }
+
+/** Lets an already unlocked device finish a staged update with the current account password. */
+@Composable
+internal fun PasswordRecoverySyncSection(session: SessionViewModel) {
+    if (session.localMode) return
+    var password by remember { mutableStateOf("") }
+    Text(stringResource(R.string.password_recovery_sync_help), style = MaterialTheme.typography.bodyMedium)
+    Field(
+        label = stringResource(R.string.password_recovery_account_password_label),
+        value = password, tag = "password_recovery_sync_password", secret = true,
+        showSecretToggle = true, enabled = !session.busy,
+    ) { password = it }
+    Button(
+        onClick = {
+            val entered = password
+            password = ""
+            session.unlockWithPasswordRecovery(entered)
+        },
+        enabled = !session.busy && password.isNotEmpty(),
+        modifier = Modifier.testTag("password_recovery_sync"),
+    ) { Text(stringResource(R.string.password_recovery_sync)) }
+}

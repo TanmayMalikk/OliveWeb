@@ -3,8 +3,10 @@ package com.olive.app.data.messaging
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GetTokenResult
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.HttpsCallableReference
 import com.google.firebase.functions.HttpsCallableResult
 import com.olive.app.support.FirestoreTestDriver
@@ -50,7 +52,7 @@ class SupportAndInviteRepositoryTest {
         val remove = reply("conversationRemoveParticipant", emptyMap<String, Any>())
         val close = reply("staffSupportClose", emptyMap<String, Any>())
         val request = reply("conversationRequestStaff", mapOf("conversationId" to "new-ticket"))
-        val support = SupportRepository(functions)
+        val support = SupportRepository(functions) { mock(FirebaseUser::class.java) }
 
         assertEquals("new-ticket", support.requestStaffForConversation("group"))
         support.requestAdmin("new-ticket")
@@ -71,6 +73,31 @@ class SupportAndInviteRepositoryTest {
         reply("staffSupportRequest", "unexpected")
         val invalid = runCatching { support.requestHelp("request-key") }.exceptionOrNull()
         assertEquals("Invalid response", invalid?.message)
+    }
+
+    @Test
+    fun chatActionsRefreshTheSameAccountAndRetryAnUnauthenticatedRequestOnce() = runBlocking<Unit> {
+        val user = mock(FirebaseUser::class.java)
+        `when`(user.uid).thenReturn("owner")
+        `when`(user.getIdToken(true)).thenReturn(Tasks.forResult(mock(GetTokenResult::class.java)))
+        val failure = mock(FirebaseFunctionsException::class.java)
+        `when`(failure.code).thenReturn(FirebaseFunctionsException.Code.UNAUTHENTICATED)
+        val response = HttpsCallableResult::class.java.getConstructor(Any::class.java)
+            .newInstance(mapOf("conversationId" to "ticket"))
+        val add = reply("conversationAddParticipant", emptyMap<String, Any>())
+        val staff = reply("conversationRequestStaff", emptyMap<String, Any>())
+        for (endpoint in listOf(add, staff)) {
+            `when`(endpoint.call(anyMap<String, Any>()))
+                .thenReturn(Tasks.forException(failure), Tasks.forResult(response))
+        }
+        val repository = SupportRepository(functions) { user }
+
+        repository.addParticipant("chat", "friend")
+        assertEquals("ticket", repository.requestStaffForConversation("chat"))
+
+        verify(user, times(2)).getIdToken(true)
+        verify(add, times(2)).call(mapOf("conversationId" to "chat", "participantUid" to "friend"))
+        verify(staff, times(2)).call(mapOf("conversationId" to "chat"))
     }
 
     @Test

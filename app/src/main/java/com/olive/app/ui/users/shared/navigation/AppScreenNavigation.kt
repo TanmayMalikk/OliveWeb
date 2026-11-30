@@ -550,7 +550,10 @@ internal fun OliveRoot(
                                     session.runtime.navigation.dismissWalkthroughTour()
                                     session.navigation.openSafePage(SafePage.Walkthrough)
                                 },
-                                onSkip = { session.runtime.navigation.dismissWalkthroughTour() },
+                                onSkip = {
+                                    supportExpanded = false
+                                    session.runtime.navigation.completeWalkthroughTour()
+                                },
                                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
                             )
                         }

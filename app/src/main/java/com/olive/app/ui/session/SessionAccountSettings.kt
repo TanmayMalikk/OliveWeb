@@ -425,26 +425,47 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
                     failInput(runtime.application.getString(R.string.the_new_passwords_do_not_match))
                     return
                 }
-                operations.runOperation(runtime.application.getString(R.string.unable_to_change_the_password_check_your_current_password_and_connection)) { token ->
-                    accounts.changePassword(
-                        AccountIdentity(device.uid, username),
-                        currentPassword,
-                        newPassword
+                val changeFailure = runtime.application.getString(R.string.unable_to_change_the_password_check_your_current_password_and_connection)
+                var passwordUpdatedOrUncertain = false
+                operations.runOperation(
+                    changeFailure,
+                    timeoutMessage = runtime.application.getString(R.string.password_update_uncertain),
+                    failureFor = {
+                        if (passwordUpdatedOrUncertain) runtime.application.getString(R.string.password_update_uncertain) else changeFailure
+                    },
+                ) { token ->
+                    // Read server enrollment instead of relying on an asynchronous UI status flag.
+                    val enrolled = if (localMode) state.passwordRecoveryEnrolled == true else
+                        checkNotNull(accountKeysetRepository) { "Recovery service is unavailable" }
+                            .isPasswordRecoveryEnrolled(device.uid)
+                    val recovery = if (enrolled) checkNotNull(opaqueRecoveryRepository) else null
+                    val prepared = recovery?.rotate(
+                        device.uid, currentPassword, newPassword, prepareOnly = true,
                     )
-                    if (state.passwordRecoveryEnrolled == true) {
+                    try {
+                        accounts.changePassword(AccountIdentity(device.uid, username), currentPassword, newPassword)
+                        passwordUpdatedOrUncertain = true
+                    } catch (failure: Exception) {
+                        // Network/cancellation failures may hide an accepted Firebase update.
+                        // Retain the stage in that case, so the new password still recovers.
+                        if (failure is FirebaseAuthInvalidCredentialsException ||
+                            failure is FirebaseAuthInvalidUserException ||
+                            failure is com.google.firebase.auth.FirebaseAuthWeakPasswordException ||
+                            failure is com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) {
+                            prepared?.let { runCatching { recovery.abortRotation(it.opaqueRecordId) } }
+                        } else {
+                            passwordUpdatedOrUncertain = true
+                        }
+                        throw failure
+                    }
+                    var recoveryPending = false
+                    if (prepared != null) {
                         try {
-                            val ark = accountRecoveryKey(device.uid, token)
-                            opaqueRecoveryRepository?.rotate(
-                                device.uid,
-                                currentPassword,
-                                newPassword,
-                                ark,
-                                firebasePassword = newPassword,
-                            )
+                            recovery.completeRotation(device.uid, prepared.opaqueRecordId, newPassword)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
-                        } catch (e: Exception) {
-                            android.util.Log.e("SessionAccountSettings", "Failed to rotate password recovery", e)
+                        } catch (_: Exception) {
+                            recoveryPending = true
                         }
                     }
                     withContext(Dispatchers.IO) {
@@ -461,7 +482,9 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
                             SessionScreen.Safe,
                             SessionScreen.Portal
                         )
-                    ) message = runtime.application.getString(R.string.password_changed)
+                    ) message = runtime.application.getString(
+                        if (recoveryPending) R.string.password_changed_recovery_pending else R.string.password_changed
+                    )
                 }
             }
         }

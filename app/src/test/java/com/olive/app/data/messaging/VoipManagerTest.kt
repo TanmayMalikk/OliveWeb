@@ -20,6 +20,53 @@ import org.json.JSONObject
 import java.io.IOException
 
 class VoipManagerTest {
+    @Test
+    fun missingIdentityIsRefreshedBeforeSendingARequest() = runBlocking {
+        val requests = mutableListOf<Request>()
+        var refreshes = 0
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            requests += chain.request()
+            chain.request().jsonResponse(body = "{\"calls\":[]}")
+        }.build()
+        val manager = VoipManager("https://voip.test", client,
+            bearerTokenProvider = { null }, refreshedBearerTokenProvider = { refreshes++; "fresh" })
+        manager.listCalls()
+        assertEquals(1, refreshes)
+        assertEquals("Bearer fresh", requests.single().header("Authorization"))
+    }
+
+    @Test
+    fun missingIdentityNeverSendsAnAnonymousRequest() {
+        var sent = false
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            sent = true
+            chain.request().jsonResponse(body = "{}")
+        }.build()
+        val manager = VoipManager("https://voip.test", client,
+            bearerTokenProvider = { null }, refreshedBearerTokenProvider = { null })
+        val failure = assertThrows(VoipApiException::class.java) { runBlocking { manager.listCalls() } }
+        assertEquals(401, failure.statusCode)
+        assertEquals(false, sent)
+    }
+
+    @Test
+    fun readTimeoutRetriesButCallCreationDoesNot() = runBlocking {
+        var attempts = 0
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            attempts++
+            if (attempts == 1 || chain.request().method == "POST") throw java.net.SocketTimeoutException("timeout")
+            chain.request().jsonResponse(body = "{\"calls\":[]}")
+        }.build()
+        val manager = VoipManager("https://voip.test", client, bearerTokenProvider = { "token" })
+        manager.listCalls()
+        assertEquals(2, attempts)
+        attempts = 0
+        assertThrows(java.net.SocketTimeoutException::class.java) {
+            runBlocking { manager.startCall("Group", "owner", listOf("friend"), conversationId = "group") }
+        }
+        assertEquals(1, attempts)
+    }
+
     // Checks the start call sends every invitee and uses bearer token step with the test's sample data.
     @Test
     fun startCallSendsEveryInviteeAndUsesBearerToken() = runBlocking {
@@ -378,7 +425,7 @@ class VoipManagerTest {
     private fun managerFor(
         responseBody: String,
         requests: MutableList<Request>,
-        token: String? = null,
+        token: String? = "fixture-token",
         acceptResponseBody: String = responseBody
     ): VoipManager {
         val client = OkHttpClient.Builder()

@@ -17,7 +17,7 @@
     <string name="walkthrough_cat_account">账户与安全</string>
 
     <string name="walkthrough_topic_cover_title">设置选项卡与秘密入口</string>
-    <string name="walkthrough_topic_cover_summary">逐一浏览“设置”全部标签：个人资料与伪装应用、密码与触发短语、隐私与 Passkey 及设备权限。</string>
+    <string name="walkthrough_topic_cover_summary">浏览设置各标签：个人资料与伪装应用、密码与触发短语、隐私及权限。</string>
     <string name="walkthrough_topic_cover_step_1">在“设置”中选择“每日摘要”或“健身追踪器”，桌面图标和应用名称会随之切换。</string>
     <string name="walkthrough_topic_cover_step_2">在伪装页搜索栏输入秘密触发短语，或在伪装页“账户”页面双击小橄榄图标。</string>
     <string name="walkthrough_topic_cover_step_3">通过 4–6 位应用 PIN 码或 Android 设备锁验证，即可解锁您的安全空间。</string>
@@ -79,7 +79,7 @@
     <string name="walkthrough_topic_activity_title">账户活动与安全日志</string>
     <string name="walkthrough_topic_activity_summary">查看带时间戳的设置更改、秘密入口解锁记录、PIN 尝试及截屏隐私警报。</string>
     <string name="walkthrough_topic_activity_step_1">打开“账户活动”查看带时间戳的设置更改、触发记录、PIN 码尝试与隐私事件。</string>
-    <string name="walkthrough_topic_activity_step_2">在“设置 → 隐私”中注册 Passkey 账户恢复密钥，以便在新设备上恢复加密文档与聊天。</string>
+    <string name="walkthrough_topic_activity_step_2">在“设置 → 密码”中，将加密恢复与账户密码同步，以便在新设备上恢复文件和聊天。</string>
     <string name="walkthrough_topic_activity_step_3">在“设置 → 权限”中查看并授权相机、麦克风、位置、通知和健康数据权限。</string>
 
     <string name="wt_step_quick_exit_fab_title">快速退出与自动锁定</string>
@@ -175,8 +175,8 @@
     <string name="wt_step_settings_privacy_capture_body">查看伪装页长按 2 秒紧急手势说明，并开启全应用截屏与录屏阻止保护。</string>
     <string name="wt_step_settings_privacy_idle_title">设置（隐私页）· 闲置自动锁定</string>
     <string name="wt_step_settings_privacy_idle_body">调节无操作自动锁回伪装页的延迟（锁定倒计时弹窗中也支持一键延长）。</string>
-    <string name="wt_step_settings_privacy_passkey_title">设置（隐私页）· Passkey 恢复密钥</string>
-    <string name="wt_step_settings_privacy_passkey_body">注册 Passkey 账户恢复密钥，以便更换设备时恢复加密文档与历史聊天。</string>
+    <string name="wt_step_settings_privacy_passkey_title">设置（密码页）· 账户恢复</string>
+    <string name="wt_step_settings_privacy_passkey_body">更换设备前，请将加密恢复与账户密码保持同步。</string>
     <string name="wt_step_settings_privacy_cache_title">设置（隐私页）· 离线媒体缓存</string>
     <string name="wt_step_settings_privacy_cache_body">控制是否在本机临时缓存近期打开的加密文件，以便离线状态下随时查看。</string>
     <string name="wt_step_settings_permissions_install_title">设置（权限页）· 应用更新安装</string>

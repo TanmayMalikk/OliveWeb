@@ -222,7 +222,7 @@ class SafeSupportUiTest : OliveUiTestBase() {
                 true
             )
         }
-        waitFor("full_name")
+        waitForProfileSetup()
         compose.runOnIdle {
             session.account.saveSetupProfile(
                 UserProfile(
@@ -245,7 +245,7 @@ class SafeSupportUiTest : OliveUiTestBase() {
             "confirm_pin",
             "123456"
         )
-        click("pin_setup_submit")
+        submitPinSetup()
         waitCover()
         if (!showInitialWalkthrough) markInitialWalkthroughSeen(session)
         compose.onNodeWithTag("support_menu_toggle").assertDoesNotExist()
@@ -318,6 +318,12 @@ class SafeSupportUiTest : OliveUiTestBase() {
 
         compose.onNodeWithTag("walkthrough_tour_skip").performClick()
         compose.onNodeWithTag("walkthrough_active_feature").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(SafePage.Home, session.page)
+            assertTrue(session.runtime.safePageHistory.isEmpty())
+            assertNull(session.runtime.state.walkthroughTourStepId)
+        }
+        compose.onNodeWithTag("support_action_list").assertDoesNotExist()
     }
 
     @Test

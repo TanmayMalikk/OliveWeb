@@ -141,8 +141,16 @@ class SafetyPlanAdditionalUiTest {
         val draft=plan("viewer").copy(fields=mapOf("primary_documents" to SafetyField(mine,1,"local",incoming,2)))
         val s=session(AccountRole.USER,draft)
         compose.setContent { OliveTheme { SafetyPlanScreen(s) } }
-        compose.onNodeWithText(context.getString(R.string.safety_conflicts_title)).assertExists()
-        compose.onNodeWithText("Incoming document").assertExists()
+        val conflictTitle = context.getString(R.string.safety_conflicts_title)
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText(conflictTitle).fetchSemanticsNodes().isNotEmpty()
+        }
+        val dialogContent = hasAnyAncestor(isDialog())
+        compose.onAllNodes(hasText("Unchanged row", substring = true) and dialogContent).assertCountEquals(0)
+        assertTrue(
+            compose.onAllNodes(hasText("Incoming document", substring = true) and dialogContent)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
         compose.onNodeWithText(context.getString(R.string.safety_use_synced)).performClick()
         compose.waitUntil(10000) { s.safetyPlans.plan?.hasConflicts==false }
         val values=readSafetyChecklist(s.safetyPlans.plan!!.fields.getValue("primary_documents").value)

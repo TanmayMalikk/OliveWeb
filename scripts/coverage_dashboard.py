@@ -207,7 +207,10 @@ def main():
         results = {key: row for key, row in results.items() if row.suite != WATCH_CLASS}
         if args.include_reruns:
             reruns = junit_reports((REPORTS / 'device-regressions').glob('*.xml'))
-            results.update({key: row for key, row in reruns.items() if key in results})
+            results.update({
+                key: row for key, row in reruns.items()
+                if key in results and row.report.stat().st_mtime_ns >= results[key].report.stat().st_mtime_ns
+            })
         lines = device_lines(results.values())
         sections.append(render_tests('Phone device tests', results, lambda row: lines.get(device_test_key(row))))
     if args.watch:
@@ -223,7 +226,7 @@ def main():
         get_lines = (lambda row: browser.get(row.key)) if filename == 'web-browser' else (lambda _: None)
         sections.append(render_tests(label, junit_reports([REPORTS / f'{filename}-tests.xml']), get_lines))
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    summary = ('Includes recorded targeted reruns after the full device run.' if args.include_reruns else '')
+    summary = ('Includes newer targeted device reruns.' if args.include_reruns else '')
     OUTPUT.write_text(f'''<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Olive · Project test coverage</title>

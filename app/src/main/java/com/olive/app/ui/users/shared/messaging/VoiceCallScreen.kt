@@ -46,6 +46,10 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
+/** Derives duration from session-owned monotonic time, including while the UI is minimized. */
+internal fun connectedCallSeconds(startedAt: Long?, now: Long): Long =
+    if (startedAt == null) 0 else ((now - startedAt).coerceAtLeast(0L) / 1_000L)
+
 /**
  * Formats call duration.
  *
@@ -156,16 +160,17 @@ internal fun ActiveCallDialog(
         is VoipSessionState.Error -> state.call
         VoipSessionState.Idle -> null
     }
-    var elapsedSeconds by remember(call?.callId, active != null) { mutableLongStateOf(0) }
+    var nowElapsedRealtime by remember(call?.callId) { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
     val remoteJoined = active != null &&
         (active.call.callerId != currentUid || active.remoteParticipantCount > 0)
-    LaunchedEffect(active?.call?.callId, remoteJoined) {
-        if (!remoteJoined) return@LaunchedEffect
+    LaunchedEffect(active?.call?.callId, active?.connectedAtElapsedRealtime) {
+        if (active?.connectedAtElapsedRealtime == null) return@LaunchedEffect
         while (true) {
+            nowElapsedRealtime = android.os.SystemClock.elapsedRealtime()
             delay(1_000.milliseconds)
-            elapsedSeconds++
         }
     }
+    val elapsedSeconds = connectedCallSeconds(active?.connectedAtElapsedRealtime, nowElapsedRealtime)
     val isGroupCall = (call?.participants?.size ?: 0) > 2
     val connectedPeople = if (active == null) 1 else active.remoteParticipantCount + 1
     val status = when (state) {

@@ -109,10 +109,10 @@ abstract class OliveUiTestBase {
     }
 
     // Waits until a tagged control exists, even while Compose briefly rebuilds the screen.
-    protected fun waitFor(tag: String) {
+    protected fun waitFor(tag: String, timeoutMillis: Long = 45_000) {
         // Include the current session state when the control never appears.
         try {
-            compose.waitUntil(45_000) {
+            compose.waitUntil(timeoutMillis) {
                 runCatching {
                     compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
                 }.getOrDefault(false)
@@ -225,6 +225,9 @@ abstract class OliveUiTestBase {
         click("dob_day_2")
     }
 
+    // Account creation runs the real password KDF on the emulator.
+    protected fun waitForProfileSetup() = waitFor("full_name", timeoutMillis = 125_000)
+
     // Seed a local account through the real setup actions so feature tests can start at the cover.
     protected fun register(pin: String = "123456", username: String = "olive_tester") {
         openOnboarding()
@@ -233,7 +236,7 @@ abstract class OliveUiTestBase {
             session.account.chooseNew()
             session.account.authenticate(username, "test-password-123", create = true)
         }
-        compose.waitUntil(30_000) { session.screen == SessionScreen.ProfileSetup }
+        waitForProfileSetup()
         val address = DeliveryAddress(city = "Edmonton")
         val profile = UserProfile(
             username = username,
@@ -270,7 +273,7 @@ abstract class OliveUiTestBase {
             "test-password-123"
         )
         click("credentials_submit")
-        waitFor("full_name")
+        waitForProfileSetup()
         fill("full_name", "Test Person")
         chooseBirthday()
         fill(
@@ -313,7 +316,7 @@ abstract class OliveUiTestBase {
     // Finishes PIN enrollment after closing the keyboard. Some emulator frames consume the first
     // tap while bringing the off-screen Finish button into view, so retry only while DevicePin is
     // still present and the cover has not appeared.
-    private fun submitPinSetup() {
+    protected fun submitPinSetup() {
         hideKeyboard()
         click("pin_setup_submit")
         val moved = runCatching {

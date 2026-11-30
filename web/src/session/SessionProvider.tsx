@@ -18,6 +18,7 @@ import {
 import { SessionContext, useSession, type SessionValue } from "./SessionContext";
 import { useSessionSecurity } from "./useSessionSecurity";
 import { accountKeysetSession } from "../services/AccountService";
+import { clearDocumentPreviewCache } from "../services/DocumentPreviewCache";
 import {
   enrollBrowserAccountRecovery,
   getBrowserPasswordRecoveryStatus,
@@ -138,6 +139,10 @@ export function SessionProvider({
       // Keep status null/unchanged when offline or blocked; Settings lets users retry.
     }
   }, [accounts.identity?.uid]);
+
+  useEffect(() => {
+    if (phase === "public") clearDocumentPreviewCache();
+  }, [phase]);
 
   useEffect(() => {
     if (!cloudMode || !accounts.identity?.uid || (phase !== "safe" && phase !== "portal")) {
@@ -456,10 +461,10 @@ export function SessionProvider({
   }
 
   // A recovered private key remains non-extractable and is kept only in this browser tab.
-  async function recoverEncryptedAccess(password: string) {
+  async function recoverEncryptedAccess(password: string, verifyCurrentPassword = false) {
     const uid = accounts.identity?.uid;
     if (!cloudMode || !uid) throw new Error("Sign in before recovering encrypted access.");
-    await recoverBrowserAccountKeyset(uid, password);
+    await recoverBrowserAccountKeyset(uid, password, verifyCurrentPassword);
     setPasswordRecoveryKeysetExists(true);
     setPasswordRecoveryEnrolled(true);
     setMessage("Encrypted documents and messages are unlocked for this browser tab.");
