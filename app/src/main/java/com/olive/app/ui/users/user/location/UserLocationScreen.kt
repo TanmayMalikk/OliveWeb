@@ -279,19 +279,24 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
     val directoryRegion = remember(directory, profile.address) {
         directory?.regionFor(profile.address)
     }
-    val directoryPlaces = remember(directory, directoryRegion, origin?.latitude, origin?.longitude) {
-        val mapped = directoryRegion?.let { directory?.mapLocations(region = it) }.orEmpty()
+    val allDirectoryPlaces = remember(directory, origin?.latitude, origin?.longitude) {
+        val mapped = directory?.mapLocations().orEmpty()
         if (origin == null) mapped
         else mapped.sortedBy {
             supportDistanceMeters(origin.latitude, origin.longitude, it.latitude!!, it.longitude!!)
         }
     }
-    val savedMappedCount = remember(directoryPlaces, savedIds) {
-        directoryPlaces.count { it.id in savedIds }
+    val directoryPlaces = remember(allDirectoryPlaces, directoryRegion) {
+        if (directoryRegion == null) allDirectoryPlaces
+        else allDirectoryPlaces.filter { it.region == directoryRegion }
     }
-    val visibleDirectoryPlaces = remember(directoryPlaces, showSavedOnly, savedIds) {
-        if (showSavedOnly) directoryPlaces.filter { it.id in savedIds } else directoryPlaces
+    val savedDirectoryPlaces = remember(directoryPlaces, allDirectoryPlaces, savedIds) {
+        directoryPlaces.filter { it.id in savedIds }.ifEmpty {
+            allDirectoryPlaces.filter { it.id in savedIds }
+        }
     }
+    val savedMappedCount = savedDirectoryPlaces.size
+    val visibleDirectoryPlaces = if (showSavedOnly) savedDirectoryPlaces else directoryPlaces
     val supportServices = remember(profile.role, visibleDirectoryPlaces, savedIds) {
         if (profile.role == AccountRole.USER) {
             visibleDirectoryPlaces.map { place ->
@@ -343,7 +348,7 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
     }
 
     val selectSupportMarker: (NearbySupportService) -> Unit = { service ->
-        selectedResource = directoryPlaces.firstOrNull { it.id == service.id }
+        selectedResource = visibleDirectoryPlaces.firstOrNull { it.id == service.id }
     }
     val navigationTarget = state.privateDestination ?: liveUsers.firstOrNull { it.uid == state.navigationTargetUid }
     if (fullScreenMap) {

@@ -129,30 +129,30 @@ internal fun AttachmentPicker(
             // STEP 1: Show Categories
             if (selectedCategory == null) {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.private_notes)) },
+                    content = { Text(stringResource(R.string.private_notes)) },
                     leadingContent = { Icon(Icons.Outlined.Edit, null) },
                     modifier = Modifier.testTag("attachment_category_notes")
                         .clickable { selectedCategory = AttachmentCategory.Notes }
                 )
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.incident_reports)) },
+                    content = { Text(stringResource(R.string.incident_reports)) },
                     leadingContent = { Icon(Icons.Outlined.Warning, null) },
                     modifier = Modifier.clickable { selectedCategory = AttachmentCategory.Incidents }
                 )
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.saved_media)) },
+                    content = { Text(stringResource(R.string.saved_media)) },
                     leadingContent = { Icon(Icons.Outlined.PhotoCamera, null) },
                     modifier = Modifier.clickable { selectedCategory = AttachmentCategory.Media }
                 )
                 if (session.accountRole == AccountRole.USER &&
                     session.messages.activeConversation?.type == "SUPPORT") ListItem(
-                    headlineContent = { Text(stringResource(R.string.shared_safety_plan)) },
+                    content = { Text(stringResource(R.string.shared_safety_plan)) },
                     supportingContent = { Text(stringResource(R.string.share_safety_plan_support_chat)) },
                     leadingContent = { Icon(Icons.Outlined.HealthAndSafety, null) },
                     modifier = Modifier.clickable { session.messages.shareSafetyPlanInChat(); onDismiss() },
                 )
                 if (session.accountRole == AccountRole.USER) ListItem(
-                    headlineContent = { Text(stringResource(R.string.start_sharing_location)) },
+                    content = { Text(stringResource(R.string.start_sharing_location)) },
                     supportingContent = { Text(stringResource(R.string.location_share_in_chat_help)) },
                     leadingContent = { Icon(Icons.Outlined.LocationOn, null) },
                     modifier = Modifier.clickable { locationDuration = true }

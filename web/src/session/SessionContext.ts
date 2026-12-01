@@ -46,7 +46,7 @@ export type SessionValue = {
   beginEntry: () => Promise<void>;
   quickExit: () => void;
   unlock: (pin: string) => Promise<void>;
-  recoverEncryptedAccess: (password: string) => Promise<void>;
+  recoverEncryptedAccess: (password: string, verifyCurrentPassword?: boolean) => Promise<void>;
   enablePasswordRecovery: (password: string) => Promise<void>;
   refreshPasswordRecoveryStatus: () => Promise<void>;
   hasEncryptedAccess: boolean;

@@ -741,7 +741,7 @@ private fun SavedFoodRow(
         loaded != null -> FoodLibraryRow(loaded, enabled, onOpen = { onFood(loaded) }, onRemove = { onRemove(saved.id) })
         result == null -> LoadingSkeleton(SkeletonLayout.FoodResults, Modifier.fillMaxWidth())
         else -> ListItem(
-            headlineContent = { Text(stringResource(R.string.nutrition_saved_unavailable)) },
+            content = { Text(stringResource(R.string.nutrition_saved_unavailable)) },
             supportingContent = {
                 TextButton(onClick = { retry++ }, enabled = enabled) { Text(stringResource(R.string.retry)) }
             },
@@ -761,7 +761,7 @@ private fun SavedFoodRow(
 @Composable
 private fun FoodLibraryRow(food: NutritionFood, enabled: Boolean, onOpen: () -> Unit, onRemove: (() -> Unit)? = null) {
     ListItem(
-        headlineContent = { Text(food.name) },
+        content = { Text(food.name) },
         supportingContent = {
             Text(listOf(food.brand, food.servingDescription, "${food.calories.displayAmount()} kcal")
                 .filter(String::isNotBlank).joinToString(" · "))

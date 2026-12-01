@@ -101,6 +101,7 @@ async function claimInvite(request) {
       });
     }
     if (!existingConversation.exists) tx.create(conversation, {
+      type: "DIRECT",
       friendshipId, participantIds: participants, participantUsernames: names,
       createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
       lastMessage: "", lastMessageId: "", lastSenderUid: "",

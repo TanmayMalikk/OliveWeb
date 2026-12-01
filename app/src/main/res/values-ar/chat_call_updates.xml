@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voip_sign_in_again">سجّل الدخول مجددًا قبل استخدام المكالمات الصوتية.</string>
+    <string name="voip_timeout">انتهت مهلة الاتصال الصوتي. حاول مجددًا.</string>
+    <string name="chat_leave_group">مغادرة المجموعة</string>
+    <string name="chat_leave_confirmation">هل تريد مغادرة هذه المجموعة؟ ستتوقف عن تلقي رسائلها. إذا كنت مالكها، تنتقل الملكية إلى عضو آخر.</string>
+    <string name="chat_leave_failed">تعذرت مغادرة المجموعة. حاول مجددًا.</string>
+    <string name="chat_member_left">غادر %1$s المجموعة</string>
+</resources>

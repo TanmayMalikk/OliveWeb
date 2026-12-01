@@ -106,15 +106,30 @@ class VoipSessionControllerTest {
     @Test
     fun remoteParticipantJoinChangesTheCallFromRingingToConnected() = runBlocking {
         val audio = FakeLiveKitAudioSession()
-        val controller = VoipSessionController(apiManager(mutableListOf()), audio)
+        val controller = VoipSessionController(apiManager(mutableListOf()), audio, elapsedRealtime = { 1000L })
         controller.startAndJoin("Support", "caller-1", listOf("user-2"))
 
         audio.remoteParticipantCount(1)
 
         assertEquals(
-            VoipSessionState.Active(call, microphoneMuted = false, remoteParticipantCount = 1),
+            VoipSessionState.Active(call, microphoneMuted = false, remoteParticipantCount = 1, connectedAtElapsedRealtime = 1000L),
             controller.state.value,
         )
+    }
+
+    @Test
+    fun participantChangesAndControlsPreserveConnectionTime() = runBlocking {
+        var clock = 1000L
+        val audio = FakeLiveKitAudioSession()
+        val controller = VoipSessionController(apiManager(mutableListOf()), audio, elapsedRealtime = { clock })
+        controller.startAndJoin("Support", "caller-1", listOf("user-2"))
+        audio.remoteParticipantCount(1)
+        clock = 61000L
+        controller.setMicrophoneMuted(true)
+        controller.setSpeakerEnabled(true)
+        audio.remoteParticipantCount(0)
+        audio.remoteParticipantCount(2)
+        assertEquals(1000L, (controller.state.value as VoipSessionState.Active).connectedAtElapsedRealtime)
     }
 
     // Checks the audio connection failure is visible and can be retried step with the test's sample data.

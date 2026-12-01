@@ -68,6 +68,8 @@ class LiveKitAudioSessionTest {
     }
 
     @Test
+    // API 30 routing deliberately exercises the legacy speakerphone API supported by the app.
+    @Suppress("DEPRECATION")
     fun successfulCallStartsPrivatelyAndRestoresAudioAfterARemoteDisconnect() = runBlocking<Unit> {
         val app = RuntimeEnvironment.getApplication()
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)

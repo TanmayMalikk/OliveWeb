@@ -385,6 +385,55 @@ exports.conversationRemoveParticipant = onCall({invoker: "public"}, async (reque
   return {conversationId, participantUid};
 });
 
+/** Personal group members may leave themselves, including the owner and last member. */
+function groupLeaveUpdate(conversation, caller) {
+  if (!["USER", "SAFE_CONTACT"].includes(caller.role)) {
+    throw new HttpsError("permission-denied", "Only personal accounts can leave a personal group.");
+  }
+  if (conversation.type !== "GROUP" || conversation.closedAt) {
+    throw new HttpsError("failed-precondition", "Only an open personal group can be left.");
+  }
+  if (!Array.isArray(conversation.participantIds) || !conversation.participantIds.includes(caller.uid)) {
+    throw new HttpsError("permission-denied", "You are not a member of this group.");
+  }
+  const participantIds = conversation.participantIds.filter(uid => uid !== caller.uid);
+  const participantUsernames = Object.fromEntries(participantIds.map(uid => [uid, conversation.participantUsernames?.[uid] || uid]));
+  const update = {
+    participantIds, participantUsernames,
+    ownerUid: participantIds.includes(conversation.ownerUid) ? conversation.ownerUid : (participantIds[0] || ""),
+  };
+  for (const field of ["roomKeys", "participantPublicKeys", "accountRoomKeys"]) {
+    if (Object.hasOwn(conversation[field] || {}, caller.uid)) {
+      update[field] = {...conversation[field]};
+      delete update[field][caller.uid];
+    }
+  }
+  return update;
+}
+
+exports.conversationLeave = onCall({invoker: "public"}, async (request) => {
+  const caller = await safetyCaller(request);
+  const conversationId = request.data?.conversationId;
+  if (typeof conversationId !== "string" || !conversationId || conversationId.includes("/")) {
+    throw new HttpsError("invalid-argument", "Choose a group first.");
+  }
+  const reference = db.collection("conversations").doc(conversationId);
+  await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(reference);
+    if (!snapshot.exists) throw new HttpsError("not-found", "Group not found.");
+    const conversation = snapshot.data();
+    const update = groupLeaveUpdate(conversation, caller);
+    const deviceKeys = await transaction.get(reference.collection("deviceKeys").where("uid", "==", caller.uid));
+    transaction.update(reference, {
+      ...update, updatedAt: FieldValue.serverTimestamp(),
+      ...(update.participantIds.length === 0 ? {closedAt: FieldValue.serverTimestamp()} : {}),
+    });
+    for (const key of deviceKeys.docs) transaction.delete(key.ref);
+    recordMembershipEvent(transaction, reference, "REMOVED", caller.uid, caller.uid, conversation.participantUsernames || {});
+  });
+  return {conversationId};
+});
+
 /** Turns a personal chat into a separate support ticket without changing the original chat. */
 exports.conversationRequestStaff = onCall({invoker: "public"}, async (request) => {
   const caller = await safetyCaller(request);
@@ -399,7 +448,14 @@ exports.conversationRequestStaff = onCall({invoker: "public"}, async (request) =
   if (!sourceSnapshot.exists) throw new HttpsError("not-found", "Conversation not found.");
   const source = sourceSnapshot.data();
   const personalParticipantUids = Array.isArray(source.participantIds) ? source.participantIds : [];
-  if (!["DIRECT", "GROUP"].includes(source.type) || source.closedAt ||
+  // Older DMs use the sorted friendship ID as the document ID and omit the type.
+  const legacyDirect = source.type === undefined &&
+    source.friendshipId === sourceConversationId &&
+    personalParticipantUids.length === 2 &&
+    personalParticipantUids.every(uid => typeof uid === "string" && uid.length > 0) &&
+    personalParticipantUids[0] !== personalParticipantUids[1] &&
+    [...personalParticipantUids].sort().join("--") === sourceConversationId;
+  if ((!["DIRECT", "GROUP"].includes(source.type) && !legacyDirect) || source.closedAt ||
       !personalParticipantUids.includes(caller.uid)) {
     throw new HttpsError("failed-precondition", "Only an open personal chat can request staff.");
   }
@@ -548,3 +604,5 @@ module.exports.hasRegisteredMessagingKey = hasRegisteredMessagingKey;
 module.exports.filterKeyReadyCandidates = filterKeyReadyCandidates;
 module.exports.validateGroupRemoval = validateGroupRemoval;
 module.exports.canCloseSupportConversation = canCloseSupportConversation;
+
+module.exports.groupLeaveUpdate = groupLeaveUpdate;

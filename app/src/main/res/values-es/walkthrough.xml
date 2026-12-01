@@ -17,8 +17,8 @@
     <string name="walkthrough_cat_account">Cuenta y seguridad</string>
 
     <string name="walkthrough_topic_cover_title">Pestañas de Ajustes y entrada secreta</string>
-    <string name="walkthrough_topic_cover_summary">Recorre cada pestaña de Ajustes: Perfil y portada, Contraseña y frase secreta, Privacidad y Passkey, y Permisos.</string>
-    <string name="walkthrough_topic_cover_step_1">Elige Daily Digest o Fitness Tracker en Ajustes para que el icono y nombre de la app pasen desapercibidos.</string>
+    <string name="walkthrough_topic_cover_summary">Recorre las pestañas de Ajustes: Perfil y portada, Contraseña y frase secreta, Privacidad y Permisos.</string>
+    <string name="walkthrough_topic_cover_step_1">Elige Daily Digest o Olive Fitness en Ajustes para que el icono y nombre de la app pasen desapercibidos.</string>
     <string name="walkthrough_topic_cover_step_2">Escribe tu frase secreta en la búsqueda de la portada o toca dos veces la pequeña aceituna en la pestaña Cuenta.</string>
     <string name="walkthrough_topic_cover_step_3">Supera tu PIN de 4–6 dígitos o el bloqueo del dispositivo Android para abrir Tu Espacio Seguro.</string>
 
@@ -79,7 +79,7 @@
     <string name="walkthrough_topic_activity_title">Actividad de la cuenta y registro</string>
     <string name="walkthrough_topic_activity_summary">Revisa cambios en Ajustes, activaciones secretas, intentos de PIN y alertas de captura de pantalla.</string>
     <string name="walkthrough_topic_activity_step_1">Abre Actividad de la cuenta para revisar cambios de ajustes, activaciones de frase secreta e intentos de PIN.</string>
-    <string name="walkthrough_topic_activity_step_2">En Ajustes → Privacidad, registra una clave Passkey para recuperar tus archivos y chats cifrados en otro dispositivo.</string>
+    <string name="walkthrough_topic_activity_step_2">En Ajustes → Contraseña, sincroniza la recuperación cifrada con tu contraseña para restaurar archivos y chats en otro dispositivo.</string>
     <string name="walkthrough_topic_activity_step_3">Usa Ajustes → Permisos para revisar y conceder permisos de cámara, micrófono, ubicación, notificaciones y salud.</string>
 
     <string name="wt_step_quick_exit_fab_title">Salida rápida y bloqueo</string>
@@ -162,7 +162,7 @@
     <string name="wt_step_activity_audit_body">Revisa ediciones con fecha y hora, usos de frase secreta, intentos de PIN y alertas de captura de pantalla.</string>
 
     <string name="wt_step_settings_profile_cover_title">Ajustes (Perfil) · Portada y entrada</string>
-    <string name="wt_step_settings_profile_cover_body">Cambia el disfraz de portada (Daily Digest o Fitness Tracker) y elige entre PIN o bloqueo del dispositivo.</string>
+    <string name="wt_step_settings_profile_cover_body">Cambia el disfraz de portada (Daily Digest o Olive Fitness) y elige entre PIN o bloqueo del dispositivo.</string>
     <string name="wt_step_settings_profile_details_title">Ajustes (Perfil) · Identidad y correo</string>
     <string name="wt_step_settings_profile_details_body">Actualiza nombre, fecha de nacimiento, consentimiento de correo electrónico, descripción y dirección/ciudad.</string>
     <string name="wt_step_settings_password_account_title">Ajustes (Contraseña) · Contraseña</string>
@@ -175,8 +175,8 @@
     <string name="wt_step_settings_privacy_capture_body">Consulta el gesto de 2 s en la portada y activa el bloqueo de capturas y grabaciones de pantalla.</string>
     <string name="wt_step_settings_privacy_idle_title">Ajustes (Privacidad) · Bloqueo por inactividad</string>
     <string name="wt_step_settings_privacy_idle_body">Ajusta cuánto tarda la inactividad en volver a la portada (también puedes ampliarlo desde el aviso de bloqueo).</string>
-    <string name="wt_step_settings_privacy_passkey_title">Ajustes (Privacidad) · Clave Passkey</string>
-    <string name="wt_step_settings_privacy_passkey_body">Registra una clave de recuperación Passkey para restaurar documentos y chats cifrados en otro dispositivo.</string>
+    <string name="wt_step_settings_privacy_passkey_title">Ajustes (Contraseña) · Recuperación de cuenta</string>
+    <string name="wt_step_settings_privacy_passkey_body">Mantén la recuperación cifrada sincronizada con tu contraseña antes de cambiar de dispositivo.</string>
     <string name="wt_step_settings_privacy_cache_title">Ajustes (Privacidad) · Caché temporal</string>
     <string name="wt_step_settings_privacy_cache_body">Controla si los archivos cifrados recientes se guardan temporalmente en el dispositivo para uso sin conexión.</string>
     <string name="wt_step_settings_permissions_install_title">Ajustes (Permisos) · Actualizaciones</string>

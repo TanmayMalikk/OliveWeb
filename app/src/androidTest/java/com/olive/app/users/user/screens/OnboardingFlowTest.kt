@@ -25,7 +25,7 @@ class OnboardingFlowTest : OliveUiTestBase() {
         fill("password", "test-password-123")
         fill("confirm_password", "test-password-123")
         click("credentials_submit")
-        waitFor("full_name")
+        waitForProfileSetup()
         fill("full_name", "Cover Picker Test")
         chooseBirthday()
         nextOnboarding()
@@ -43,7 +43,7 @@ class OnboardingFlowTest : OliveUiTestBase() {
         fill("password", "test-password-123")
         fill("confirm_password", "test-password-123")
         click("credentials_submit")
-        waitFor("full_name")
+        waitForProfileSetup()
         val session = ViewModelProvider(compose.activity)[SessionViewModel::class.java]
         compose.runOnIdle {
             session.runtime.pendingProfile = UserProfile(
@@ -148,7 +148,7 @@ class OnboardingFlowTest : OliveUiTestBase() {
         )
         fill("confirm_password", "test-password-123")
         click("credentials_submit")
-        waitFor("full_name")
+        waitForProfileSetup()
         compose.onNodeWithTag("language").assertDoesNotExist()
         compose.onNodeWithText("Step 2 of 4", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("abuser_name").assertDoesNotExist()
@@ -197,7 +197,7 @@ class OnboardingFlowTest : OliveUiTestBase() {
         )
         fill("confirm_password", "test-password-123")
         click("credentials_submit")
-        waitFor("full_name")
+        waitForProfileSetup()
         compose.onNodeWithTag("language").assertDoesNotExist()
         compose.onNodeWithText("Step 2 of 6", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("onboarding_step_6", useUnmergedTree = true).assertExists()
@@ -227,7 +227,7 @@ class OnboardingFlowTest : OliveUiTestBase() {
         compose.onNodeWithText("Step 7 of 7", useUnmergedTree = true).assertExists()
         fill("new_pin", "1234")
         fill("confirm_pin", "1234")
-        click("pin_setup_submit")
+        submitPinSetup()
         waitCover()
         val session =
             androidx.lifecycle.ViewModelProvider(compose.activity)[com.olive.app.ui.users.shared.navigation.SessionViewModel::class.java]
@@ -465,7 +465,7 @@ class OnboardingFlowTest : OliveUiTestBase() {
         chooseAppPin()
         fill("new_pin", "654321")
         fill("confirm_pin", "654321")
-        click("pin_setup_submit")
+        submitPinSetup()
         waitCover()
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.activity)).performClick()
         waitCover()

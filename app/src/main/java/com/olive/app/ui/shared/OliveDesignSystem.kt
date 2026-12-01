@@ -197,7 +197,7 @@ internal val OliveBrown = Color(0xFF7A5326)
 internal val ScrollTrack = Color(0x24354E2C)
 internal val ScrollThumb = Color(0xB3354E2C)
 
-// Fitness Tracker cover and nutrition/activity chart palette.
+// Olive Fitness cover and nutrition/activity chart palette.
 internal val FitnessBackground = Cream
 internal val FitnessSurface = Paper
 internal val FitnessAccent = OliveGreen

@@ -17,8 +17,8 @@
     <string name="walkthrough_cat_account">الحساب والأمان</string>
 
     <string name="walkthrough_topic_cover_title">تبويبات الإعدادات والدخول السري</string>
-    <string name="walkthrough_topic_cover_summary">استعرض جميع تبويبات الإعدادات: الملف والواجهة، كلمة المرور والعبارة السرية، الخصوصية وPasskey، والأذونات.</string>
-    <string name="walkthrough_topic_cover_step_1">اختر Daily Digest أو Fitness Tracker في الإعدادات ليظهر اسم التطبيق وأيقونته بشكل عادي على هاتفك.</string>
+    <string name="walkthrough_topic_cover_summary">استعرض تبويبات الإعدادات: الملف والواجهة، كلمة المرور والعبارة السرية، الخصوصية والأذونات.</string>
+    <string name="walkthrough_topic_cover_step_1">اختر Daily Digest أو Olive Fitness في الإعدادات ليظهر اسم التطبيق وأيقونته بشكل عادي على هاتفك.</string>
     <string name="walkthrough_topic_cover_step_2">اكتب عبارة التفعيل السرية في شريط بحث الواجهة أو انقر مرتين على أيقونة الزيتونة في صفحة الحساب.</string>
     <string name="walkthrough_topic_cover_step_3">أدخل رمز PIN المكوّن من 4–6 أرقام أو قفل جهاز Android لفتح مساحتك الآمنة.</string>
 
@@ -79,7 +79,7 @@
     <string name="walkthrough_topic_activity_title">سجل النشاط والأمان</string>
     <string name="walkthrough_topic_activity_summary">راجع تعديلات الإعدادات المؤرخة، واستخدام العبارة السرية، ومحاولات PIN، وأحداث التقاط الشاشة.</string>
     <string name="walkthrough_topic_activity_step_1">افتح نشاط الحساب لمراجعة تعديلات الإعدادات وأحداث التفعيل ومحاولات إدخال PIN.</string>
-    <string name="walkthrough_topic_activity_step_2">من الإعدادات ← الخصوصية، سجّل مفتاح استرداد Passkey لاستعادة ملفاتك ومحادثاتك المشفّرة على جهاز جديد.</string>
+    <string name="walkthrough_topic_activity_step_2">من الإعدادات ← كلمة المرور، زامن الاسترداد المشفّر مع كلمة مرور حسابك لاستعادة الملفات والمحادثات على جهاز جديد.</string>
     <string name="walkthrough_topic_activity_step_3">استخدم الإعدادات ← الأذونات لمراجعة ومنح أذونات الكاميرا والميكروفون والموقع والإشعارات والصحة.</string>
 
     <string name="wt_step_quick_exit_fab_title">الخروج السريع والقفل التلقائي</string>
@@ -162,7 +162,7 @@
     <string name="wt_step_activity_audit_body">راجع تعديلات الإعدادات المؤرخة وعمليات فتح الواجهة السرية ومحاولات PIN وتنبيهات التقاط الشاشة.</string>
 
     <string name="wt_step_settings_profile_cover_title">الإعدادات (الملف) · الواجهة وطريقة الدخول</string>
-    <string name="wt_step_settings_profile_cover_body">غيّر تطبيق الواجهة (Daily Digest أو Fitness Tracker) واختر بين رمز PIN أو قفل الجهاز.</string>
+    <string name="wt_step_settings_profile_cover_body">غيّر تطبيق الواجهة (Daily Digest أو Olive Fitness) واختر بين رمز PIN أو قفل الجهاز.</string>
     <string name="wt_step_settings_profile_details_title">الإعدادات (الملف) · البيانات الشخصية</string>
     <string name="wt_step_settings_profile_details_body">حدّث الاسم وتاريخ الميلاد وموافقة البريد الإلكتروني ووصف الوضع والمدينة والعنوان.</string>
     <string name="wt_step_settings_password_account_title">الإعدادات (كلمة المرور) · كلمة مرور الحساب</string>
@@ -175,8 +175,8 @@
     <string name="wt_step_settings_privacy_capture_body">راجع إيماءة الضغط المطول 2 ثانية للطوارئ وفعّل حظر لقطات وتسجيل الشاشة.</string>
     <string name="wt_step_settings_privacy_idle_title">الإعدادات (الخصوصية) · القفل التلقائي</string>
     <string name="wt_step_settings_privacy_idle_body">اضبط مدة القفل التلقائي عند الخمول (ويمكنك تمديد المهلة مباشرة من نافذة القفل).</string>
-    <string name="wt_step_settings_privacy_passkey_title">الإعدادات (الخصوصية) · مفتاح Passkey</string>
-    <string name="wt_step_settings_privacy_passkey_body">سجّل مفتاح استرداد Passkey لاستعادة المستندات والمحادثات المشفّرة عند تغيير الجهاز.</string>
+    <string name="wt_step_settings_privacy_passkey_title">الإعدادات (كلمة المرور) · استرداد الحساب</string>
+    <string name="wt_step_settings_privacy_passkey_body">زامن الاسترداد المشفّر مع كلمة مرور حسابك قبل الانتقال إلى جهاز جديد.</string>
     <string name="wt_step_settings_privacy_cache_title">الإعدادات (الخصوصية) · التخزين المؤقت</string>
     <string name="wt_step_settings_privacy_cache_body">تحكم في الاحتفاظ مؤقتاً بالوسائط المشفّرة المفتوحة حديثاً للوصول إليها دون اتصال.</string>
     <string name="wt_step_settings_permissions_install_title">الإعدادات (الأذونات) · تحديثات التطبيق</string>

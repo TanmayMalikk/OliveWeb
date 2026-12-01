@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voip_sign_in_again">Inicia sesión de nuevo antes de usar las llamadas de voz.</string>
+    <string name="voip_timeout">La conexión de voz agotó el tiempo de espera. Inténtalo de nuevo.</string>
+    <string name="chat_leave_group">Salir del grupo</string>
+    <string name="chat_leave_confirmation">¿Salir de este grupo? Dejarás de recibir sus mensajes. Si eres su propietario, la propiedad pasará a otro miembro.</string>
+    <string name="chat_leave_failed">No se pudo salir del grupo. Inténtalo de nuevo.</string>
+    <string name="chat_member_left">%1$s salió del grupo</string>
+</resources>

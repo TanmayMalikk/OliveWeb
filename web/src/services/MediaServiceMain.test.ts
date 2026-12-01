@@ -1,14 +1,15 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { importKey, toBase64 } from "./EncryptionService";
-import { openBrowserDocument, uploadBrowserDocument, type BrowserDocument } from "./MediaService";
+import { loadBrowserDocumentById, openBrowserDocument, uploadBrowserDocument, type BrowserDocument } from "./MediaService";
 
 const mocks = vi.hoisted(() => ({
   rows: vi.fn(),
   callable: vi.fn(),
   directory: vi.fn(),
+  rowById: vi.fn(),
 }));
 
-vi.mock("./AccountService", () => ({ firebase: async () => ({ db: {}, functions: {} }) }));
+vi.mock("./AccountService", () => ({ firebase: async () => ({ db: {}, functions: {}, auth: { currentUser: { uid: "user-a" } } }) }));
 vi.mock("./MessagingService", () => ({
   messageDevice: async () => ({ deviceId: "new-browser" }),
   register: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock("firebase/firestore", () => ({
   collection: vi.fn(), query: vi.fn(), where: vi.fn(),
   doc: vi.fn(), getDoc: async () => mocks.directory(),
   getDocs: async () => ({ docs: mocks.rows() }),
+  getDocFromServer: async () => mocks.rowById(),
 }));
 vi.mock("firebase/functions", () => ({
   httpsCallable: (_functions: unknown, name: string) => (data: unknown) => mocks.callable(name, data),
@@ -108,4 +110,63 @@ it("rejects tampered ciphertext before decryption and blocks a non-HTTPS ticket"
   mocks.callable.mockResolvedValueOnce({ data: { url: "http://storage.example.test/fixture" } });
   await expect(openBrowserDocument(document)).rejects.toThrow("invalid");
   expect(send).toHaveBeenCalledTimes(2);
+});
+
+it("fails closed for unauthenticated tickets and invalid authenticated download headers", async () => {
+  const key = await importKey(crypto.getRandomValues(new Uint8Array(32)));
+  const document: BrowserDocument = {
+    id: "secure-document", ownerUid: owner.uid, name: "fixture.pdf", mimeType: "application/pdf",
+    createdAt: 0, approved: true, approvalMessage: "", evidence: false, key,
+    ciphertextSize: 0, ciphertextSha256: "",
+  };
+  const download = vi.fn();
+  vi.stubGlobal("fetch", download);
+  const ticket = { data: { url: "https://storage.example.test/fixture" } };
+  mocks.callable.mockRejectedValueOnce(Object.assign(new Error("Rejected"), { code: "functions/unauthenticated" }));
+  await expect(openBrowserDocument(document)).rejects.toThrow("App Check verification failed");
+  expect(download).not.toHaveBeenCalled();
+
+  mocks.callable.mockResolvedValue(ticket);
+  download.mockRejectedValueOnce(new Error("network unavailable"));
+  await expect(openBrowserDocument(document)).rejects.toThrow("could not reach encrypted storage");
+  download.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await expect(openBrowserDocument(document)).rejects.toThrow("Cloud download failed (503)");
+
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plaintext = new TextEncoder().encode("a text file, not a PDF");
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext));
+  const payload = Uint8Array.of(79, 76, 86, 77, 1, 12, ...iv, ...ciphertext);
+  const openPayload = async (bytes: Uint8Array<ArrayBuffer>) => {
+    download.mockResolvedValueOnce(new Response(bytes));
+    return openBrowserDocument({
+      ...document,
+      ciphertextSize: bytes.byteLength,
+      ciphertextSha256: Buffer.from(await crypto.subtle.digest("SHA-256", bytes)).toString("hex"),
+    });
+  };
+  await expect(openPayload(Uint8Array.of(79, 76, 86, 77, 2, 12, ...iv, ...ciphertext)))
+    .rejects.toThrow("format is not supported");
+  await expect(openPayload(Uint8Array.of(79, 76, 86, 77, 1, 10, ...iv, ...ciphertext)))
+    .rejects.toThrow("header is invalid");
+  await expect(openPayload(payload)).rejects.toThrow("missing its PDF header");
+});
+
+it("distinguishes a missing report from a legacy document that cannot be decrypted on the web", async () => {
+  mocks.rowById.mockClear();
+  await expect(loadBrowserDocumentById(owner, "   ")).rejects.toThrow("file was not found");
+  expect(mocks.rowById).not.toHaveBeenCalled();
+  mocks.rowById.mockReturnValueOnce({ exists: () => false });
+  await expect(loadBrowserDocumentById(owner, " missing-report ")).rejects.toThrow("file was not found");
+
+  mocks.rowById.mockReturnValueOnce({
+    exists: () => true,
+    id: "legacy-report",
+    data: () => ({ owner_id: owner.uid, filename: "Legacy.pdf", mime_type: "application/pdf" }),
+  });
+  await expect(loadBrowserDocumentById(owner, "legacy-report")).resolves.toMatchObject({
+    id: "legacy-report",
+    ownerUid: owner.uid,
+    approved: false,
+    approvalMessage: expect.stringContaining("Android-only storage"),
+  });
 });

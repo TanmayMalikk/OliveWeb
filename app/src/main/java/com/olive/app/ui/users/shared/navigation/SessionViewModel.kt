@@ -2,6 +2,7 @@
 package com.olive.app.ui.users.shared.navigation
 
 import android.app.Application
+import com.olive.app.R
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -661,9 +662,10 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      *
      * @param conversationId Unique identifier of the conversation or support ticket.
      * @param participantUid Participant user ID supplied to [addConversationParticipant].
+     * @param onAdded Runs once the contact has been added.
      */
-    fun addConversationParticipant(conversationId: String, participantUid: String) =
-        runtime.staffSupport.addParticipant(conversationId, participantUid)
+    fun addConversationParticipant(conversationId: String, participantUid: String, onAdded: () -> Unit = {}) =
+        runtime.staffSupport.addParticipant(conversationId, participantUid, onAdded)
     /**
      * Removes another member when the signed-in account owns this group chat.
      *
@@ -672,6 +674,9 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      */
     fun removeConversationParticipant(conversationId: String, participantUid: String) =
         runtime.staffSupport.removeParticipant(conversationId, participantUid)
+    fun leaveConversation(conversationId: String, onLeft: () -> Unit = {}) =
+        runtime.staffSupport.leaveGroup(conversationId, onLeft)
+
     /**
      * Starts a separate staff ticket with every person already in this personal chat.
      *
@@ -1073,6 +1078,7 @@ internal data class SessionCallsUiState(
     val invitations: List<VoipInvitation> = emptyList(),
     val callHistory: List<VoipCall> = emptyList(),
     val message: String? = null,
+    val pollingError: String? = null,
 )
 
 internal class SessionCalls(
@@ -1120,6 +1126,8 @@ internal class SessionCalls(
         get() = uiStateSnapshot.message
         private set(value) = updateUiState { it.copy(message = value) }
 
+    val pollingError: String? get() = uiStateSnapshot.pollingError
+
     init {
         // Keeps the microphone session running while the phone is on Home or another app is open.
         scope.launch {
@@ -1165,6 +1173,8 @@ internal class SessionCalls(
             while (isActive) {
                 try {
                     val calls = manager.listCalls()
+                    if (!isActive || observedUid != uid) return@launch
+                    updateUiState { it.copy(pollingError = null) }
                     callHistory = calls
                     val now = System.currentTimeMillis()
                     val received = calls.filter { call ->
@@ -1203,7 +1213,11 @@ internal class SessionCalls(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    message = error.message ?: "Could not check incoming calls"
+                    // Metadata polling is independent of the live audio room. Retain history,
+                    // retry in the background, and do not queue an unrelated call-error popup.
+                    if (isActive && observedUid == uid) {
+                        updateUiState { it.copy(pollingError = error.message ?: "Could not check incoming calls") }
+                    }
                 }
                 val callIsOpen = state.value is VoipSessionState.Connecting ||
                     state.value is VoipSessionState.Active || invitations.isNotEmpty()
@@ -1329,7 +1343,8 @@ internal class SessionCalls(
      * @param action Action or callback executed for action.
      */
     private fun launchCallJoin(action: suspend () -> Unit) {
-        if (callJoinJob?.isActive == true) return
+        if (callJoinJob?.isActive == true || state.value is VoipSessionState.Active ||
+            state.value is VoipSessionState.Connecting || state.value is VoipSessionState.Leaving) return
         callJoinJob = scope.launch { runCallAction(action) }
     }
 
@@ -1414,6 +1429,7 @@ internal class SessionCalls(
         observedUid = null
         invitations = emptyList()
         invitationFirstSeenAt.clear()
+        updateUiState { it.copy(pollingError = null) }
     }
 
     /**
@@ -1471,7 +1487,10 @@ internal class SessionCalls(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            message = error.message ?: "The voice call could not be completed"
+            message = if (error is VoipApiException && error.statusCode == 401) {
+                application.getString(R.string.voip_sign_in_again)
+            } else if (error is java.net.SocketTimeoutException) application.getString(R.string.voip_timeout)
+            else error.message ?: "The voice call could not be completed"
             // A failed API or room request returns to chat so its error cannot cover unrelated support screens.
             if (state.value is VoipSessionState.Error) controller.dismiss()
         }

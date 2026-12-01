@@ -13,6 +13,33 @@ const { _test } = require("./index");
 const mediaTest = require("./src/mediaTickets")._test;
 const supportGroups = require("./src/supportGroups");
 
+test("personal members can leave with owner transfer and key-wrapper cleanup", () => {
+  const group = {type: "GROUP", ownerUid: "owner", participantIds: ["owner", "safe", "friend"],
+    participantUsernames: {owner: "Owner", safe: "Safe", friend: "Friend"},
+    roomKeys: {owner: "legacy", safe: "keep"}, participantPublicKeys: {owner: "public", safe: "keep"},
+    accountRoomKeys: {owner: {wrappedKey: "account"}, safe: {wrappedKey: "keep"}}};
+  const snapshot = structuredClone(group);
+  const ownerLeft = supportGroups.groupLeaveUpdate(group, {uid: "owner", role: "USER"});
+  assert.deepEqual(ownerLeft.participantIds, ["safe", "friend"]);
+  assert.equal(ownerLeft.ownerUid, "safe");
+  for (const field of ["roomKeys", "participantPublicKeys", "accountRoomKeys"]) {
+    assert.equal(Object.hasOwn(ownerLeft[field], "owner"), false);
+    assert.deepEqual(ownerLeft[field].safe, group[field].safe);
+  }
+  assert.deepEqual(group, snapshot);
+  const safeLeft = supportGroups.groupLeaveUpdate(group, {uid: "safe", role: "SAFE_CONTACT"});
+  assert.equal(safeLeft.ownerUid, "owner");
+  assert.deepEqual(safeLeft.participantIds, ["owner", "friend"]);
+  const lastLeft = supportGroups.groupLeaveUpdate({...group, participantIds: ["owner"]}, {uid: "owner", role: "USER"});
+  assert.deepEqual(lastLeft.participantIds, []);
+  assert.equal(lastLeft.ownerUid, "");
+  for (const [conversation, caller] of [
+    [group, {uid: "stranger", role: "USER"}], [group, {uid: "owner", role: "ADMIN"}],
+    [{...group, type: "SUPPORT"}, {uid: "owner", role: "USER"}],
+    [{...group, closedAt: 1}, {uid: "owner", role: "USER"}],
+  ]) assert.throws(() => supportGroups.groupLeaveUpdate(conversation, caller));
+});
+
 test("document recovery accepts only opaque account-keyset wrappers", () => {
   const wrapped = randomBytes(384).toString("base64");
   assert.deepEqual(mediaTest.accountKeysetWrapper({
@@ -85,6 +112,7 @@ test("deployment keeps the existing callable endpoint names", () => {
     "adminListAccounts", "adminCreateAccount", "adminDeleteAccount", "createPublicAccount",
     "opaqueRecoveryBeginRegistration", "opaqueRecoveryFinishRegistration", "opaqueRecoveryBeginUnlock",
     "opaqueRecoveryFinishUnlock", "opaqueRecoveryRotate", "opaqueRecoveryRemove",
+    "opaqueRecoveryPrepareRotation", "opaqueRecoveryCompleteRotation",
     "completeOrganizationProfile", "resolveOrganizationLogin", "restoreOrganizationLoginAlias",
     "safetyPlanSync", "safetyPlanConsultations", "safetyPlanAvailability", "safetyPlanConsult",
     "safetyPlanShareContacts", "safetyPlanMediaRecipients", "safetyPlansSharedWithMe", "mediaCreateUpload",
@@ -92,7 +120,7 @@ test("deployment keeps the existing callable endpoint names", () => {
     "mediaDownloadTicket",
     "mediaUpdateAccess", "mediaShareInChat", "mediaUpdateDeviceKeys", "mediaUpdateEvidence", "mediaDelete", "staffSupportRequest",
     "notifyConversationUpdate", "safetySupportContact", "safetySupportAdmin", "conversationAddParticipant",
-    "conversationRemoveParticipant", "conversationRequestStaff", "conversationPrepareKeys", "supportTicketsPrepare", "staffSupportClose", "nutritionFoodSearch",
+    "conversationRemoveParticipant", "conversationLeave", "conversationRequestStaff", "conversationPrepareKeys", "supportTicketsPrepare", "staffSupportClose", "nutritionFoodSearch",
     "fitnessAiBilling", "fitnessAiCoach", "syncSafetyPlanInvalidation", "syncMediaInvalidation", "syncConversationInvalidation",
     "syncConversationDeviceKeyInvalidation", "syncAccountInvalidation",
     "emailOnFriendInviteClaimed", "emailOnLiveLocationSession", "checkExpiringLocationShares",

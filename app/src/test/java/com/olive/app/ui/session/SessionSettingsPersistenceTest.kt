@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 class SessionSettingsPersistenceTest {
     private val identity=AccountIdentity("owner","fixture_owner")
     private val profile=UserProfile("fixture_owner","Synthetic owner","","","2000-01-01","English","","Edmonton",InputPolicy.triggerHash("moon garden"),address=DeliveryAddress(city="Edmonton"))
-    private fun fixture()=SessionRuntimeFixture().also { f ->
+    private fun fixture()=SessionRuntimeFixture(accountKeysetsOverride = mock(AccountKeysetRepository::class.java)).also { f ->
         f.runtime.enrollment=f.runtime.store.enroll(identity,profile,"123456")
         f.runtime.state.profile=profile
         f.runtime.state.page=SafePage.Settings
@@ -58,8 +58,33 @@ class SessionSettingsPersistenceTest {
         }
     }
     @Test
+    fun coverChangeFinishesAfterQuickExitAndStaleCloudDataCannotOverrideIt() = runBlocking<Unit> {
+        fixture().use { f ->
+            val session = f.runtime
+            `when`(f.accounts.saveProfile(identity, profile.copy(coverType = CoverType.NEWS)))
+                .thenThrow(IllegalStateException("Synthetic offline failure"))
+
+            session.settings.changeCover(CoverType.NEWS)
+            session.navigation.quickExit()
+            f.await { !session.settings.coverChangeInProgress }
+
+            assertEquals(SessionScreen.Cover, session.state.screen)
+            assertNull(session.state.profile)
+            assertEquals(CoverType.NEWS, session.state.coverType)
+            assertEquals(CoverType.NEWS, session.store.profile(identity.uid).coverType)
+            assertFalse(session.store.cacheSyncedCover(identity.uid, CoverType.FITNESS))
+            assertEquals(CoverType.NEWS, session.store.profile(identity.uid).coverType)
+
+            session.store.markSynced(identity.uid)
+            assertTrue(session.store.cacheSyncedCover(identity.uid, CoverType.FITNESS))
+            assertEquals(CoverType.FITNESS, session.store.profile(identity.uid).coverType)
+        }
+    }
+
+    @Test
     fun passwordValidationBlocksMismatchesAndTheSuccessfulChangeRecordsOnlyHiddenAuditValues()=runBlocking<Unit> {
         fixture().use { f ->
+            `when`(f.runtime.accountKeysetRepository!!.isPasswordRecoveryEnrolled("owner")).thenReturn(false)
             f.runtime.settings.changePassword("","NewSecret!123","NewSecret!123")
             assertEquals("enter_your_current_password",f.runtime.state.message)
             f.runtime.settings.changePassword("old","NewSecret!123","different")

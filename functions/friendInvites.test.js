@@ -37,6 +37,7 @@ test("claim connects both friends and a DM atomically and is one use with safe c
   assert.equal(result.friendshipId, "contact--owner");
   assert.equal(f.records.get("friendLists/contact/friends/contact--owner").friendUid, "owner");
   assert.equal(f.records.get("friendLists/owner/friends/contact--owner").friendUid, "contact");
+  assert.equal(f.records.get("conversations/contact--owner").type, "DIRECT");
   assert.deepEqual(f.records.get("conversations/contact--owner").participantIds, ["contact", "owner"]);
   assert.equal(f.records.get("friendInviteOwners/owner").claimedBy, "contact");
   assert.deepEqual(await f.api.friendInviteClaim({data: {code: invite.code}}), result);

@@ -48,8 +48,9 @@ class OliveAnimationViewTest {
         val bitmap=Bitmap.createBitmap(600,300,Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
         assertNotNull(position)
-        assertTrue(position!!.first in 0f..600f)
-        assertTrue(position!!.second in 0f..300f)
+        val drawnPosition = checkNotNull(position)
+        assertTrue(drawnPosition.first in 0f..600f)
+        assertTrue(drawnPosition.second in 0f..300f)
         bitmap.recycle()
     }
 }

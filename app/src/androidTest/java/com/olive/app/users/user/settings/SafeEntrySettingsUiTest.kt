@@ -49,7 +49,7 @@ class SafeEntrySettingsUiTest : OliveUiTestBase() {
                 true
             )
         }
-        waitFor("full_name")
+        waitForProfileSetup()
         compose.runOnIdle {
             model.account.saveSetupProfile(
                 UserProfile(

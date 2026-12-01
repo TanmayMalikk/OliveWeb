@@ -8,12 +8,14 @@ import {
   changeLocalPassword,
 } from "./LocalDataStore";
 import { unwrapKey, wrapKey, triggerHash } from "./EncryptionService";
+import { changePasswordWithRecovery } from "./PasswordChangeCoordinator";
 import { readStoredObject } from "./StoredAccountJson";
 import type { UnlockedAccountKeyset } from "./AccountKeysetCrypto";
 import {
   emptyHistory,
   emptyProfile,
   normalizeCover,
+  passwordExcludesUsername,
   signInEmail,
   purgeEntry,
   validPin,
@@ -467,28 +469,42 @@ export class Accounts {
     return pending;
   }
   async changePassword(current: string, next: string) {
-    const { identity } = this.active();
+    const identity = this.identity;
+    const raw = this.raw;
+    if (!identity || !raw) throw new Error("Unlock your account first.");
+    if (!passwordExcludesUsername(next, identity.username)) {
+      throw new Error("Your new password must not contain your username.");
+    }
     if (!cloudMode) return changeLocalPassword(identity, current, next);
     const { auth } = await firebase();
     const { reauthenticateWithCredential, EmailAuthProvider, updatePassword } =
       await import("firebase/auth");
-    if (!auth.currentUser) throw new Error("Sign in again first.");
+    const user = auth.currentUser;
+    if (!user || user.uid !== identity.uid) throw new Error("Sign in again first.");
     await reauthenticateWithCredential(
-      auth.currentUser,
-      EmailAuthProvider.credential(auth.currentUser.email!, current),
+      user,
+      EmailAuthProvider.credential(user.email!, current),
     );
-    await updatePassword(auth.currentUser, next);
-    try {
-      const { rotateBrowserPasswordRecovery } = await import("./BrowserAccountKeysetRecovery");
-      await rotateBrowserPasswordRecovery(identity.uid, current, next);
-    } catch (error) {
-      console.warn("Failed to rotate password recovery", error);
-    }
-    await (
-      await database
-    ).put("accounts", {
-      id: `CLOUD:${identity.uid}`,
-      passwordKey: await wrapKey(next, this.active().raw),
+    const { prepareBrowserPasswordRecoveryChange } = await import("./BrowserAccountKeysetRecovery");
+    await changePasswordWithRecovery({
+      prepare: () => prepareBrowserPasswordRecoveryChange(identity.uid, current, next),
+      changeSignInPassword: async () => {
+        if (auth.currentUser?.uid !== identity.uid) throw new Error("Sign-in account changed. Try again.");
+        await updatePassword(user, next);
+      },
+      saveLocalPassword: async () => {
+        if (this.identity?.uid !== identity.uid || this.raw !== raw) throw new Error("Account session changed.");
+        // Locking the tab clears the live buffer while PBKDF2 is awaiting its result.
+        const snapshot = raw.slice();
+        try {
+          await (await database).put("accounts", {
+            id: `CLOUD:${identity.uid}`,
+            passwordKey: await wrapKey(next, snapshot),
+          });
+        } finally {
+          snapshot.fill(0);
+        }
+      },
     });
   }
   async changePin(current: string, next: string, profile: Profile) {

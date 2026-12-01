@@ -147,7 +147,7 @@ internal fun computeCoachmarkPlacement(
  * @param showBottomControls Whether floating corner controls (`Quick exit` / `+`) occupy the bottom edge.
  * @param onAdvance Callback invoked with the next step ID or `null` when finishing the tour.
  * @param onOpenContents Callback returning the user to the Walkthrough Table of Contents.
- * @param onSkip Callback dismissing the coachmark popup in place.
+ * @param onSkip Callback closing the tour and returning to Safe App Home.
  * @param modifier Modifier applied to the overlay container.
  */
 @OptIn(ExperimentalLayoutApi::class)

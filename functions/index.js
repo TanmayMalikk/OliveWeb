@@ -19,6 +19,7 @@ exports.safetySupportContact = supportGroups.safetySupportContact;
 exports.safetySupportAdmin = supportGroups.safetySupportAdmin;
 exports.conversationAddParticipant = supportGroups.conversationAddParticipant;
 exports.conversationRemoveParticipant = supportGroups.conversationRemoveParticipant;
+exports.conversationLeave = supportGroups.conversationLeave;
 exports.conversationRequestStaff = supportGroups.conversationRequestStaff;
 exports.staffSupportClose = supportGroups.staffSupportClose;
 const supportTicketRepair = require("./src/supportTicketRepair");

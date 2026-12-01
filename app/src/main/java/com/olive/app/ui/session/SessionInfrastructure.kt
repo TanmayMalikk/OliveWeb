@@ -48,6 +48,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -597,7 +598,8 @@ internal class SessionOperations(private val runtime: SessionRuntime) {
                 val token = epoch
                 busy = true
                 message = null
-                operationJob = scope.launch {
+                // Assign ownership before executing: preflight validation may fail without suspending.
+                val launched = scope.launch(start = CoroutineStart.LAZY) {
                     val runningJob = coroutineContext.job
                     var finalFailure: String? = null
                     // Turn an unexpected task failure into the message prepared by its feature.
@@ -617,6 +619,8 @@ internal class SessionOperations(private val runtime: SessionRuntime) {
                         }
                     }
                 }
+                operationJob = launched
+                launched.start()
             }
         }
     }

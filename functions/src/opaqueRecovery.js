@@ -11,6 +11,7 @@ const ENVELOPE_IV_BYTES = 12;
 const ENVELOPE_CIPHERTEXT_BYTES = 48;
 const RECENT_AUTHENTICATION_MS = 5 * 60 * 1000;
 const SESSION_TTL_MS = 5 * 60 * 1000;
+const ROTATION_TTL_MS = 15 * 60 * 1000;
 const MAX_UNLOCK_ATTEMPTS = 5;
 const THROTTLE_WINDOW_MS = 15 * 60 * 1000;
 const THROTTLE_COLLECTION = "accountRecoveryOpaqueThrottle";
@@ -123,7 +124,7 @@ function requireStoredAccountKeyset(value, uid) {
  *
  * @param {object | null | undefined} throttleData Stored throttle document payload.
  * @param {number} [now=Date.now()] Current epoch milliseconds.
- * @return {boolean} True when max failed attempts were reached and cooldown has not expired.
+ * @return {boolean} True when the start budget was consumed and cooldown has not expired.
  */
 function isUnlockThrottled(throttleData, now = Date.now()) {
   return Boolean(
@@ -136,7 +137,7 @@ function isUnlockThrottled(throttleData, now = Date.now()) {
 }
 
 /**
- * Computes the next failed-attempt throttle state after an incorrect OPAQUE password verification.
+ * Computes the next reservation when an OPAQUE login starts, including abandoned and locally rejected logins.
  *
  * @param {object | null | undefined} throttleData Existing throttle document payload.
  * @param {number} [now=Date.now()] Current epoch milliseconds.
@@ -147,8 +148,11 @@ function nextThrottleState(throttleData, now = Date.now()) {
     typeof throttleData?.lockedUntil === "number" &&
     throttleData.lockedUntil > 0 &&
     now >= throttleData.lockedUntil;
+  const idleWindowExpired = Number.isFinite(throttleData?.updatedAt) &&
+    now - throttleData.updatedAt >= THROTTLE_WINDOW_MS;
+  // Retain the legacy field name, but count every admitted start rather than failed finishes.
   const previousAttempts =
-    !previousLockExpired && Number.isFinite(throttleData?.failedAttempts)
+    !previousLockExpired && !idleWindowExpired && Number.isFinite(throttleData?.failedAttempts)
       ? throttleData.failedAttempts
       : 0;
   const failedAttempts = previousAttempts + 1;
@@ -233,36 +237,47 @@ const opaqueRecoveryBeginUnlock = onCall(callableOptions, async (request) => {
     throw new HttpsError("invalid-argument", "Invalid OPAQUE login request.");
   }
 
-  const throttleRef = db.collection(THROTTLE_COLLECTION).doc(uid);
-  const [opaqueDoc, throttleDoc] = await Promise.all([
-    db.collection("accountRecoveryOpaqueRecords").doc(uid).get(),
-    throttleRef.get(),
-  ]);
-  if (isUnlockThrottled(throttleDoc.exists ? throttleDoc.data() : null)) {
-    throw new HttpsError("resource-exhausted", "Too many failed recovery attempts. Try again later.");
-  }
-  if (!opaqueDoc.exists || opaqueDoc.data()?.ownerUid !== uid) {
-    throw new HttpsError("not-found", "No password recovery enrolled for this account.");
-  }
-
-  const registrationRecord = opaqueDoc.data().opaqueRegistrationRecord;
   const serverSetup = await getServerSetup();
-
-  const { serverLoginState, loginResponse } = opaque.server.startLogin({
-    serverSetup,
-    userIdentifier: uid,
-    registrationRecord,
-    startLoginRequest,
+  const recordRef = db.collection("accountRecoveryOpaqueRecords").doc(uid);
+  const throttleRef = db.collection(THROTTLE_COLLECTION).doc(uid);
+  const sessionRef = db.collection("accountRecoveryOpaqueSessions").doc(crypto.randomUUID());
+  // Reserve the attempt before returning anything that can validate a password guess.
+  // Firestore serializes concurrent reservations so abandoned requests cannot evade the limit.
+  return db.runTransaction(async (transaction) => {
+    const [record, throttle] = await Promise.all([
+      transaction.get(recordRef), transaction.get(throttleRef),
+    ]);
+    if (!record.exists || record.data()?.ownerUid !== uid) {
+      throw new HttpsError("not-found", "No password recovery enrolled for this account.");
+    }
+    const now = Date.now();
+    const previous = throttle.exists ? throttle.data() : null;
+    if (isUnlockThrottled(previous, now)) {
+      throw new HttpsError("resource-exhausted", "Too many recovery attempts. Try again later.");
+    }
+    const data = record.data();
+    const login = opaque.server.startLogin({
+      serverSetup, userIdentifier: uid,
+      registrationRecord: data.opaqueRegistrationRecord, startLoginRequest,
+    });
+    const pending = data.pendingRotation;
+    const pendingLogin = pending && opaque.server.startLogin({
+      serverSetup, userIdentifier: uid,
+      registrationRecord: pending.opaqueRegistrationRecord, startLoginRequest,
+    });
+    transaction.set(throttleRef, {ownerUid: uid, ...nextThrottleState(previous, now)});
+    transaction.set(sessionRef, {
+      ownerUid: uid, serverLoginState: login.serverLoginState, recordId: data.recordId,
+      ...(pendingLogin ? {
+        pendingServerLoginState: pendingLogin.serverLoginState, pendingRecordId: pending.recordId,
+      } : {}),
+      createdAt: now, expiresAt: new Date(now + SESSION_TTL_MS),
+    });
+    return {
+      sessionId: sessionRef.id, loginResponse: login.loginResponse,
+      ...(pendingLogin ? {pendingLoginResponse: pendingLogin.loginResponse} : {}),
+    };
   });
-
-  const sessionId = crypto.randomUUID();
-  await db.collection("accountRecoveryOpaqueSessions").doc(sessionId).set({
-    ownerUid: uid,
-    serverLoginState,
-    createdAt: Date.now(),
-  });
-
-  return { sessionId, loginResponse };
 });
 
 /**
@@ -279,47 +294,53 @@ const opaqueRecoveryFinishUnlock = onCall(callableOptions, async (request) => {
   }
 
   const sessionRef = db.collection("accountRecoveryOpaqueSessions").doc(sessionId);
-  const sessionDoc = await sessionRef.get();
-  if (!sessionDoc.exists || sessionDoc.data()?.ownerUid !== uid) {
-    throw new HttpsError("not-found", "Recovery unlock session expired or invalid.");
-  }
-
-  const sessionData = sessionDoc.data();
-  // Delete the single-use session immediately
-  await sessionRef.delete().catch(() => {});
-
+  // Atomically consume the session; parallel completions cannot reuse one reservation.
+  const sessionData = await db.runTransaction(async (transaction) => {
+    const session = await transaction.get(sessionRef);
+    if (!session.exists || session.data()?.ownerUid !== uid) {
+      throw new HttpsError("not-found", "Recovery unlock session expired or invalid.");
+    }
+    transaction.delete(sessionRef);
+    return session.data();
+  });
   if (Date.now() - sessionData.createdAt > SESSION_TTL_MS) {
     throw new HttpsError("deadline-exceeded", "Recovery unlock session expired.");
   }
-
-  const throttleRef = db.collection(THROTTLE_COLLECTION).doc(uid);
-  const throttleSnap = await throttleRef.get();
-  if (isUnlockThrottled(throttleSnap.exists ? throttleSnap.data() : null)) {
-    throw new HttpsError("resource-exhausted", "Too many failed recovery attempts. Try again later.");
-  }
-
+  const usePending = request.data?.usePending === true;
+  const state = usePending ? sessionData.pendingServerLoginState : sessionData.serverLoginState;
+  const id = usePending ? sessionData.pendingRecordId : sessionData.recordId;
+  if (!state || !id) throw new HttpsError("invalid-argument", "Invalid recovery credential selection.");
   await opaque.ready;
   try {
-    opaque.server.finishLogin({
-      serverLoginState: sessionData.serverLoginState,
-      finishLoginRequest,
-    });
+    opaque.server.finishLogin({serverLoginState: state, finishLoginRequest});
   } catch (err) {
-    await db.runTransaction(async (transaction) => {
-      const current = await transaction.get(throttleRef);
-      const next = nextThrottleState(current.exists ? current.data() : null);
-      transaction.set(throttleRef, { ownerUid: uid, ...next });
-    });
     throw new HttpsError("permission-denied", "Incorrect recovery password.");
   }
-
-  await throttleRef.delete().catch(() => {});
-
-  const keysetDoc = await db.collection("accountKeysets").doc(uid).get();
-  const passwordRecovery = keysetDoc.data()?.passwordRecovery;
-  if (!passwordRecovery) {
-    throw new HttpsError("not-found", "Password recovery envelope not found.");
-  }
+  // A valid admitted session may finish even when it used the fifth/last reservation.
+  // Do not reset the budget on success: doing so would erase concurrent guesses.
+  const passwordRecovery = await db.runTransaction(async (transaction) => {
+    const recordRef = db.collection("accountRecoveryOpaqueRecords").doc(uid);
+    const keysetRef = db.collection("accountKeysets").doc(uid);
+    const [record, keyset] = await Promise.all([transaction.get(recordRef), transaction.get(keysetRef)]);
+    const data = record.data();
+    if (data?.recordId === id && keyset.data()?.passwordRecovery?.opaqueRecordId === id) {
+      return keyset.data().passwordRecovery;
+    }
+    if (usePending && data?.pendingRotation?.recordId === id) {
+      const pending = data.pendingRotation;
+      // Completing the new password's PAKE also repairs an interrupted finalization.
+      transaction.update(recordRef, {
+        recordId: id, opaqueRegistrationRecord: pending.opaqueRegistrationRecord,
+        pendingRotation: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(),
+      });
+      transaction.set(keysetRef, {passwordRecovery: {
+        ...pending.envelope, createdAt: keyset.data()?.passwordRecovery?.createdAt || FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      }}, {merge: true});
+      return pending.envelope;
+    }
+    throw new HttpsError("failed-precondition", "Recovery password changed. Try again.");
+  });
 
   return {
     envelope: {
@@ -338,7 +359,7 @@ const opaqueRecoveryFinishUnlock = onCall(callableOptions, async (request) => {
  * 5. opaqueRecoveryRotate
  * Re-registers new password with OPAQUE and atomically updates recovery envelope.
  */
-const opaqueRecoveryRotate = onCall(callableOptions, async (request) => {
+async function rotateRecovery(request, prepareOnly = false) {
   const uid = authenticatedUid(request);
   requireRecentAuthentication(request);
 
@@ -353,6 +374,21 @@ const opaqueRecoveryRotate = onCall(callableOptions, async (request) => {
     const keysetDoc = await transaction.get(keysetDocRef);
     requireStoredAccountKeyset(keysetDoc.exists ? keysetDoc.data() : null, uid);
 
+    const record = await transaction.get(opaqueDocRef);
+    if (!record.exists || record.data()?.ownerUid !== uid) {
+      throw new HttpsError("not-found", "Password recovery is not enrolled.");
+    }
+    if (prepareOnly) {
+      const pending = record.data()?.pendingRotation;
+      if (pending && pending.recordId !== rawRecordId && Date.now() - pending.createdAt < ROTATION_TTL_MS) {
+        throw new HttpsError("failed-precondition", "A password update is pending. Unlock encrypted access with your current account password, then retry.");
+      }
+      transaction.update(opaqueDocRef, {pendingRotation: {
+        recordId: rawRecordId, opaqueRegistrationRecord: registrationRecord,
+        envelope, createdAt: Date.now(),
+      }});
+      return;
+    }
     transaction.set(opaqueDocRef, {
       ownerUid: uid,
       recordId: rawRecordId,
@@ -373,7 +409,42 @@ const opaqueRecoveryRotate = onCall(callableOptions, async (request) => {
     );
   });
 
-  return { success: true, opaqueRecordId: rawRecordId };
+  return { success: true, opaqueRecordId: rawRecordId, ...(prepareOnly ? {prepared: true} : {}) };
+}
+
+const opaqueRecoveryRotate = onCall(callableOptions, request => rotateRecovery(request));
+// Separate callable: an old backend fails before changing any recovery or Firebase credential.
+const opaqueRecoveryPrepareRotation = onCall(callableOptions, request => rotateRecovery(request, true));
+
+/** Commits a prepared recovery record after Firebase accepts the new account password. */
+const opaqueRecoveryCompleteRotation = onCall(callableOptions, async (request) => {
+  const uid = authenticatedUid(request);
+  requireRecentAuthentication(request);
+  const id = requiredRecordId(request.data?.opaqueRecordId);
+  const recordRef = db.collection("accountRecoveryOpaqueRecords").doc(uid);
+  const keysetRef = db.collection("accountKeysets").doc(uid);
+  await db.runTransaction(async (transaction) => {
+    const [record, keyset] = await Promise.all([transaction.get(recordRef), transaction.get(keysetRef)]);
+    const data = record.data();
+    if (data?.recordId === id) return; // Idempotent after a lost response.
+    if (data?.pendingRotation?.recordId !== id) {
+      throw new HttpsError("failed-precondition", "Recovery update is no longer pending.");
+    }
+    if (request.data?.abort === true) {
+      transaction.update(recordRef, {pendingRotation: FieldValue.delete()});
+      return;
+    }
+    const pending = data.pendingRotation;
+    transaction.update(recordRef, {
+      recordId: id, opaqueRegistrationRecord: pending.opaqueRegistrationRecord,
+      pendingRotation: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(),
+    });
+    transaction.set(keysetRef, {passwordRecovery: {
+      ...pending.envelope, createdAt: keyset.data()?.passwordRecovery?.createdAt || FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }}, {merge: true});
+  });
+  return {success: true};
 });
 
 /**
@@ -395,7 +466,9 @@ module.exports = {
   opaqueRecoveryBeginUnlock,
   opaqueRecoveryFinishUnlock,
   opaqueRecoveryRotate,
+  opaqueRecoveryPrepareRotation,
   opaqueRecoveryRemove,
+  opaqueRecoveryCompleteRotation,
   _test: {
     MAX_UNLOCK_ATTEMPTS,
     THROTTLE_WINDOW_MS,

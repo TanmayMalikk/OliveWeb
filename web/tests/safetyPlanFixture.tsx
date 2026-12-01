@@ -28,6 +28,7 @@ const session: SessionValue = {
   unlock: unused, saveProfile: unused, saveEntry: unused, record: unused, refresh: unused,
   signOut: unused, idleSeconds: null, idleTimeoutSeconds: 60, setIdleTimeoutSeconds: unused,
   noteInteraction: unused, cloudMode: true, onboardingProfile: null,
+  hasEncryptedAccess: true, passwordRecoveryEnrolled: true, recoverEncryptedAccess: unused,
 };
 const panel = new URLSearchParams(location.search).get("panel");
 if (panel === "shared-messages") {

@@ -4,7 +4,7 @@ import { Copy, RefreshCw } from "lucide-react";
 import { useSession } from "../../../session/SessionProvider";
 import { idleTimeoutOptions } from "../../../session/useSessionSecurity";
 import { Button, Field, Form, Modal, shakeNamedFields } from "../../../components/SharedComponents";
-import { newEvent, validPassword, validPin } from "../../../domain/DomainModels";
+import { newEvent, passwordExcludesUsername, validPassword, validPin } from "../../../domain/DomainModels";
 import { accounts, triggerHash } from "../../../services/AccountService";
 import { issueEntryLink, savedEntryLink } from "../../../services/PrivateEntryLinks";
 import { PasswordRecoveryCard } from "../PasswordRecoveryCard";
@@ -113,6 +113,10 @@ export default function Settings() {
                 throw new Error(
                   "Use matching 8–24 character passwords with a letter, number, and special character.",
                 );
+              }
+              if (!passwordExcludesUsername(next, p.username)) {
+                shakeNamedFields(form, ["next", "confirmation"]);
+                throw new Error("Your new password must not contain your username.");
               }
               try {
                 await accounts.changePassword(String(data.get("current")), next);

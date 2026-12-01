@@ -33,6 +33,10 @@ import kotlinx.coroutines.sync.withLock
 // Saves private profile, cover choice, password, trigger, PIN and trusted-contact settings.
 internal class SessionSettings(private val runtime: SessionRuntime) {
     private val publishedKeysets = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    var coverChangeInProgress by mutableStateOf(false)
+        private set
+    var coverChangeVersion = 0L
+        private set
     /**
      * Saves the user's cover choice and other general account settings.
      *
@@ -175,31 +179,33 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     fun changeCover(type: CoverType) {
         with(runtime) {
             with(state) {
-                if (screen != SessionScreen.Safe || busy || accountRole != AccountRole.USER) return
+                if (screen != SessionScreen.Safe || busy || coverChangeInProgress || accountRole != AccountRole.USER) return
                 val before = profile ?: return
-                if (type == before.coverType) return
+                if (type == coverType) return
                 val device = enrollment ?: return
                 val updated = before.copy(coverType = type)
-                // Show the chosen cover right away; saving keeps going even if Quick exit is tapped immediately.
                 val token = epoch
-                profile = updated
-                coverType = type
+                coverChangeVersion++
+                coverChangeInProgress = true
                 busy = true
                 message = null
                 scope.launch {
-                    // Turn an unexpected change cover failure into a readable message.
                     try {
                         withContext(Dispatchers.IO) {
-                            store.cacheProfile(
-                                device.uid, updated, pending = !localMode,
-                                audit = SettingsEvent(
+                            store.cacheProfile(device.uid, updated, pending = !localMode)
+                            runCatching {
+                                store.recordSettings(device.uid, SettingsEvent(
                                     area = "Olive Branch",
                                     action = "Changed cover app",
                                     changes = profileChanges(before, updated)
-                                )
-                            )
+                                ))
+                            }.onFailure { android.util.Log.w("OliveCover", "Could not record cover change", it) }
                         }
-                        // Apply the save only to the session that started it.
+                        // Quick exit can lock the account while the local write finishes.
+                        if (enrollment?.uid == device.uid) {
+                            coverType = type
+                            if (screen == SessionScreen.Safe) profile = profile?.copy(coverType = type)
+                        }
                         if (epoch == token) {
                             pendingSync = !localMode
                             message = runtime.application.getString(
@@ -208,13 +214,14 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
                             )
                         }
                         history.queueHistorySync()
-                        if (!localMode) syncProfile(device.uid, updated, token)
+                        if (!localMode && enrollment?.uid == device.uid) syncProfile(device.uid, updated, token)
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (_: Exception) { // Restore the previous cover choice and explain that the requested change failed.
+                    } catch (_: Exception) {
                         if (epoch == token) message =
                             runtime.application.getString(R.string.ui_unable_to_change_the_cover_app)
                     } finally {
+                        coverChangeInProgress = false
                         if (epoch == token) busy = false
                     }
                 }
@@ -425,26 +432,47 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
                     failInput(runtime.application.getString(R.string.the_new_passwords_do_not_match))
                     return
                 }
-                operations.runOperation(runtime.application.getString(R.string.unable_to_change_the_password_check_your_current_password_and_connection)) { token ->
-                    accounts.changePassword(
-                        AccountIdentity(device.uid, username),
-                        currentPassword,
-                        newPassword
+                val changeFailure = runtime.application.getString(R.string.unable_to_change_the_password_check_your_current_password_and_connection)
+                var passwordUpdatedOrUncertain = false
+                operations.runOperation(
+                    changeFailure,
+                    timeoutMessage = runtime.application.getString(R.string.password_update_uncertain),
+                    failureFor = {
+                        if (passwordUpdatedOrUncertain) runtime.application.getString(R.string.password_update_uncertain) else changeFailure
+                    },
+                ) { token ->
+                    // Read server enrollment instead of relying on an asynchronous UI status flag.
+                    val enrolled = if (localMode) state.passwordRecoveryEnrolled == true else
+                        checkNotNull(accountKeysetRepository) { "Recovery service is unavailable" }
+                            .isPasswordRecoveryEnrolled(device.uid)
+                    val recovery = if (enrolled) checkNotNull(opaqueRecoveryRepository) else null
+                    val prepared = recovery?.rotate(
+                        device.uid, currentPassword, newPassword, prepareOnly = true,
                     )
-                    if (state.passwordRecoveryEnrolled == true) {
+                    try {
+                        accounts.changePassword(AccountIdentity(device.uid, username), currentPassword, newPassword)
+                        passwordUpdatedOrUncertain = true
+                    } catch (failure: Exception) {
+                        // Network/cancellation failures may hide an accepted Firebase update.
+                        // Retain the stage in that case, so the new password still recovers.
+                        if (failure is FirebaseAuthInvalidCredentialsException ||
+                            failure is FirebaseAuthInvalidUserException ||
+                            failure is com.google.firebase.auth.FirebaseAuthWeakPasswordException ||
+                            failure is com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) {
+                            prepared?.let { runCatching { recovery.abortRotation(it.opaqueRecordId) } }
+                        } else {
+                            passwordUpdatedOrUncertain = true
+                        }
+                        throw failure
+                    }
+                    var recoveryPending = false
+                    if (prepared != null) {
                         try {
-                            val ark = accountRecoveryKey(device.uid, token)
-                            opaqueRecoveryRepository?.rotate(
-                                device.uid,
-                                currentPassword,
-                                newPassword,
-                                ark,
-                                firebasePassword = newPassword,
-                            )
+                            recovery.completeRotation(device.uid, prepared.opaqueRecordId, newPassword)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
-                        } catch (e: Exception) {
-                            android.util.Log.e("SessionAccountSettings", "Failed to rotate password recovery", e)
+                        } catch (_: Exception) {
+                            recoveryPending = true
                         }
                     }
                     withContext(Dispatchers.IO) {
@@ -461,7 +489,9 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
                             SessionScreen.Safe,
                             SessionScreen.Portal
                         )
-                    ) message = runtime.application.getString(R.string.password_changed)
+                    ) message = runtime.application.getString(
+                        if (recoveryPending) R.string.password_changed_recovery_pending else R.string.password_changed
+                    )
                 }
             }
         }

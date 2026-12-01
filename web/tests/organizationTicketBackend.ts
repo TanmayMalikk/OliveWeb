@@ -34,6 +34,9 @@ if (sharedFixture) {
 }
 const broadcastTickets = () => inboxListeners.forEach(update => update(structuredClone(tickets)));
 export async function register() {}
+export async function messageDevice() { return { deviceId: "fixture-browser" }; }
+export async function unwrapRoomKeyBytes() { throw new Error("Fixture never wraps keys"); }
+export async function encryptChatMessage() { throw new Error("Fixture never encrypts live chat"); }
 export async function prepareSupportTickets() {}
 export async function subscribeConversations(_uid: string, update: (rows: Conversation[]) => void) {
   inboxListeners.add(update);

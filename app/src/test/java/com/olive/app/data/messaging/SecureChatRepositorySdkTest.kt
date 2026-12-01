@@ -237,8 +237,8 @@ class SecureChatRepositorySdkTest {
         assertEquals(1,confirmed)
         transport.records["$path/received"]=transport.records.getValue("$path/received")+mapOf("deleted" to true,"ciphertext" to "Message unsent")
         transport.emit(path)
-        await {messages!!.single().unsent}
-        assertEquals("",messages!!.single().body)
+        await {messages.single().unsent}
+        assertEquals("",messages.single().body)
         transport.records["$path/received"]=transport.records.getValue("$path/received")+mapOf("deleted" to false,"ciphertext" to "corrupted")
         transport.emit(path)
         await {errors.isNotEmpty()}

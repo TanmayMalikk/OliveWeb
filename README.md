@@ -27,7 +27,7 @@ Supports Android 9 (API 28) and newer. Also includes a web portal (`web/`), a We
 
 ## How it works
 
-1. A person installs Olive Branch. Its launcher name, icon, and screen look like an ordinary **Daily Digest** (news) or **Fitness Tracker**.
+1. A person installs Olive Branch. Its launcher name, icon, and screen look like an ordinary **Daily Digest** (news) or **Olive Fitness**.
 2. They enter a secret **trigger phrase** (or use a hidden icon gesture, depending on the cover) to reach the private workspace, then pass an **app PIN** or **Android device-lock** check.
 3. Inside, they can plan, document, message trusted people, and share their location. **Quick Exit** instantly returns to the cover. Backgrounding the app and inactivity also lock it.
 4. Staff and administrators use a separate organization workspace ("Olive Tree") to support users who ask for help.
@@ -39,7 +39,7 @@ There are four account roles: **User**, **Safe Contact**, **Staff**, and **Admin
 The primary role. Users get the full private workspace behind the cover app.
 
 **Cover and entry**
-- Choose one of two covers (Daily Digest, Fitness Tracker); the Android launcher name and icon follow the selected cover.
+- Choose one of two covers (Daily Digest, Olive Fitness); the Android launcher name and icon follow the selected cover.
 - Configurable secret trigger phrase, plus hidden-icon/gesture entry where the cover supports it.
 - Entry by app PIN (4-6 digits) or Android device lock (biometric/device credential), with the app PIN kept as a backup. Failed PIN attempts are counted; five failures trigger Quick Exit.
 - Web portal entry via personal private-entry links (with link rotation) and an enrolled 4-6 digit browser PIN.
@@ -90,7 +90,7 @@ The primary role. Users get the full private workspace behind the cover app.
 **Activity history**
 - Private audit log of settings changes, trigger events, PIN attempts, and privacy events, with text search and date/time filters.
 
-**Fitness cover extras** (when the Fitness Tracker cover is selected)
+**Fitness cover extras** (when the Olive Fitness cover is selected)
 - Fitness profile and goals (calorie/macro calculator), food and meal logging, barcode/manual nutrition tracking, workout tracking (including outdoor GPS workouts), vitals, history charts, Health Connect and Wear OS watch sync, and an AI fitness coach chat. See [Cover apps](#cover-apps).
 
 ### Safe Contact
@@ -152,7 +152,7 @@ Organization administrators using the Olive Tree workspace. Administrator accoun
 | Cover | Platform | What it includes |
 | --- | --- | --- |
 | **Daily Digest** | Android | News feed and article reader with category browsing, cover settings, and private-entry trigger controls. Fetching live articles requires connectivity. |
-| **Fitness Tracker** | Android | Fitness profile and goal calculator, food/meal logging, calorie and macro totals, workout tracking (including outdoor GPS workouts), vitals, history charts, Health Connect and phone/watch summaries, and an AI fitness coach chat. Sensor data depends on hardware and permissions. |
+| **Olive Fitness** | Android | Fitness profile and goal calculator, food/meal logging, calorie and macro totals, workout tracking (including outdoor GPS workouts), vitals, history charts, Health Connect and phone/watch summaries, and an AI fitness coach chat. Sensor data depends on hardware and permissions. |
 | **Little Grove (Game)** | Web | Public web cover featuring six playable botanical games (**Nature Pairs**, **Olive Flight**, **Olive Crossing**, **Canopy Breaker**, **Grove 2048**, and **Grove Tetris**) with optional sound effects and a hidden olive gesture in the Account tab for private entry. |
 
 ## Web portal

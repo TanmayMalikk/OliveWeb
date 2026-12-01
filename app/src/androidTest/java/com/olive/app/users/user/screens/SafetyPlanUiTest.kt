@@ -33,7 +33,7 @@ class SafetyPlanUiTest : OliveUiTestBase() {
                 true
             )
         }
-        waitFor("full_name")
+        waitForProfileSetup()
         compose.runOnIdle {
             session.account.saveSetupProfile(
                 UserProfile(
@@ -55,7 +55,7 @@ class SafetyPlanUiTest : OliveUiTestBase() {
             "confirm_pin",
             "123456"
         )
-        click("pin_setup_submit")
+        submitPinSetup()
         waitCover()
         markInitialWalkthroughSeen(session)
         unlock()
@@ -197,12 +197,16 @@ class SafetyPlanUiTest : OliveUiTestBase() {
         waitCover()
         unlock()
         click("safe_safety_plan")
+        waitFor("safety_primary")
+        click("safety_primary")
         click("safety_jump_destination")
+        waitFor("safety_primary_destination")
         compose.onNodeWithTag("safety_primary_destination")
             .assertTextContains("Stay with my sister")
         compose.onNodeWithTag("safety_check_primary_destination_0").assertIsOn()
         click("safety_backup")
         click("safety_jump_destination")
+        waitFor("safety_backup_destination")
         compose.onNodeWithTag("safety_backup_destination").assertTextContains("Stay with a friend")
     }
 

@@ -51,6 +51,8 @@ import android.app.Activity
 import com.olive.app.data.update.AppUpdateScheduler
 import com.olive.app.data.messaging.VoipCallForegroundService
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import android.Manifest
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
@@ -132,6 +134,7 @@ class OliveActivity : FragmentActivity() {
     private var recentPrivacyCover: View? = null
     private var privacyCoverEpoch = 0
     private var appliedTaskIdentity: Pair<CoverType, AccountRole>? = null
+    private var activityStopped = false
     private lateinit var accessibilityContent: ViewGroup
     // Counts changes to location permission.
     private var locationPermissionVersion by mutableIntStateOf(0)
@@ -161,6 +164,13 @@ class OliveActivity : FragmentActivity() {
         )
         receiveIncomingCallIntent(intent)
         CoverLauncher.ensureStudioLauncher(this)
+        lifecycleScope.launch {
+            combine(session.accountState, session.navigationState) { account, navigation ->
+                Triple(account.coverType, account.accountRole, navigation.screen)
+            }.distinctUntilChanged().collect { (cover, role, screen) ->
+                applyStoppedCoverLauncher(cover, role, screen)
+            }
+        }
         com.olive.app.security.ScreenCapturePreferences.store(this)
             .registerOnSharedPreferenceChangeListener(capturePreferencesListener)
         applyScreenCaptureProtection()
@@ -323,6 +333,7 @@ class OliveActivity : FragmentActivity() {
      * FLAG_SECURE blacks out captures; these callbacks log only attempts Android actually reports.
      */
     override fun onStart() {
+        activityStopped = false
         super.onStart()
         if (!screenCaptureProtectionEnabled) return
         // Skip the next action unless the Android version is at least 34.
@@ -383,10 +394,14 @@ class OliveActivity : FragmentActivity() {
         recordingCallback = null
         session.recordingStopped()
         super.onStop()
-        if (!permissions.awaitingResult && !session.externalFilePickerOpen && !session.callPermissionRequestOpen &&
-            !session.safeSystemActivityOpen) {
-            runCatching { CoverLauncher.apply(this, session.coverType, session.accountRole) }
-        }
+        activityStopped = true
+        applyStoppedCoverLauncher(session.coverType, session.accountRole, session.screen)
+    }
+
+    private fun applyStoppedCoverLauncher(cover: CoverType, role: AccountRole, screen: SessionScreen) {
+        if (!activityStopped || systemHandoffActive() || screen == SessionScreen.Loading || screen == SessionScreen.StorageError) return
+        runCatching { CoverLauncher.apply(this, cover, role) }
+            .onFailure { android.util.Log.w("OliveCover", "Could not update the cover launcher", it) }
     }
 
     /**
@@ -507,7 +522,7 @@ class OliveActivity : FragmentActivity() {
                 // Chooses the recent-app title and icon that match the active cover.
                 when (type) {
                     CoverType.NEWS -> R.string.ui_daily_digest
-                    CoverType.FITNESS -> R.string.fitness_tracker
+                    CoverType.FITNESS -> R.string.olive_fitness
                 }
             )
         }

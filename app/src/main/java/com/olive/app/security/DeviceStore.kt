@@ -17,6 +17,7 @@ import java.util.Locale
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 import com.olive.app.data.account.AccountRole
+import com.olive.app.data.account.CoverType
 import com.olive.app.data.account.FailedAttempt
 import com.olive.app.data.account.UserProfile
 import com.olive.app.data.account.FieldChange
@@ -344,6 +345,21 @@ class DeviceStore(
             root.child("pendingSync").put(uid, pending)
         }
         audit?.let { recordSettings(uid, it) }
+    }
+
+    /** Updates the saved cover from the cloud only when there are no pending local profile edits. */
+    internal fun cacheSyncedCover(uid: String, type: CoverType): Boolean {
+        val current = vault.read()
+        if (current.optJSONObject("pendingSync")?.optBoolean(uid) == true) return false
+        if (current.optJSONObject("profiles")?.optJSONObject(uid)?.optString("coverType") == type.name) return true
+        var saved = false
+        vault.update { root ->
+            val profile = root.optJSONObject("profiles")?.optJSONObject(uid) ?: return@update
+            if (root.optJSONObject("pendingSync")?.optBoolean(uid) == true) return@update
+            profile.put("coverType", type.name)
+            saved = true
+        }
+        return saved
     }
 
     /**

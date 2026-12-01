@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voip_sign_in_again">请重新登录后再使用语音通话。</string>
+    <string name="voip_timeout">语音连接超时。请重试。</string>
+    <string name="chat_leave_group">退出群组</string>
+    <string name="chat_leave_confirmation">退出此群组？你将不再收到群组消息。如果你是群主，群主身份将转交给其他成员。</string>
+    <string name="chat_leave_failed">无法退出此群组。请重试。</string>
+    <string name="chat_member_left">%1$s 已退出群组</string>
+</resources>

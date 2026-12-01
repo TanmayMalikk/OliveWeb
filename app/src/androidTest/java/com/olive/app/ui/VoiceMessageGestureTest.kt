@@ -1,6 +1,7 @@
 package com.olive.app.ui
 
 import android.Manifest
+import android.media.MediaMetadataRetriever
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import com.olive.app.data.media.MediaUploadPresentation
 import com.olive.app.ui.users.shared.messaging.VoiceMessageComposer
 import com.olive.app.ui.users.shared.messaging.VoiceMessageUploadStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -132,21 +134,32 @@ class VoiceMessageGestureTest {
                 }
             }
         }
-        compose.onNodeWithTag("record_voice_message").performClick()
-        SystemClock.sleep(2400)
-        compose.onNodeWithTag("record_voice_message").performClick()
+        val microphone = compose.onNodeWithTag("record_voice_message")
+        microphone.performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.voice_stop)).assertExists()
+        // The recorder runs in real time. Advance Compose separately so it collects waveform samples.
+        SystemClock.sleep(8_000)
+        compose.mainClock.advanceTimeBy(500)
+        microphone.performClick()
         val play=compose.onNodeWithContentDescription(context.getString(R.string.voice_play))
         play.assertExists().performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.voice_pause)).performClick()
         play.assertExists().performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.voice_pause)).assertExists()
         compose.onNodeWithContentDescription(context.getString(R.string.send)).performClick()
-        compose.runOnIdle {
-            org.junit.Assert.assertNotNull(sent)
-            org.junit.Assert.assertTrue(sent!!.isFile && sent!!.length()>0)
-            org.junit.Assert.assertTrue(metadata.substringBefore(',').toInt() in 1000..10000)
-            org.junit.Assert.assertTrue(metadata.substringAfter(',').length<=24)
-            sent!!.delete()
+        val (recorded, details) = compose.runOnIdle { requireNotNull(sent) to metadata }
+        val retriever = MediaMetadataRetriever()
+        try {
+            assertTrue(recorded.isFile && recorded.length() > 0)
+            retriever.setDataSource(recorded.absolutePath)
+            val fileDuration = requireNotNull(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)).toInt()
+            val sentDuration = details.substringBefore(',').toInt()
+            assertTrue("Recorded duration was $fileDuration ms", fileDuration in 1..300_000)
+            assertEquals("Voice metadata must match the audio file duration", fileDuration, sentDuration)
+            assertTrue(details.substringAfter(',').matches(Regex("[0-9]{1,24}")))
+        } finally {
+            retriever.release()
+            recorded.delete()
         }
         play.assertDoesNotExist()
     }

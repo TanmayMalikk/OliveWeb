@@ -10,7 +10,6 @@
     <string name="daily_activity">Actividad diaria</string>
     <string name="distance">Distancia</string>
     <string name="active_calories">Calorías activas</string>
-    <string name="fitness_tracker">Registro de actividad</string>
     <string name="goals">Objetivos</string>
     <string name="meals">Comidas</string>
     <string name="add_food">Añadir alimento</string>
@@ -40,7 +39,6 @@
     <string name="fat_goal">Objetivo diario de grasa (g)</string>
     <string name="fatsecret_attribution">Con tecnología de FatSecret Platform API</string>
     <string name="open_food_facts_attribution">Datos de alimentos envasados de Open Food Facts</string>
-    <string name="fitness_cover_choice">Aplicación de actividad · Registro de actividad</string>
     <string name="fitness_history_title">Historial de 14 días</string>
     <string name="fitness_history_description">Totales diarios de este teléfono y del reloj conectado.</string>
     <string name="fitness_history_daily_total">Total diario</string>

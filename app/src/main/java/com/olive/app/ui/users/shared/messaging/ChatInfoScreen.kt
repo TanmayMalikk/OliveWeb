@@ -5,10 +5,13 @@ import com.olive.app.ui.shared.OliveButton as Button
 import com.olive.app.ui.shared.OliveCard as Card
 import com.olive.app.ui.shared.OliveIconButton as IconButton
 import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,12 +25,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.olive.app.R
 import com.olive.app.data.account.AccountRole
 import com.olive.app.data.messaging.ChatMembershipAction
 import com.olive.app.data.messaging.ChatMessage
+import com.olive.app.data.messaging.VoipSessionState
 import com.olive.app.data.safety.SafetyDocument
 import com.olive.app.ui.shared.*
 import com.olive.app.ui.users.shared.navigation.LocalQuickExit
@@ -64,7 +69,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private data class SharedChatItem(
+internal data class SharedChatItem(
     val key: String,
     val kind: String,
     val id: String,
@@ -78,14 +83,14 @@ private data class SharedChatItem(
  * @param messages Collection of messages values to process.
  * @return List of resulting shared chat items items.
  */
-private fun sharedChatItems(messages: List<ChatMessage>): List<SharedChatItem> = messages
+internal fun sharedChatItems(messages: List<ChatMessage>): List<SharedChatItem> = messages
     .asSequence()
     .filterNot(ChatMessage::unsent)
     .mapNotNull { message ->
         val parts = message.body.split(":", limit = 3)
         val kind = parts.firstOrNull().orEmpty()
         if (kind !in setOf(
-                "SHARED_MEDIA", "SHARED_VOICE", "SHARED_NOTE", "SHARED_INCIDENT", "SHARED_SAFETY_PLAN", "SHARED_LOCATION"
+                "SHARED_MEDIA", "SHARED_NOTE", "SHARED_INCIDENT", "SHARED_SAFETY_PLAN", "SHARED_LOCATION"
             )
         ) return@mapNotNull null
         val id = parts.getOrNull(1).orEmpty()
@@ -93,7 +98,7 @@ private fun sharedChatItems(messages: List<ChatMessage>): List<SharedChatItem> =
             key = "$kind:${id.ifBlank { message.id }}",
             kind = kind,
             id = id,
-            title = if (kind == "SHARED_VOICE") "Voice message.m4a" else parts.getOrNull(2).orEmpty(),
+            title = parts.getOrNull(2).orEmpty(),
             senderUid = message.senderUid,
         )
     }
@@ -108,7 +113,6 @@ private fun sharedChatItems(messages: List<ChatMessage>): List<SharedChatItem> =
  * @param onClose Callback invoked when close changes or occurs.
  * @param onOpenMedia Callback invoked when open media changes or occurs.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatInfoDialog(
     session: SessionViewModel,
@@ -142,47 +146,34 @@ internal fun ChatInfoDialog(
         session.messages.friends.filterNot { it.uid in conversation.participantIds }
     } else emptyList()
     val canRequestStaff = personalViewer && conversation.type != "SUPPORT" && conversation.closedAt == 0L
-    var requestedConversationId by remember { mutableStateOf("") }
-    var showAddPeople by remember { mutableStateOf(false) }
-
-    // Shows accepted Users and Safe Contacts in one picker instead of filling the page with buttons.
-    if (showAddPeople) {
-        AlertDialog(
-            onDismissRequest = { showAddPeople = false },
-            title = { Text(stringResource(R.string.chat_add_people)) },
-            text = {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.testTag("chat_add_people_list"),
-                ) {
-                    items(candidates, key = { "picker-${it.uid}" }) { friend ->
-                        OutlinedButton(
-                            onClick = {
-                                session.messages.addConversationParticipant(conversation.id, friend.uid)
-                                showAddPeople = false
-                            },
-                            enabled = session.staffSupport.saving == 0,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().height(52.dp)
-                                .testTag("chat_add_${friend.uid}"),
-                        ) {
-                            Icon(Icons.Outlined.PersonAdd, null)
-                            Text(
-                                stringResource(R.string.chat_add_person, friend.username),
-                                Modifier.padding(start = 8.dp),
-                            )
-                        }
+    var requestedConversationId by remember(conversation.id) { mutableStateOf("") }
+    var showAddPeople by remember(conversation.id) { mutableStateOf(false) }
+    var confirmLeave by remember(conversation.id) { mutableStateOf(false) }
+    val canLeave = personalViewer && conversation.type == "GROUP" && conversation.closedAt == 0L &&
+        currentUid in conversation.participantIds
+    if (confirmLeave) AlertDialog(
+        onDismissRequest = { confirmLeave = false },
+        title = { Text(stringResource(R.string.chat_leave_group)) },
+        text = { Text(stringResource(R.string.chat_leave_confirmation)) },
+        confirmButton = {
+            TextButton(onClick = {
+                confirmLeave = false
+                session.messages.leaveConversation(conversation.id) {
+                    val call = when (val state = session.calls.state.value) {
+                        is VoipSessionState.Active -> state.call
+                        is VoipSessionState.Connecting -> state.call
+                        else -> null
                     }
+                    if (call?.conversationId == conversation.id) session.calls.finish(currentUid, call.callId)
+                    onClose()
                 }
-            },
-            confirmButton = {},
-            dismissButton = {
-                OutlinedButton(onClick = { showAddPeople = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
-    }
+            }, enabled = session.staffSupport.saving == 0) {
+                Text(stringResource(R.string.chat_leave_group))
+            }
+        },
+        dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    val chatInfoScroll = rememberLazyListState()
 
     // Opens the new support chat after the live conversation listener receives it from Firebase.
     LaunchedEffect(requestedConversationId, session.messages.conversations) {
@@ -194,15 +185,9 @@ internal fun ChatInfoDialog(
         }
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    ModalBottomSheet(
-        onDismissRequest = onClose,
-        sheetState = sheetState,
-        sheetGesturesEnabled = true,
-        containerColor = ChatPageBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
-        modifier = Modifier.fillMaxWidth().testTag("chat_info_screen")
-    ) {
+    val title = stringResource(if (showAddPeople) R.string.chat_add_people else R.string.chat_info)
+    BackHandler { if (showAddPeople) showAddPeople = false else onClose() }
+    ChatInfoSheet(title, onClose) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {
                 Row(
@@ -210,20 +195,87 @@ internal fun ChatInfoDialog(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onClose, modifier = Modifier.testTag("chat_info_back")) {
-                        Icon(Icons.Outlined.Close, stringResource(R.string.close))
+                    if (!showAddPeople) {
+                        IconButton(onClick = onClose, modifier = Modifier.testTag("chat_info_back")) {
+                            Icon(Icons.Outlined.Close, stringResource(R.string.close))
+                        }
                     }
                     Text(
-                        stringResource(R.string.chat_info),
+                        title,
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f),
                     )
+                    if (showAddPeople) {
+                        TextButton(onClick = { showAddPeople = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    }
+                }
+                if (!showAddPeople && canLeave) TextButton(
+                    onClick = { confirmLeave = true }, enabled = session.staffSupport.saving == 0,
+                    modifier = Modifier.fillMaxWidth().testTag("chat_leave_group"),
+                ) { Text(stringResource(R.string.chat_leave_group), color = MaterialTheme.colorScheme.error) }
+                if (session.staffSupport.saving > 0) LinearProgressIndicator(Modifier.fillMaxWidth())
+                session.staffSupport.addParticipantError?.let { message ->
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                            .testTag("chat_add_participant_error")
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                if (!showAddPeople) session.staffSupport.requestStaffError?.let { message ->
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                            .testTag("chat_request_staff_error")
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                val contentPadding = PaddingValues(
+                    start = 20.dp, top = 16.dp, end = 20.dp, bottom = if (quickExit != null) 92.dp else 24.dp,
+                )
+                if (showAddPeople) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().testTag("chat_add_people_list"),
+                        contentPadding = contentPadding,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (candidates.isEmpty()) item {
+                            Text(
+                                stringResource(R.string.chat_no_contacts_to_add),
+                                color = Muted,
+                                modifier = Modifier.testTag("chat_add_people_empty"),
+                            )
+                        }
+                        items(candidates, key = { it.uid }) { friend ->
+                            OutlinedButton(
+                                onClick = {
+                                    session.messages.addConversationParticipant(conversation.id, friend.uid) {
+                                        showAddPeople = false
+                                    }
+                                },
+                                enabled = session.staffSupport.saving == 0,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                    .testTag("chat_add_${friend.uid}"),
+                            ) {
+                                Icon(Icons.Outlined.PersonAdd, null)
+                                Text(
+                                    stringResource(R.string.chat_add_person, friend.username),
+                                    Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                    return@Column
                 }
                 LazyColumn(
                     Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(
-                        start = 20.dp, top = 16.dp, end = 20.dp, bottom = if (quickExit != null) 92.dp else 24.dp,
-                    ),
+                    state = chatInfoScroll,
+                    contentPadding = contentPadding,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item {
@@ -289,7 +341,7 @@ internal fun ChatInfoDialog(
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth().testTag("chat_member_$uid"),
                         ) { ListItem(
-                            headlineContent = { Text(name) },
+                            content = { Text(name) },
                             supportingContent = if (uid == currentUid) ({ Text(stringResource(R.string.you)) }) else null,
                             leadingContent = {
                                 Box(
@@ -332,22 +384,13 @@ internal fun ChatInfoDialog(
                         ) }
                     }
 
-                    session.staffSupport.addParticipantError?.let { message ->
-                        item {
-                            Text(
-                                message,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.testTag("chat_add_participant_error"),
-                            )
-                        }
-                    }
                     if (canAddPeople) {
                         item {
                             HorizontalDivider()
                             Spacer(Modifier.height(12.dp))
                             OutlinedButton(
                                 onClick = { showAddPeople = true },
-                                enabled = candidates.isNotEmpty() && session.staffSupport.saving == 0,
+                                enabled = session.staffSupport.saving == 0,
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth().height(52.dp)
                                     .testTag("chat_add_people"),
@@ -400,15 +443,6 @@ internal fun ChatInfoDialog(
                                 Text(
                                     stringResource(R.string.chat_request_staff_button),
                                     Modifier.padding(start = 8.dp),
-                                )
-                            }
-                        }
-                        session.staffSupport.requestStaffError?.let { message ->
-                            item {
-                                Text(
-                                    message,
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.testTag("chat_request_staff_error"),
                                 )
                             }
                         }
@@ -481,6 +515,37 @@ internal fun ChatInfoDialog(
                 )
             }
         }
+    }
+}
+
+/**
+ * Hosts Chat Info in the conversation window with a scrim and a bounded, scrollable panel.
+ *
+ * @param title The accessibility pane title.
+ * @param onClose Dismisses the panel when the scrim is pressed.
+ * @param content The details or contact picker.
+ */
+@Composable
+private fun ChatInfoSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val sheetHeight = maxHeight * 0.94f
+        Box(
+            Modifier.matchParentSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = stringResource(R.string.close),
+                    onClick = onClose,
+                ),
+        )
+        Surface(
+            modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp).fillMaxWidth()
+                .heightIn(max = sheetHeight).testTag("chat_info_screen")
+                .semantics { paneTitle = title },
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            color = ChatPageBackground,
+            content = content,
+        )
     }
 }
 

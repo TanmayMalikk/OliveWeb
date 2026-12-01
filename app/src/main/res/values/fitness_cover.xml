@@ -10,7 +10,7 @@
     <string name="daily_activity">Daily activity</string>
     <string name="distance">Distance</string>
     <string name="active_calories">Active calories</string>
-    <string name="fitness_tracker">Fitness Tracker</string>
+    <string name="olive_fitness" translatable="false">Olive Fitness</string>
     <string name="goals">Goals</string>
     <string name="meals">Meals</string>
     <string name="add_food">Add food</string>
@@ -40,7 +40,6 @@
     <string name="fat_goal">Daily fat goal (g)</string>
     <string name="fatsecret_attribution">Powered by FatSecret Platform API</string>
     <string name="open_food_facts_attribution">Packaged-food data from Open Food Facts</string>
-    <string name="fitness_cover_choice">Fitness App · Fitness Tracker</string>
     <string name="fitness_history_title">14-day history</string>
     <string name="fitness_history_description">Daily totals from this phone and connected watch.</string>
     <string name="fitness_history_daily_total">Daily total</string>
