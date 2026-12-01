@@ -22,6 +22,19 @@ class ResourceLocalizationTest {
                 }
             }.toMap()
 
+    private fun nonTranslatableStrings(): Set<String> =
+        File(root, "res/values").listFiles().orEmpty()
+            .filter { it.extension == "xml" }.flatMap { file ->
+                val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+                    .getElementsByTagName("string")
+                (0 until nodes.length).mapNotNull { index ->
+                    val attributes = nodes.item(index).attributes
+                    if (attributes.getNamedItem("translatable")?.nodeValue == "false") {
+                        attributes.getNamedItem("name").nodeValue
+                    } else null
+                }
+            }.toSet()
+
     // Inputs: the values shown below. Expected: every referenced string has translations with matching placeholders.
     @Test
     fun everyReferencedStringHasTranslationsWithMatchingPlaceholders() {
@@ -30,12 +43,13 @@ class ResourceLocalizationTest {
                 Regex("R\\.string\\.(\\w+)").findAll(file.readText()).map { it.groupValues[1] }
             }.toSet()
         val base = strings("values")
+        val translatedNames = used - nonTranslatableStrings()
         // Checks the placeholders step with the test's sample data.
         fun placeholders(value: String) = Regex("%[0-9]+\\$[a-zA-Z]").findAll(value)
             .map { it.value }.groupingBy { it }.eachCount()
         locales.forEach { locale ->
             val translated = strings(locale)
-            used.forEach { name ->
+            translatedNames.forEach { name ->
                 assertTrue("Missing $locale/$name", translated.containsKey(name))
                 assertEquals(
                     "Placeholders differ in $locale/$name",

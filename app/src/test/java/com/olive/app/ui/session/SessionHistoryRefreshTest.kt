@@ -73,6 +73,8 @@ class SessionHistoryRefreshTest {
             val identity = AccountIdentity("owner", "fixture_owner")
             val profile = UserProfile("fixture_owner", "Remote fixture owner", "", "", "2000-01-01", "English", "", "Calgary",
                 "synthetic-hash", coverType = CoverType.NEWS, address = DeliveryAddress(city = "Calgary"))
+            // A signed-in device has a saved profile before cloud invalidations arrive.
+            runtime.store.cacheProfile(identity.uid, profile.copy(coverType = CoverType.FITNESS))
             val note = PrivateEntry(title = "Synced fixture entry", body = "Synthetic history")
             val db = FirestoreTestDriver()
             val marker = "accountSync/owner"
