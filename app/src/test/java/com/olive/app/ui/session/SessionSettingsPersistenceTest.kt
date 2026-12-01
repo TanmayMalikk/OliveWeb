@@ -65,6 +65,8 @@ class SessionSettingsPersistenceTest {
                 .thenThrow(IllegalStateException("Synthetic offline failure"))
 
             session.settings.changeCover(CoverType.NEWS)
+            // This fixture has no Firebase runtime; quick exit must not start notification registration.
+            `when`(f.accounts.authenticatedUid()).thenReturn(null)
             session.navigation.quickExit()
             f.await { !session.settings.coverChangeInProgress }
 
