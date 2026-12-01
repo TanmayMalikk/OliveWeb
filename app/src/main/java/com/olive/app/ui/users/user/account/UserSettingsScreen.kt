@@ -183,8 +183,8 @@ internal fun SettingsEditor(session: SessionViewModel, profile: UserProfile) {
                         if (userRole) SettingsSection(uiText(R.string.settings_category_cover_entry), targetId = "settings_card_cover_entry") {
                             // Change the visible app and launcher icon here; add new covers to CoverType and CoverLauncher.
                             CoverPicker(
-                                profile.coverType,
-                                !session.busy
+                                session.coverType,
+                                !session.busy && !session.runtime.settings.coverChangeInProgress,
                             ) { type ->
                                 session.recordSettingsInteraction(
                                     "Olive Branch",
@@ -671,7 +671,7 @@ internal fun CoverPicker(selected: CoverType, enabled: Boolean, onSelect: (Cover
         val isSelected = selected == type
         val label = when (type) {
             CoverType.NEWS -> uiText(R.string.news_app_daily_digest)
-            CoverType.FITNESS -> uiText(R.string.fitness_cover_choice)
+            CoverType.FITNESS -> uiText(R.string.olive_fitness)
         }
         OutlinedButton(
             onClick = { onSelect(type) },

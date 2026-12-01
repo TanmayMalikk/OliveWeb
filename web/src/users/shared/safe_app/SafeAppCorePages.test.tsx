@@ -258,6 +258,10 @@ describe("SafeApp core pages, layout, settings, hotlines, media viewer, and walk
     fireEvent.change(screen.getByLabelText("New password"), { target: { value: "weak" } });
     fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "weak" } });
     fireEvent.submit(pwdForm);
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "USER_ONE1!" } });
+    fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "USER_ONE1!" } });
+    fireEvent.submit(pwdForm);
+    expect(mocks.changePassword).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("New password"), { target: { value: "NewPass1!" } });
     fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "NewPass1!" } });
     fireEvent.submit(pwdForm);

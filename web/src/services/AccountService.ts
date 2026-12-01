@@ -15,6 +15,7 @@ import {
   emptyHistory,
   emptyProfile,
   normalizeCover,
+  passwordExcludesUsername,
   signInEmail,
   purgeEntry,
   validPin,
@@ -471,6 +472,9 @@ export class Accounts {
     const identity = this.identity;
     const raw = this.raw;
     if (!identity || !raw) throw new Error("Unlock your account first.");
+    if (!passwordExcludesUsername(next, identity.username)) {
+      throw new Error("Your new password must not contain your username.");
+    }
     if (!cloudMode) return changeLocalPassword(identity, current, next);
     const { auth } = await firebase();
     const { reauthenticateWithCredential, EmailAuthProvider, updatePassword } =

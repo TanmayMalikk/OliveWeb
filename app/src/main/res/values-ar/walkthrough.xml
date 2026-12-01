@@ -18,7 +18,7 @@
 
     <string name="walkthrough_topic_cover_title">تبويبات الإعدادات والدخول السري</string>
     <string name="walkthrough_topic_cover_summary">استعرض تبويبات الإعدادات: الملف والواجهة، كلمة المرور والعبارة السرية، الخصوصية والأذونات.</string>
-    <string name="walkthrough_topic_cover_step_1">اختر Daily Digest أو Fitness Tracker في الإعدادات ليظهر اسم التطبيق وأيقونته بشكل عادي على هاتفك.</string>
+    <string name="walkthrough_topic_cover_step_1">اختر Daily Digest أو Olive Fitness في الإعدادات ليظهر اسم التطبيق وأيقونته بشكل عادي على هاتفك.</string>
     <string name="walkthrough_topic_cover_step_2">اكتب عبارة التفعيل السرية في شريط بحث الواجهة أو انقر مرتين على أيقونة الزيتونة في صفحة الحساب.</string>
     <string name="walkthrough_topic_cover_step_3">أدخل رمز PIN المكوّن من 4–6 أرقام أو قفل جهاز Android لفتح مساحتك الآمنة.</string>
 
@@ -162,7 +162,7 @@
     <string name="wt_step_activity_audit_body">راجع تعديلات الإعدادات المؤرخة وعمليات فتح الواجهة السرية ومحاولات PIN وتنبيهات التقاط الشاشة.</string>
 
     <string name="wt_step_settings_profile_cover_title">الإعدادات (الملف) · الواجهة وطريقة الدخول</string>
-    <string name="wt_step_settings_profile_cover_body">غيّر تطبيق الواجهة (Daily Digest أو Fitness Tracker) واختر بين رمز PIN أو قفل الجهاز.</string>
+    <string name="wt_step_settings_profile_cover_body">غيّر تطبيق الواجهة (Daily Digest أو Olive Fitness) واختر بين رمز PIN أو قفل الجهاز.</string>
     <string name="wt_step_settings_profile_details_title">الإعدادات (الملف) · البيانات الشخصية</string>
     <string name="wt_step_settings_profile_details_body">حدّث الاسم وتاريخ الميلاد وموافقة البريد الإلكتروني ووصف الوضع والمدينة والعنوان.</string>
     <string name="wt_step_settings_password_account_title">الإعدادات (كلمة المرور) · كلمة مرور الحساب</string>

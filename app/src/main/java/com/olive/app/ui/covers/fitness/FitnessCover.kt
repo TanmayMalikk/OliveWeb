@@ -425,7 +425,7 @@ private fun FitnessHeader(
     onPage: (FitnessPage) -> Unit,
     onSettings: () -> Unit,
 ) {
-    val trackerLabel = stringResource(R.string.fitness_tracker)
+    val appLabel = stringResource(R.string.olive_fitness)
     Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -433,13 +433,13 @@ private fun FitnessHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                trackerLabel,
+                appLabel,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.testTag("fitness_page_title").focusRequester(pageFocus).focusable(enabled).semantics {
                     heading()
                     paneTitle = pageLabel
-                    contentDescription = "$pageLabel, $trackerLabel"
+                    contentDescription = "$pageLabel, $appLabel"
                 },
             )
             Box(

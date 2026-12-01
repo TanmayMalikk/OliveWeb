@@ -9,7 +9,7 @@ import {
   Form,
   shakeNamedFields,
 } from "../../components/SharedComponents";
-import { validEmail, validPassword } from "../../domain/DomainModels";
+import { passwordExcludesUsername, validEmail, validPassword } from "../../domain/DomainModels";
 import { accounts, cloudMode } from "../../services/AccountService";
 import { saveOrganizationProfile } from "../../services/OrganizationProfileService";
 import { useSession } from "../../session/SessionProvider";
@@ -116,7 +116,7 @@ export function OrganizationSettingsPanel() {
               const confirmation = String(data.get("confirmation") ?? "");
               if (
                 !validPassword(next) ||
-                next.toLowerCase().includes(profile.username.toLowerCase()) ||
+                !passwordExcludesUsername(next, profile.username) ||
                 next !== confirmation
               ) {
                 shakeNamedFields(form, ["next", "confirmation"]);

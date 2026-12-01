@@ -126,7 +126,7 @@ export const covers: {
   {
     id: "FITNESS",
     slug: "fitness",
-    name: "Fitness Tracker",
+    name: "Olive Fitness",
     description: "Move with purpose.",
     caption: "Activity, nutrition, and progress in one place.",
   },
@@ -157,6 +157,11 @@ export const validPassword = (v: string) =>
   /[\p{L}]/u.test(v) &&
   /\d/.test(v) &&
   /[^\p{L}\p{N}\s]/u.test(v);
+
+export function passwordExcludesUsername(password: string, username: string): boolean {
+  const normalizedUsername = normalizeUsername(username);
+  return normalizedUsername.length > 0 && !password.toLowerCase().includes(normalizedUsername);
+}
 // Private entry: Validates an app PIN. It accepts only four to six digits.
 export const validPin = (v: string) => /^\d{4,6}$/.test(v);
 // Contact email: Validates a real optional contact email while rejecting internal Olive aliases.

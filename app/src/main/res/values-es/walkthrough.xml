@@ -18,7 +18,7 @@
 
     <string name="walkthrough_topic_cover_title">Pestañas de Ajustes y entrada secreta</string>
     <string name="walkthrough_topic_cover_summary">Recorre las pestañas de Ajustes: Perfil y portada, Contraseña y frase secreta, Privacidad y Permisos.</string>
-    <string name="walkthrough_topic_cover_step_1">Elige Daily Digest o Fitness Tracker en Ajustes para que el icono y nombre de la app pasen desapercibidos.</string>
+    <string name="walkthrough_topic_cover_step_1">Elige Daily Digest o Olive Fitness en Ajustes para que el icono y nombre de la app pasen desapercibidos.</string>
     <string name="walkthrough_topic_cover_step_2">Escribe tu frase secreta en la búsqueda de la portada o toca dos veces la pequeña aceituna en la pestaña Cuenta.</string>
     <string name="walkthrough_topic_cover_step_3">Supera tu PIN de 4–6 dígitos o el bloqueo del dispositivo Android para abrir Tu Espacio Seguro.</string>
 
@@ -162,7 +162,7 @@
     <string name="wt_step_activity_audit_body">Revisa ediciones con fecha y hora, usos de frase secreta, intentos de PIN y alertas de captura de pantalla.</string>
 
     <string name="wt_step_settings_profile_cover_title">Ajustes (Perfil) · Portada y entrada</string>
-    <string name="wt_step_settings_profile_cover_body">Cambia el disfraz de portada (Daily Digest o Fitness Tracker) y elige entre PIN o bloqueo del dispositivo.</string>
+    <string name="wt_step_settings_profile_cover_body">Cambia el disfraz de portada (Daily Digest o Olive Fitness) y elige entre PIN o bloqueo del dispositivo.</string>
     <string name="wt_step_settings_profile_details_title">Ajustes (Perfil) · Identidad y correo</string>
     <string name="wt_step_settings_profile_details_body">Actualiza nombre, fecha de nacimiento, consentimiento de correo electrónico, descripción y dirección/ciudad.</string>
     <string name="wt_step_settings_password_account_title">Ajustes (Contraseña) · Contraseña</string>

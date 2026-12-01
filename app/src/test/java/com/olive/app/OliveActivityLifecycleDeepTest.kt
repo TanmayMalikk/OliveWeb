@@ -1,7 +1,11 @@
 package com.olive.app
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Looper
+import androidx.lifecycle.ViewModelProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.google.firebase.FirebaseApp
@@ -10,7 +14,10 @@ import com.olive.app.data.account.AccountRole
 import com.olive.app.data.account.CoverType
 import com.olive.app.notification.OliveNotificationManager
 import com.olive.app.support.TestAndroidKeyStore
+import com.olive.app.ui.users.shared.navigation.SessionScreen
+import com.olive.app.ui.users.shared.navigation.SessionViewModel
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -19,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.security.Security
 
@@ -73,6 +81,29 @@ class OliveActivityLifecycleDeepTest {
 
         val launcher = Robolectric.buildActivity(OliveLauncher::class.java).setup()
         assertTrue(launcher.get().isFinishing)
+    }
+
+    @Test
+    fun aCoverSavedAfterOnStopUpdatesTheLauncherAlias() {
+        val controller = Robolectric.buildActivity(OliveActivity::class.java).setup()
+        val activity = controller.get()
+        val state = ViewModelProvider(activity)[SessionViewModel::class.java].runtime.state
+        state.screen = SessionScreen.Cover
+        val fitness = ComponentName(activity, "${activity.packageName}.FitnessLauncher")
+        val news = ComponentName(activity, "${activity.packageName}.NewsLauncher")
+        val manager = activity.packageManager
+        controller.pause().stop()
+        try {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, manager.getComponentEnabledSetting(fitness))
+
+            state.coverType = CoverType.NEWS
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, manager.getComponentEnabledSetting(fitness))
+            assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, manager.getComponentEnabledSetting(news))
+        } finally {
+            controller.destroy()
+        }
     }
 
     @Test

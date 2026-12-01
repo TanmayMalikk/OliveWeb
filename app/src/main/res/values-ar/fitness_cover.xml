@@ -10,7 +10,6 @@
     <string name="daily_activity">النشاط اليومي</string>
     <string name="distance">المسافة</string>
     <string name="active_calories">السعرات النشطة</string>
-    <string name="fitness_tracker">متتبع اللياقة</string>
     <string name="goals">الأهداف</string>
     <string name="meals">الوجبات</string>
     <string name="add_food">إضافة طعام</string>
@@ -40,7 +39,6 @@
     <string name="fat_goal">هدف الدهون اليومي (غ)</string>
     <string name="fatsecret_attribution">مدعوم بواسطة FatSecret Platform API</string>
     <string name="open_food_facts_attribution">بيانات الأطعمة المعبأة من Open Food Facts</string>
-    <string name="fitness_cover_choice">تطبيق اللياقة · متتبع اللياقة</string>
     <string name="fitness_history_title">سجل 14 يوماً</string>
     <string name="fitness_history_description">الإجماليات اليومية من هذا الهاتف والساعة المتصلة.</string>
     <string name="fitness_history_daily_total">الإجمالي اليومي</string>

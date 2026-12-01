@@ -33,6 +33,10 @@ import kotlinx.coroutines.sync.withLock
 // Saves private profile, cover choice, password, trigger, PIN and trusted-contact settings.
 internal class SessionSettings(private val runtime: SessionRuntime) {
     private val publishedKeysets = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    var coverChangeInProgress by mutableStateOf(false)
+        private set
+    var coverChangeVersion = 0L
+        private set
     /**
      * Saves the user's cover choice and other general account settings.
      *
@@ -175,31 +179,33 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     fun changeCover(type: CoverType) {
         with(runtime) {
             with(state) {
-                if (screen != SessionScreen.Safe || busy || accountRole != AccountRole.USER) return
+                if (screen != SessionScreen.Safe || busy || coverChangeInProgress || accountRole != AccountRole.USER) return
                 val before = profile ?: return
-                if (type == before.coverType) return
+                if (type == coverType) return
                 val device = enrollment ?: return
                 val updated = before.copy(coverType = type)
-                // Show the chosen cover right away; saving keeps going even if Quick exit is tapped immediately.
                 val token = epoch
-                profile = updated
-                coverType = type
+                coverChangeVersion++
+                coverChangeInProgress = true
                 busy = true
                 message = null
                 scope.launch {
-                    // Turn an unexpected change cover failure into a readable message.
                     try {
                         withContext(Dispatchers.IO) {
-                            store.cacheProfile(
-                                device.uid, updated, pending = !localMode,
-                                audit = SettingsEvent(
+                            store.cacheProfile(device.uid, updated, pending = !localMode)
+                            runCatching {
+                                store.recordSettings(device.uid, SettingsEvent(
                                     area = "Olive Branch",
                                     action = "Changed cover app",
                                     changes = profileChanges(before, updated)
-                                )
-                            )
+                                ))
+                            }.onFailure { android.util.Log.w("OliveCover", "Could not record cover change", it) }
                         }
-                        // Apply the save only to the session that started it.
+                        // Quick exit can lock the account while the local write finishes.
+                        if (enrollment?.uid == device.uid) {
+                            coverType = type
+                            if (screen == SessionScreen.Safe) profile = profile?.copy(coverType = type)
+                        }
                         if (epoch == token) {
                             pendingSync = !localMode
                             message = runtime.application.getString(
@@ -208,13 +214,14 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
                             )
                         }
                         history.queueHistorySync()
-                        if (!localMode) syncProfile(device.uid, updated, token)
+                        if (!localMode && enrollment?.uid == device.uid) syncProfile(device.uid, updated, token)
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (_: Exception) { // Restore the previous cover choice and explain that the requested change failed.
+                    } catch (_: Exception) {
                         if (epoch == token) message =
                             runtime.application.getString(R.string.ui_unable_to_change_the_cover_app)
                     } finally {
+                        coverChangeInProgress = false
                         if (epoch == token) busy = false
                     }
                 }
