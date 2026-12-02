@@ -213,6 +213,7 @@ function loadWebTokens() {
       muted: extractCssVarHex(baseRoot, "--muted"),
       soft: extractCssVarHex(baseRoot, "--soft"),
       workspaceRail: extractCssVarHex(baseRoot, "--workspace-rail"),
+      hotlineAccent: extractCssVarHex(baseRoot, "--hotline-accent"),
       controlOutline: extractCssVarHex(appearanceLightRoot, "--control-outline"),
       walkthroughHighlight: extractTsxVarFallbackHex(coachmarkTsx, "--walkthrough-highlight"),
       walkthroughContent: extractTsxVarFallbackHex(coachmarkTsx, "--walkthrough-content"),
@@ -226,6 +227,7 @@ function loadWebTokens() {
       muted: extractCssVarHex(darkRoot, "--muted"),
       olive: extractCssVarHex(darkRoot, "--olive"),
       workspaceRail: extractCssVarHex(darkRoot, "--workspace-rail"),
+      hotlineAccent: extractCssVarHex(darkRoot, "--hotline-accent"),
       controlOutline: extractCssVarHex(darkRoot, "--control-outline"),
       walkthroughSurface: extractCssVarHex(darkRoot, "--walkthrough-surface"),
       walkthroughContent: extractCssVarHex(darkRoot, "--walkthrough-content"),
@@ -489,5 +491,25 @@ describe("web theme WCAG 2.1 & colorblind contrast", () => {
     }
 
     assertCvdContrast(dark.mapPopupBorder, dark.paper, 3.0, "Dark Mapbox popup border on --paper");
+  });
+
+  it("keeps the hotline name accented underline >= 4.5:1 across CVD modes in both themes", () => {
+    const { light, dark } = tokens;
+
+    assertCvdContrast(light.hotlineAccent, light.white, 4.5, "Light --hotline-accent on --white");
+    assertCvdContrast(light.hotlineAccent, light.paper, 4.5, "Light --hotline-accent on --paper");
+    assertCvdContrast(dark.hotlineAccent, dark.white, 4.5, "Dark --hotline-accent on --white");
+    assertCvdContrast(dark.hotlineAccent, dark.paper, 4.5, "Dark --hotline-accent on --paper");
+
+    const hotlinesTsx = readFileSync(
+      resolve(process.cwd(), "src/users/shared/safe_app/HotlinesPage.tsx"),
+      "utf8",
+    );
+    const safeAppCss = readFileSync(resolve(process.cwd(), "src/styles/safe-app.css"), "utf8");
+    const hotlineRule = extractRuleBlock(safeAppCss, ".hotline-name");
+
+    expect(hotlinesTsx).toContain('className="hotline-name"');
+    expect(hotlineRule).toContain("text-decoration-line: underline;");
+    expect(hotlineRule).toContain("text-decoration-color: var(--hotline-accent);");
   });
 });

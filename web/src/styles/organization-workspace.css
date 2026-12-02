@@ -70,7 +70,11 @@
 .organization-toolbar p, .shared-plan-heading p { margin-top: 0.3rem; color: var(--muted); }
 .account-toolbar .field, .shared-plan-heading .field { margin: 0; }
 .account-toolbar .field { flex: 1 1 16rem; }
-.organization-account-table { padding: 0; }
+.organization-account-table {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 1.2rem;
+}
 .organization-account-table table { min-width: 36rem; }
 .organization-account-table thead { background: var(--soft); }
 .organization-account-table tbody tr:last-child > * { border-bottom: 0; }
@@ -96,15 +100,23 @@
 .organization-ticket > svg:last-child { margin-left: auto; flex: 0 0 auto; }
 .consultation-ticket-copy { min-width: 0; display: grid; gap: 0.2rem; }
 .organization-workspace .organization-inbox {
-  grid-template-columns: minmax(13rem, 20rem) minmax(0, 1fr);
+  grid-template-columns: minmax(19rem, 23.5rem) minmax(0, 1fr);
   align-items: stretch;
+  height: clamp(34rem, calc(100svh - 13rem), 52rem);
   min-height: 0;
 }
-.organization-workspace .organization-ticket-list { max-height: min(42rem, 75svh); }
-.organization-workspace .organization-ticket-chat { min-height: min(36rem, 72svh); }
+.organization-workspace .organization-ticket-list {
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+}
+.organization-workspace .organization-ticket-chat {
+  height: 100%;
+  min-height: 0;
+}
 .organization-workspace .organization-ticket-chat > .message-feedback { margin: 0.75rem; }
 .organization-workspace .organization-chat-heading { flex-wrap: wrap; }
-.organization-workspace .organization-ticket-tabs button { min-height: 2.75rem; }
+.organization-workspace .organization-ticket-tabs button { min-height: 2.5rem; }
 .organization-workspace .organization-ticket-tabs button[aria-pressed="true"] {
   background: var(--soft);
   border-color: var(--olive);
@@ -116,8 +128,8 @@
 .emergency-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .emergency-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
-  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 0.95rem;
 }
 .emergency-card { display: grid; gap: 0.8rem; align-content: start; }
 .emergency-card-urgent { border-color: var(--tone-c96a5d, #c96a5d); }
@@ -163,8 +175,11 @@
   .organization-session > span { display: none; }
 }
 @media (max-width: 43rem) {
-  .consultation-workspace, .organization-workspace .organization-inbox { grid-template-columns: minmax(0, 1fr); }
-  .organization-workspace .organization-ticket-list { max-height: none; border: 0; }
+  .consultation-workspace, .organization-workspace .organization-inbox {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .organization-workspace .organization-ticket-list { height: auto; max-height: none; border: 0; }
   .consultation-workspace[data-detail-open="true"] .consultation-list,
   .organization-inbox[data-detail-open="true"] .organization-ticket-list,
   .consultation-workspace[data-detail-open="false"] .consultation-detail,
@@ -184,10 +199,11 @@
 .organization-ticket-counts article {
   display: grid;
   gap: 0.25rem;
-  padding: 0.8rem;
-  border-radius: 0.85rem;
+  padding: 0.9rem;
+  border-radius: 1rem;
   border: 1px solid var(--line);
   background: var(--paper);
+  box-shadow: var(--shadow-xs);
 }
 .organization-ticket-counts strong {
   font-size: 1.55rem;
@@ -285,8 +301,8 @@
 
 .staff-workload-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 0.95rem;
 }
 .staff-workload-card {
   display: grid;
@@ -435,6 +451,8 @@
 .org-map-canvas-card {
   padding: 0;
   overflow: hidden;
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-sm);
 }
 .org-map-canvas-shell {
   width: 100%;

@@ -9,6 +9,11 @@
   --muted: #cdd0d4;
   --olive: #b4d5a1;
   --workspace-rail: #18191b;
+  --hotline-accent: #b4d5a1;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.44), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.56), 0 4px 14px rgba(0, 0, 0, 0.34);
   --control-outline: #adb1b8;
   --walkthrough-surface: #202225;
   --walkthrough-content: #ecedee;
@@ -205,11 +210,11 @@
 .theme-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   min-height: 2.5rem;
-  padding: 0.4rem 0.85rem;
+  padding: 0.4rem 0.9rem;
   border: 1px solid var(--control-outline);
-  border-radius: 0.65rem;
+  border-radius: 999px;
   background: var(--white);
   color: var(--ink);
   font-size: 0.84rem;
@@ -217,9 +222,16 @@
   cursor: pointer;
   flex-shrink: 0;
   white-space: nowrap;
+  box-shadow: var(--shadow-xs);
+  transition:
+    background 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    border-color 0.16s var(--ease-out),
+    transform 0.16s var(--ease-out);
 }
 .theme-toggle:hover {
   background: var(--soft);
+  transform: translateY(-1px);
 }
 .appearance-options { display: grid; gap: .5rem; border: 0; margin: 0; padding: 0; }
 .appearance-options legend { margin-bottom: .65rem; }
@@ -271,6 +283,10 @@
 :root[data-theme="dark"] .cover-top-bar {
   background: #17181a;
   border-bottom-color: #333436;
+}
+:root[data-theme="dark"] .cover-account-tabs {
+  background: #1d1e20;
+  border-color: #333436;
 }
 :root[data-theme="dark"] .cover-account-tabs button {
   color: #cdd0d4;
@@ -411,4 +427,97 @@
 }
 :root[data-theme="dark"] .mapboxgl-ctrl-attrib a {
   color: #b4d5a1;
+}
+:root[data-theme="dark"] .hotline-card:hover {
+  border-color: #666769;
+  border-top-color: #b4d5a1;
+}
+:root[data-theme="dark"] .hotline-badge {
+  background: #303133;
+  color: #b4d5a1;
+  border-color: #666769;
+}
+:root[data-theme="dark"] .safe-task:hover {
+  background: #27282a;
+  border-color: #666769;
+}
+:root[data-theme="dark"] .organization-counts article,
+:root[data-theme="dark"] .organization-ticket-counts article {
+  background: #202225;
+  border-color: #333436;
+}
+:root[data-theme="dark"] .safety-plan-tabs {
+  background: #18191b;
+  border-color: #333436;
+}
+:root[data-theme="dark"] .safety-plan-tabs > button[aria-selected="true"],
+:root[data-theme="dark"] .safety-plan-tabs > button[aria-pressed="true"] {
+  background: #b4d5a1;
+  color: #1d1e20;
+}
+:root[data-theme="dark"] .filter-row {
+  background: #18191b;
+  border-color: #333436;
+}
+:root[data-theme="dark"] .filter-row > button {
+  color: #cdd0d4;
+}
+:root[data-theme="dark"] .filter-row > button[aria-pressed="true"] {
+  background: #b4d5a1;
+  color: #1d1e20;
+}
+:root[data-theme="dark"] .entry-type-tabs {
+  background: #18191b;
+  border-color: #333436;
+}
+:root[data-theme="dark"] .entry-type-tabs button {
+  color: #cdd0d4;
+}
+:root[data-theme="dark"] .entry-type-tabs button.active {
+  background: #b4d5a1;
+  color: #1d1e20;
+}
+:root[data-theme="dark"] .message-tabs {
+  background: #17181a;
+  border-color: #333436;
+}
+:root[data-theme="dark"] .message-tabs [aria-selected="true"] {
+  background: #303133;
+  color: #b4d5a1;
+  border-color: #666769;
+}
+:root[data-theme="dark"] .invite-controls-card,
+:root[data-theme="dark"] .chat-composer-dock,
+:root[data-theme="dark"] .chat-heading,
+:root[data-theme="dark"] .organization-chat-heading {
+  background: #18191b;
+  border-color: #333436;
+}
+:root[data-theme="dark"] .chat-messages {
+  background: #17181a;
+}
+:root[data-theme="dark"] .chat-bubble {
+  background: #27282a;
+  border-color: #333436;
+}
+:root[data-theme="dark"] .chat-bubble.own {
+  background: #273324;
+  border-color: #4c6444;
+}
+:root[data-theme="dark"] .chat-membership-event {
+  background: #202225;
+  border-color: #333436;
+  color: #cdd0d4;
+}
+:root[data-theme="dark"] .safe-nav-group > button[aria-current="page"] {
+  box-shadow: inset 3px 0 0 #b4d5a1;
+}
+:root[data-theme="dark"] .safe-shell .appearance-option:has(input:checked) {
+  background: #303133;
+  border-color: #b4d5a1;
+}
+:root[data-theme="dark"] .safe-shell .messages-layout,
+:root[data-theme="dark"] .organization-workspace .organization-inbox {
+  background: #1d1e20;
+  border-color: #333436;
 }

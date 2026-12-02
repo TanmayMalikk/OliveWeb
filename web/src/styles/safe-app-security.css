@@ -13,8 +13,8 @@
     display: none;
   }
   .messages-layout {
-    grid-template-columns: minmax(13rem, 0.8fr) minmax(0, 1.1fr);
-    gap: 1rem;
+    grid-template-columns: minmax(17.5rem, 21rem) minmax(0, 1fr);
+    gap: 0.85rem;
   }
 }
 @media (max-width: 60rem) {
@@ -84,7 +84,7 @@
     display: none;
   }
   .chat-messages {
-    height: 55svh;
+    min-height: 0;
   }
   .settings-grid {
     grid-template-columns: 1fr;
@@ -109,19 +109,28 @@
     font-size: 1.6rem;
   }
 }
-.documents-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.documents-heading > div { display: grid; gap: 0.6rem; }
+.documents-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.documents-heading .feature-banner-copy > div { display: grid; gap: 0.35rem; }
 .documents-heading h2, .documents-heading p, .browser-document h3, .browser-document p { margin: 0; }
 .document-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
 }
 .browser-document {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 0.75rem;
+  transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
+}
+.browser-document:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--control-outline);
+}
+.browser-document > .button {
+  margin-top: auto;
 }
 .browser-document-preview-button {
   padding: 0;
@@ -323,22 +332,36 @@
   .shared-attachment-grid, .attachment-storage-grid { grid-template-columns: 1fr; }
 }
 .entry-type-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.22rem;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.modal .entry-type-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  width: 100%;
 }
 .entry-type-tabs button {
-  min-height: 2.75rem;
-  border: 1px solid var(--line);
+  min-height: 2.35rem;
+  padding: 0.35rem 0.9rem;
+  border: 0;
   border-radius: 999px;
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
   cursor: pointer;
+  transition: background 0.14s var(--ease-out), color 0.14s var(--ease-out);
 }
 .entry-type-tabs button.active {
   background: var(--olive);
   color: var(--tone-ffffff, #ffffff);
+  box-shadow: var(--shadow-xs);
 }
 .attachment-picker {
   display: grid;

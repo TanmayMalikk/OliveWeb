@@ -202,13 +202,15 @@ export default function Messages() {
   }, [roomScope, deviceKeyAvailable]);
   if (!cloudMode)
     return (
-      <Empty
-        title="Your conversations, connected."
-        action={<span className="mode-pill">Browser-only account</span>}
-      >
-        Live messaging needs a Firebase-connected account. Local accounts stay
-        in this browser and cannot contact other people.
-      </Empty>
+      <section className="panel compact-empty-card">
+        <Empty
+          title="Your conversations, connected."
+          action={<span className="mode-pill">Browser-only account</span>}
+        >
+          Live messaging needs a Firebase-connected account. Local accounts stay
+          in this browser and cannot contact other people.
+        </Empty>
+      </section>
     );
   if (!identity) return null;
   // Runs a messaging request through the shared busy and error handling.
@@ -327,34 +329,36 @@ export default function Messages() {
               </div>
             ))}
           </>}
-          {activeConversations.map((item) => (
-            <button
-              key={item.id}
-              className={`friend-row ${item.type === "SUPPORT" ? "support-chat-row" : ""} ${conversation?.id === item.id ? "selected" : ""}`}
-              onClick={() => setConversation(item)}
-            >
-              <span className="avatar">{item.type === "SUPPORT" ? "O" : messaging.conversationName(item, identity)[0]?.toUpperCase()}</span>
-              <span>
-                {item.type !== "SUPPORT" && "@"}{messaging.conversationName(item, identity)}
-                <small>{item.lastMessage || "New conversation"}</small>
-              </span>
-              <MessageCircle size={17} />
-            </button>
-          ))}
-          {archivedConversations.length > 0 && <h3>Archived chats</h3>}
-          {archivedConversations.map((item) => (
-            <button key={item.id} className={`friend-row ${conversation?.id === item.id ? "selected" : ""}`}
-              onClick={() => setConversation(item)}>
-              <span className="avatar">{item.type === "SUPPORT" ? "O" : messaging.conversationName(item, identity)[0]?.toUpperCase()}</span>
-              <span>{messaging.conversationName(item, identity)}<small>Archived conversation</small></span>
-              <MessageCircle size={17} />
-            </button>
-          ))}
-          {!tabConversations.length && (
-            <p className="help-note">
-              {chatTab === "tickets" ? "No ticket chats yet." : "Find a username and accept a friend request to start a conversation."}
-            </p>
-          )}
+          <div className="conversation-list">
+            {activeConversations.map((item) => (
+              <button
+                key={item.id}
+                className={`friend-row ${item.type === "SUPPORT" ? "support-chat-row" : ""} ${conversation?.id === item.id ? "selected" : ""}`}
+                onClick={() => setConversation(item)}
+              >
+                <span className="avatar">{item.type === "SUPPORT" ? "O" : messaging.conversationName(item, identity)[0]?.toUpperCase()}</span>
+                <span>
+                  {item.type !== "SUPPORT" && "@"}{messaging.conversationName(item, identity)}
+                  <small>{item.lastMessage || "New conversation"}</small>
+                </span>
+                <MessageCircle size={17} />
+              </button>
+            ))}
+            {archivedConversations.length > 0 && <h3>Archived chats</h3>}
+            {archivedConversations.map((item) => (
+              <button key={item.id} className={`friend-row ${conversation?.id === item.id ? "selected" : ""}`}
+                onClick={() => setConversation(item)}>
+                <span className="avatar">{item.type === "SUPPORT" ? "O" : messaging.conversationName(item, identity)[0]?.toUpperCase()}</span>
+                <span>{messaging.conversationName(item, identity)}<small>Archived conversation</small></span>
+                <MessageCircle size={17} />
+              </button>
+            ))}
+            {!tabConversations.length && (
+              <p className="help-note">
+                {chatTab === "tickets" ? "No ticket chats yet." : "Find a username and accept a friend request to start a conversation."}
+              </p>
+            )}
+          </div>
         </div>
       </aside>
       <section className="chat-panel">
@@ -366,14 +370,14 @@ export default function Messages() {
                 onClick={() => setConversation(null)}
                 aria-label="Back to conversations"
               >
-                <ArrowLeft />
+                <ArrowLeft size={18} />
               </button>
-              <div>
+              <div className="chat-heading-title">
                 <small>{conversation.type === "SUPPORT" ? "Support conversation" : "Direct message"}</small>
                 <h2>{messaging.conversationName(conversation, identity)}</h2>
               </div>
               {ownsOpenTicket && (
-                <Button type="button" variant="outline"
+                <Button type="button" variant="outline" className="chat-heading-action"
                   onClick={() => setManagingTicket(isManagingTicket ? undefined : conversation.id)}>
                   {isManagingTicket ? "Hide added friends" : "Manage added friends"}
                 </Button>
@@ -498,47 +502,49 @@ export default function Messages() {
               <div ref={messageEnd} />
             </div>
             {!conversation.closedAt && (
-              <VoiceMessageComposer
-                key={`${identity.uid}:${conversation.id}`}
-                identity={identity}
-                conversation={conversation}
-                roomKey={roomKey}
-                disabled={session.busy || !roomKey || conversation.participantIds.length < 2}
-              />
+              <div className="chat-composer-dock">
+                <VoiceMessageComposer
+                  key={`${identity.uid}:${conversation.id}`}
+                  identity={identity}
+                  conversation={conversation}
+                  roomKey={roomKey}
+                  disabled={session.busy || !roomKey || conversation.participantIds.length < 2}
+                />
+                <Form
+                  className="chat-compose"
+                  onSubmit={async () => {
+                    await action(async () => {
+                      await messaging.sendMessage(
+                        conversation.id,
+                        identity,
+                        draft,
+                        roomKey!,
+                      );
+                      setDraft("");
+                    });
+                  }}
+                >
+                  <label className="sr-only" htmlFor="message-draft">
+                    Write a message
+                  </label>
+                  <textarea
+                    id="message-draft"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    maxLength={2000}
+                    placeholder="A message, at your pace…"
+                    required
+                  />
+                  <Button
+                    type="submit"
+                    disabled={session.busy || !draft.trim() || !roomKey || Boolean(conversation.closedAt) || conversation.participantIds.length < 2}
+                  >
+                    <Send size={18} />
+                    <span className="sr-only">Send message</span>
+                  </Button>
+                </Form>
+              </div>
             )}
-            <Form
-              className="chat-compose"
-              onSubmit={async () => {
-                await action(async () => {
-                  await messaging.sendMessage(
-                    conversation.id,
-                    identity,
-                    draft,
-                    roomKey!,
-                  );
-                  setDraft("");
-                });
-              }}
-            >
-              <label className="sr-only" htmlFor="message-draft">
-                Write a message
-              </label>
-              <textarea
-                id="message-draft"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                maxLength={2000}
-                placeholder="A message, at your pace…"
-                required
-              />
-              <Button
-                type="submit"
-                disabled={session.busy || !draft.trim() || !roomKey || Boolean(conversation.closedAt) || conversation.participantIds.length < 2}
-              >
-                <Send size={18} />
-                <span className="sr-only">Send message</span>
-              </Button>
-            </Form>
           </>
         ) : (
           <Empty title={chatTab === "tickets" ? "Select a ticket chat" : "A conversation starts with connection."}>

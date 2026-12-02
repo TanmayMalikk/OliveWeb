@@ -42,11 +42,12 @@
 .grove-brand-mark {
   display: grid;
   place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 0.7rem;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 0.75rem;
   background: var(--tone-dceacb, #dceacb);
   color: var(--workspace-rail);
+  box-shadow: var(--shadow-xs);
   flex-shrink: 0;
 }
 .grove-brand > span:last-child {
@@ -66,30 +67,33 @@
   flex-shrink: 0;
 }
 .grove-header-pill {
-  padding: 0.35rem 0.7rem;
-  border-radius: 0.55rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
   background: var(--soft);
+  border: 1px solid var(--line);
   color: var(--olive);
   font-size: 0.74rem;
-  font-weight: 600;
+  font-weight: 650;
 }
 .grove-sound-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 2.75rem;
-  padding: 0.45rem 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: 0.65rem;
+  min-height: 2.65rem;
+  padding: 0.42rem 0.9rem;
+  border: 1px solid var(--control-outline);
+  border-radius: 999px;
   background: var(--white);
   color: var(--olive);
   font-size: 0.8rem;
   font-weight: 600;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  box-shadow: var(--shadow-xs);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 .grove-sound-btn:hover {
   background: var(--soft);
-  border-color: var(--tone-9bb09f, #9bb09f);
+  border-color: var(--olive);
+  transform: translateY(-1px);
 }
 .grove-main {
   width: 100%;
@@ -103,12 +107,13 @@
 .grove-intro {
   background: var(--workspace-rail);
   color: var(--tone-f2f6ee, #f2f6ee);
-  border-radius: var(--radius);
-  padding: 1.15rem;
+  border-radius: 1.25rem;
+  padding: 1.2rem;
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
   min-width: 0;
+  box-shadow: var(--shadow-md);
 }
 .grove-intro-head {
   display: grid;
@@ -176,15 +181,16 @@
   container-type: inline-size;
   background: var(--white);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 1.25rem;
   padding: clamp(0.85rem, 2vw, 1.4rem);
   display: flex;
   flex-direction: column;
+  box-shadow: var(--shadow-sm);
 }
 .game-score {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
-  gap: 0.55rem;
+  gap: 0.6rem;
   padding-bottom: 0.85rem;
   margin-bottom: 0.9rem;
   border-bottom: 1px solid var(--line);
@@ -193,12 +199,13 @@
 .game-score > span {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 0.65rem;
-  padding: 0.45rem 0.75rem;
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.8rem;
   font-size: 0.64rem;
   letter-spacing: 0.08em;
   font-weight: 650;
   color: var(--muted);
+  box-shadow: var(--shadow-xs);
 }
 .game-score strong {
   display: flex;
