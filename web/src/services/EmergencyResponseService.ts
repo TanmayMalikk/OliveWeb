@@ -2,12 +2,9 @@
 import { collection, onSnapshot } from "firebase/firestore";
 import { onValue, ref, set } from "firebase/database";
 import { firebase } from "./AccountService";
-import {
-  loadBrowserDocumentById,
-  openBrowserDocument,
-  uploadEmergencyReportPdf,
-  type BrowserDocument,
-  type EmergencyAdminRecipient,
+import type {
+  BrowserDocument,
+  EmergencyAdminRecipient,
 } from "./MediaService";
 import { buildEmergencyReportPdf, type EmergencyLocationSnapshot } from "./EmergencyReportPdf";
 import type { Entry, Identity, Profile } from "../domain/DomainModels";
@@ -156,6 +153,7 @@ export async function openEmergencyReportPdf(
   identity: Identity,
   mediaId: string,
 ): Promise<{ document: BrowserDocument; url: string }> {
+  const { loadBrowserDocumentById, openBrowserDocument } = await import("./MediaService");
   const document = await loadBrowserDocumentById(identity, mediaId);
   const url = await openBrowserDocument(document);
   return { document, url };
@@ -259,6 +257,7 @@ export async function submitEmergencyAlert({
     const pdfFile = new File([pdfBuffer], `emergency-report-${emergencyId}.pdf`, {
       type: "application/pdf",
     });
+    const { uploadEmergencyReportPdf } = await import("./MediaService");
     const { jobId } = await uploadEmergencyReportPdf(pdfFile, identity, recipients);
     await httpsCallable(functions, "emergencyAttachUpload")({ id: emergencyId, jobId });
     pdfAttached = true;
