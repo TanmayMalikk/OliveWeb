@@ -31,8 +31,10 @@ export function OrganizationSettingsPanel() {
   }
 
   return (
-    <div className="settings-grid">
-      <AppearanceSettings />
+    <div className="settings-sections">
+      <div className="settings-row settings-row-single">
+        <AppearanceSettings />
+      </div>
       {notice && (
         <div className="status-banner status-success full" role="status">
           <span>{notice}</span>
@@ -42,8 +44,9 @@ export function OrganizationSettingsPanel() {
         </div>
       )}
 
-      <section className="panel">
-        <h2>Profile details</h2>
+      <div className="settings-row settings-row-forms">
+        <section className="panel">
+          <h2>Profile details</h2>
         <Form
           key={`${profile.username}:${profile.fullName}:${profile.dob}:${profile.email}:${profile.phone}`}
           onSubmit={async (data, form) => {
@@ -167,7 +170,8 @@ export function OrganizationSettingsPanel() {
         </Form>
       </section>
 
-      <PasswordRecoveryCard onNotice={setNotice} />
+        <PasswordRecoveryCard onNotice={setNotice} />
+      </div>
     </div>
   );
 }
