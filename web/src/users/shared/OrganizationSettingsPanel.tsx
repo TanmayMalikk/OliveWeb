@@ -1,6 +1,5 @@
 // Staff and admins: lets organization accounts update their contact profile and change their password.
 import { useState } from "react";
-import { AppearanceSettings } from "../../components/AppearanceSettings";
 import { Check } from "lucide-react";
 import { BirthdayField } from "../../components/BirthdayField";
 import {
@@ -32,9 +31,6 @@ export function OrganizationSettingsPanel() {
 
   return (
     <div className="settings-sections">
-      <div className="settings-row settings-row-single">
-        <AppearanceSettings />
-      </div>
       {notice && (
         <div className="status-banner status-success full" role="status">
           <span>{notice}</span>
