@@ -235,9 +235,14 @@
   width: 100%;
   padding: 1rem;
   border: 1px solid var(--line);
-  border-radius: 1.25rem;
+  border-radius: 1.35rem;
   position: relative;
   background: var(--tone-eceee2, #eceee2);
+  box-shadow: var(--shadow-xs);
+  transition: box-shadow 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+}
+.cover-preview-button:hover {
+  box-shadow: var(--shadow-md);
 }
 .cover-preview-button .cover-preview {
   border: 1px solid var(--tone-d9decd, #d9decd);
@@ -330,6 +335,7 @@
   padding: clamp(2rem, 5vw, 5rem);
   overflow: hidden;
   position: relative;
+  box-shadow: var(--shadow-md);
 }
 .landing-cta > svg {
   position: absolute;

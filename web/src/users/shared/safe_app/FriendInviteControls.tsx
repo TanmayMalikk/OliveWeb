@@ -75,23 +75,28 @@ export function FriendInviteControls() {
     try { await navigator.clipboard.writeText(value); setFeedback("Copied."); }
     catch { setFeedback("Select and copy the code or link shown above."); }
   }
-  return <>
-    <Button disabled={!cloudMode || busy} onClick={() => void generate(false)}>Invite</Button>
+  return <div className="invite-controls-card">
+    <div className="invite-controls-top">
+      <span>Connect</span>
+      <Button disabled={!cloudMode || busy} onClick={() => void generate(false)}>Invite</Button>
+    </div>
     <InviteCodeEntry />
     {opened && <Modal title="Invite someone" nonModal={wtOpened} onClose={() => { setOpened(false); setWtOpened(false); }}>
       {!cloudMode && <p className="help-note">Connect this browser to Firebase to generate single-use 48-hour invite codes and shareable links.</p>}
       {busy && <p role="status">Preparing invite…</p>}
       {unavailable && <p>This invite has expired or been used. Refresh to create another.</p>}
       {invite && !unavailable && <>
-        <p><strong>{invite.code}</strong></p>
+        <p className="invite-code-display"><strong>{invite.code}</strong></p>
         <p style={{ overflowWrap: "anywhere" }}>{invite.link}</p>
         <p>Expires {new Date(invite.expiresAt).toLocaleString()}. One use within 48 hours.</p>
-        <Button variant="outline" onClick={() => void copy(invite.code)}>Copy code</Button>
-        <Button variant="outline" onClick={() => void copy(invite.link)}>Copy link</Button>
+        <div className="toolbar-actions">
+          <Button variant="outline" onClick={() => void copy(invite.code)}>Copy code</Button>
+          <Button variant="outline" onClick={() => void copy(invite.link)}>Copy link</Button>
+        </div>
       </>}
       <p>Refreshing cancels the previous code.</p>
       <Button disabled={busy} onClick={() => void generate(true)}>Refresh invite code</Button>
       {feedback && <p role="status">{feedback}</p>}
     </Modal>}
-  </>;
+  </div>;
 }

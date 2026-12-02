@@ -1,0 +1,642 @@
+/* Authoritative compact Safe App & Organization Workspace UI redesign. */
+
+/* 1. Compact App Shell (zero sidebar scrollbar on desktop, focused content width). */
+.safe-shell {
+  --workspace-header-height: 3.35rem;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+}
+.safe-shell :is(.safe-sidebar, .organization-rail) {
+  padding: 0.75rem 0.6rem;
+  gap: 0.6rem;
+}
+.safe-shell :is(.safe-brand, .organization-brand) {
+  gap: 0.55rem;
+  padding: 0.2rem 0.4rem;
+}
+.safe-shell :is(.safe-brand, .organization-brand) .safe-brand-mark {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+}
+.safe-shell :is(.safe-brand > span:last-child, .organization-brand strong) {
+  font-size: 1.05rem;
+  line-height: 1.1;
+}
+.safe-shell :is(.safe-brand small, .organization-brand small) {
+  font-size: 0.64rem;
+  margin-top: 0.1rem;
+}
+.safe-shell .safe-sidebar nav {
+  gap: 0.5rem;
+}
+.safe-shell .safe-nav-group {
+  gap: 0.08rem;
+}
+.safe-shell .safe-nav-group > p {
+  font-size: 0.64rem;
+  padding: 0 0.5rem;
+  margin-bottom: 0.1rem;
+  letter-spacing: 0.07em;
+}
+.safe-shell .safe-nav-group > button {
+  min-height: 2rem;
+  padding: 0.25rem 0.55rem;
+  gap: 0.5rem;
+  border-radius: 0.45rem;
+  font-size: 0.8rem;
+}
+.safe-shell .safe-nav-group > button > svg {
+  width: 15px;
+  height: 15px;
+}
+.safe-shell .safe-nav-group > button[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--olive);
+}
+.safe-shell :is(.safe-sidebar-bottom, .organization-session) {
+  padding: 0.5rem 0.45rem 0.1rem;
+  gap: 0.5rem;
+}
+.safe-shell .safe-sidebar-bottom .avatar {
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 0.85rem;
+}
+.safe-shell .safe-sidebar-bottom strong {
+  font-size: 0.76rem;
+}
+.safe-shell .safe-sidebar-bottom small {
+  font-size: 0.64rem;
+  margin-top: 0.05rem;
+}
+
+.safe-shell .safe-main {
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 2.2vw, 1.75rem);
+}
+.safe-shell .safe-main:has(.messages-layout),
+.safe-shell .safe-main:has(.organization-inbox) {
+  max-width: none;
+  padding-inline: 1rem;
+}
+.safe-shell :is(.safe-header, .organization-header) {
+  min-height: var(--workspace-header-height);
+  padding-block: 0.45rem;
+}
+.safe-shell :is(.safe-heading h1, .organization-header h1) {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.safe-shell .organization-header p {
+  font-size: 0.8rem;
+  margin-top: 0.15rem;
+}
+.safe-shell .theme-toggle {
+  min-height: 2rem;
+  padding: 0.22rem 0.7rem;
+  font-size: 0.78rem;
+}
+.safe-shell .safe-icon-button {
+  min-width: 2.1rem;
+  min-height: 2.1rem;
+  border-radius: 0.5rem;
+}
+.safe-shell .safe-main > main {
+  padding-top: 0.95rem;
+  padding-bottom: 1.75rem;
+}
+.safe-shell .safe-main:has(.messages-layout) > main,
+.safe-shell .safe-main:has(.organization-inbox) > main {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+.safe-shell .floating-quick-exit {
+  min-height: 2.3rem;
+  padding: 0.38rem 0.85rem;
+  font-size: 0.8rem;
+  border-radius: 999px;
+}
+.safe-shell .safe-footer {
+  padding-block: 0.65rem 1rem;
+  margin-top: 1rem;
+}
+
+/* 2. Compact Controls, Typography & Panels. */
+.safe-shell .panel {
+  padding: 0.95rem 1.1rem;
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-xs);
+}
+.safe-shell .button {
+  min-height: 2.2rem;
+  padding: 0.36rem 0.8rem;
+  font-size: 0.81rem;
+  border-radius: 0.5rem;
+  gap: 0.42rem;
+}
+.safe-shell :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"]) {
+  min-height: 2.2rem;
+  padding: 0.38rem 0.7rem;
+  font-size: 0.84rem;
+  border-radius: 0.5rem;
+}
+.safe-shell textarea {
+  min-height: 4.5rem;
+}
+.safe-shell .field {
+  gap: 0.28rem;
+  margin-bottom: 0.65rem;
+}
+.safe-shell .field > span:first-child,
+.safe-shell .field > label {
+  font-size: 0.75rem;
+}
+.safe-shell :is(.settings-grid, .profile-form, .note-card, .contact-card, .safe-feature-page, .safety-plan-summary, .organization-main) h2,
+.safe-shell :is(.chat-heading, .conversation-sidebar, .modal-top) h2 {
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-bottom: 0.3rem;
+}
+.safe-shell .empty {
+  padding: 1.75rem 1.25rem;
+  gap: 0.6rem;
+  border-radius: 0.75rem;
+}
+.safe-shell .empty-icon {
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 0.7rem;
+}
+.safe-shell .empty h3 {
+  font-size: 1.05rem;
+}
+.safe-shell .empty p {
+  font-size: 0.83rem;
+}
+
+/* 3. Home Dashboard: compact horizontal spotlight + dense bento shortcuts. */
+.safe-shell .safe-dashboard {
+  gap: 1.15rem;
+}
+.safe-shell .safe-plan-feature {
+  min-height: 0;
+  padding: 0.9rem 1.15rem;
+  border-radius: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.safe-shell .safe-plan-feature-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+  flex: 1 1 20rem;
+}
+.safe-shell .safe-plan-feature-mark {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+}
+.safe-shell .safe-plan-feature-mark svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.safe-shell .safe-plan-feature h2 {
+  font: 700 1.18rem/1.2 var(--serif);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.safe-shell .safe-plan-feature p {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  max-width: 56ch;
+  margin: 0.2rem 0 0;
+}
+.safe-shell .safe-plan-feature .button {
+  flex-shrink: 0;
+}
+.safe-shell .safe-dashboard-section h2 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-bottom: 0.55rem;
+}
+.safe-shell .safe-shortcuts {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
+  gap: 0.65rem;
+}
+.safe-shell .safe-task {
+  min-height: 0;
+  padding: 0.72rem 0.82rem;
+  border-radius: 0.7rem;
+  gap: 0.65rem;
+}
+.safe-shell .safe-task-icon {
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 0.55rem;
+}
+.safe-shell .safe-task-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.safe-shell .safe-task-copy > strong {
+  font-size: 0.84rem;
+}
+.safe-shell .safe-task-copy > span {
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+
+/* 4. Hotlines: compact top bar + 1-row filter strip, cards immediately visible above fold. */
+.safe-shell .hotlines-page {
+  gap: 0.75rem;
+}
+.safe-shell .hotlines-hero {
+  padding: 0.7rem 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  flex-wrap: wrap;
+}
+.safe-shell .hotlines-hero-head {
+  gap: 0.15rem;
+}
+.safe-shell .hotlines-hero-head h2 {
+  font-size: 0.94rem;
+  margin: 0;
+}
+.safe-shell .hotlines-hero-head p {
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+.safe-shell .hotlines-hero .toolbar-actions {
+  gap: 0.4rem;
+}
+.safe-shell .hotlines-hero .button {
+  min-height: 2rem;
+  padding: 0.26rem 0.65rem;
+  font-size: 0.76rem;
+}
+.safe-shell .hotlines-filters {
+  padding: 0.7rem 0.95rem;
+  grid-template-columns: 1.45fr repeat(3, minmax(0, 1fr));
+  gap: 0.55rem 0.75rem;
+  align-items: end;
+}
+.safe-shell .hotlines-filters .field {
+  margin-bottom: 0;
+}
+.safe-shell .hotlines-filter-status {
+  padding-top: 0.45rem;
+  font-size: 0.74rem;
+}
+.safe-shell .safe-resource-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+  gap: 0.75rem;
+}
+.safe-shell .hotline-card {
+  padding: 0.85rem 0.95rem;
+  gap: 0.45rem;
+}
+.safe-shell .hotline-name {
+  font-size: 0.96rem;
+  line-height: 1.32;
+}
+.safe-shell .hotline-badge {
+  font-size: 0.68rem;
+  padding: 0.16rem 0.5rem;
+}
+.safe-shell .hotline-meta {
+  font-size: 0.76rem;
+}
+.safe-shell .hotline-description {
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.safe-shell .hotline-hours {
+  padding: 0.28rem 0.55rem;
+  font-size: 0.74rem;
+}
+.safe-shell .hotline-actions .button {
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.77rem;
+}
+
+/* 5. Settings & My Profile: compact proportions without empty voids. */
+.safe-shell .settings-grid {
+  max-width: 56rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+.safe-shell .settings-grid > .panel {
+  padding: 0.85rem 1rem;
+  gap: 0.45rem;
+}
+.safe-shell .settings-grid .panel > p {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin-bottom: 0.25rem;
+}
+.safe-shell .appearance-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.safe-shell .appearance-options legend {
+  font-size: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+.safe-shell .appearance-option {
+  min-height: 2.15rem;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.8rem;
+  border-radius: 0.5rem;
+  gap: 0.4rem;
+}
+.safe-shell .profile-form {
+  max-width: 48rem;
+  padding: 1rem 1.2rem;
+}
+.safe-shell .profile-form .form-grid {
+  gap: 0 0.9rem;
+}
+.safe-shell .profile-form .birthday-field {
+  grid-column: auto;
+  margin-bottom: 0.65rem;
+}
+.safe-shell .profile-form .birthday-field legend {
+  font-size: 0.75rem;
+  margin-bottom: 0.28rem;
+}
+.safe-shell .profile-form h3 {
+  margin-block: 0.85rem 0.65rem;
+  padding-top: 0.85rem;
+  font-size: 0.92rem;
+}
+
+/* 6. Full-Workspace Split-Pane Messages & Organization Support Inbox. */
+.safe-shell .messages-layout {
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+  height: calc(100svh - 6.4rem);
+  min-height: 28rem;
+  grid-template-columns: 18.5rem minmax(0, 1fr);
+}
+.safe-shell .conversation-sidebar,
+.safe-shell .chat-panel {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.safe-shell .conversation-sidebar {
+  border-right: 1px solid var(--line);
+  padding: 0.8rem;
+  gap: 0.6rem;
+}
+.safe-shell .invite-controls-card {
+  padding: 0.6rem 0.7rem;
+  gap: 0.45rem;
+  margin-bottom: 0.5rem;
+  border-radius: 0.65rem;
+}
+.safe-shell .invite-controls-card .field {
+  margin-bottom: 0.4rem;
+}
+.safe-shell .invite-controls-top .button,
+.safe-shell .invite-controls-card form .button {
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
+}
+.safe-shell .message-tabs {
+  padding: 0.2rem;
+  border-radius: 0.6rem;
+}
+.safe-shell .message-tabs [role="tab"] {
+  min-height: 2.05rem;
+  font-size: 0.8rem;
+}
+.safe-shell .friend-row {
+  min-height: 0;
+  padding: 0.48rem 0.6rem;
+  gap: 0.55rem;
+  border-radius: 0.6rem;
+  font-size: 0.82rem;
+}
+.safe-shell .friend-row .avatar {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.88rem;
+}
+.safe-shell .chat-heading {
+  padding: 0.65rem 1rem;
+}
+.safe-shell .chat-messages {
+  padding: 1rem 1.15rem;
+  gap: 0.55rem;
+}
+.safe-shell .chat-bubble {
+  padding: 0.58rem 0.8rem;
+}
+.safe-shell .chat-compose {
+  padding: 0.55rem 0.85rem 0.65rem;
+  gap: 0.5rem;
+}
+.safe-shell .chat-compose textarea {
+  min-height: 2.35rem;
+  padding: 0.45rem 0.75rem;
+}
+.safe-shell .chat-compose > .button {
+  width: 2.35rem;
+  min-width: 2.35rem;
+  min-height: 2.35rem;
+  padding: 0.45rem;
+}
+.organization-workspace .organization-inbox {
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  height: calc(100svh - 7.5rem);
+  min-height: 28rem;
+  grid-template-columns: 19rem minmax(0, 1fr);
+}
+.organization-workspace .organization-ticket-list {
+  padding: 0.8rem;
+}
+.organization-workspace .organization-chat-heading {
+  padding: 0.7rem 1rem;
+}
+
+/* 7. Small / Single-Purpose & List Pages (proportionally framed). */
+.safe-shell .compact-feature-card {
+  max-width: 34rem;
+}
+.safe-shell .safe-feature-page:has(.current-location-map),
+.safe-shell .safe-feature-page:has(.feature-banner) {
+  max-width: 56rem;
+}
+.safe-shell .feature-icon-badge {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.6rem;
+}
+.safe-shell .feature-banner-copy p {
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.safe-shell .current-location-map {
+  height: clamp(16rem, 48vh, 28rem);
+  border-radius: 0.65rem;
+}
+.safe-shell .documents-heading {
+  padding: 0.75rem 1rem;
+}
+.safe-shell .document-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  gap: 0.75rem;
+}
+.safe-shell .browser-document {
+  padding: 0.8rem;
+  gap: 0.55rem;
+}
+.safe-shell .blurred-preview {
+  aspect-ratio: 16 / 10;
+  border-radius: 0.55rem;
+}
+.safe-shell .page-toolbar {
+  margin-bottom: 0.85rem;
+  gap: 0.6rem 1rem;
+}
+.safe-shell .notes-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
+  gap: 0.75rem;
+}
+.safe-shell .note-card {
+  min-height: 9.5rem;
+  padding: 0.85rem 0.95rem;
+}
+.safe-shell .note-open {
+  padding: 0.55rem 0;
+}
+.safe-shell .note-open h2 {
+  font-size: 1rem;
+}
+.safe-shell .safe-card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+  margin-block: 0.75rem 1.25rem;
+}
+.safe-shell .contact-card {
+  padding: 0.85rem 0.95rem;
+  gap: 0.45rem;
+}
+.safe-shell .contact-card h2 {
+  font-size: 1.05rem;
+}
+.safe-shell .activity-list {
+  max-width: 54rem;
+}
+.safe-shell .activity-list > article {
+  padding-block: 0.68rem;
+  gap: 0.75rem;
+}
+.safe-shell .safety-workspace-nav {
+  padding: 0.65rem;
+  gap: 0.45rem;
+}
+.safe-shell .safety-section-links button {
+  min-height: 2rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.78rem;
+}
+.safe-shell .safety-checklist {
+  padding: 0.8rem 0.95rem;
+}
+.safe-shell .safety-plan-summary {
+  max-width: 54rem;
+  padding: 0.8rem 1rem;
+}
+.safe-shell .walkthrough-toc-header {
+  padding: 0.85rem 1rem;
+}
+.safe-shell .walkthrough-toc-group {
+  margin-bottom: 1rem;
+}
+.safe-shell .organization-counts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.65rem;
+}
+.safe-shell .organization-counts article {
+  padding: 0.7rem 0.85rem;
+}
+.safe-shell .organization-counts strong {
+  font-size: 1.35rem;
+}
+.safe-shell .organization-counts span {
+  font-size: 0.78rem;
+}
+.safe-shell .organization-toolbar {
+  padding: 0.75rem 1rem;
+}
+.safe-shell .organization-account-table :is(th, td) {
+  padding: 0.55rem 0.8rem;
+  font-size: 0.81rem;
+}
+.safe-shell .staff-workload-grid,
+.safe-shell .emergency-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 65rem) {
+  .safe-shell .safety-workspace {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+}
+@media (max-width: 60rem) {
+  .safe-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .safe-shell .hotlines-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .safe-shell .messages-layout,
+  .organization-workspace .organization-inbox {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .safe-shell .conversation-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
+@media (max-width: 48rem) {
+  .safe-shell .hotlines-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .safe-shell .safe-plan-feature {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .safe-shell .conversation-sidebar,
+  .safe-shell .chat-panel {
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+  }
+}

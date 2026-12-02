@@ -79,7 +79,7 @@ export function WorkspaceShortcuts<View extends string>({ pages, onNavigate }: {
         <button className="safe-task" type="button" key={id} onClick={() => onNavigate(id)}>
           <span className="safe-task-icon"><Icon size={22} aria-hidden="true" /></span>
           <span className="safe-task-copy"><strong>{label}</strong><span>{description}</span></span>
-          <ArrowRight size={18} aria-hidden="true" />
+          <ArrowRight className="safe-task-arrow" size={18} aria-hidden="true" />
         </button>
       ))}
     </div>

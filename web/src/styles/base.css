@@ -11,6 +11,16 @@
   --line: var(--tone-d6dfd0, #d6dfd0);
   --soft: var(--tone-e8edde, #e8edde);
   --workspace-rail: var(--tone-283d22, #283d22);
+  --hotline-accent: #4c7335;
+  --radius-sm: 0.65rem;
+  --radius-md: 1.05rem;
+  --radius-lg: 1.4rem;
+  --radius-pill: 999px;
+  --shadow-xs: 0 1px 2px rgba(36, 51, 33, 0.06);
+  --shadow-sm: 0 2px 8px rgba(36, 51, 33, 0.06), 0 1px 2px rgba(36, 51, 33, 0.04);
+  --shadow-md: 0 10px 28px rgba(36, 51, 33, 0.09), 0 2px 6px rgba(36, 51, 33, 0.05);
+  --shadow-lg: 0 22px 48px rgba(36, 51, 33, 0.13), 0 4px 12px rgba(36, 51, 33, 0.06);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   color: var(--ink);
   background: var(--paper);
   font-synthesis: none;
@@ -30,6 +40,9 @@ body {
   min-width: 20rem;
   color: var(--ink);
   background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 button,
 input,
@@ -122,21 +135,48 @@ img {
 button {
   background: none;
 }
-input,
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 select,
 textarea {
   min-width: 0;
   width: 100%;
   background: var(--white);
-  border: 1px solid var(--tone-d2d8c8, #d2d8c8);
-  border-radius: 0.65rem;
+  border: 1px solid var(--control-outline, var(--tone-d2d8c8, #d2d8c8));
+  border-radius: 0.72rem;
   color: var(--ink);
   padding: 0.85rem 1rem;
   line-height: 1.5;
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color 0.16s var(--ease-out),
+    box-shadow 0.16s var(--ease-out),
+    background-color 0.16s var(--ease-out);
 }
-input,
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(:disabled):hover,
+select:not(:disabled):hover,
+textarea:not(:disabled):hover {
+  border-color: var(--olive);
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(:disabled):focus-visible,
+select:not(:disabled):focus-visible,
+textarea:not(:disabled):focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--olive) 18%, transparent);
+}
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--olive);
+  cursor: pointer;
+  box-shadow: none;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 select {
-  min-height: 3rem;
+  min-height: 2.9rem;
 }
 textarea {
   min-height: 7rem;
@@ -160,11 +200,12 @@ ol {
   list-style: none;
 }
 dialog::backdrop {
-  background: #17251599;
-  backdrop-filter: blur(4px);
+  background: rgba(15, 22, 14, 0.62);
+  backdrop-filter: blur(6px);
 }
 dialog {
   border: 1px solid var(--line);
   color: var(--ink);
   background: var(--paper);
+  box-shadow: var(--shadow-lg);
 }

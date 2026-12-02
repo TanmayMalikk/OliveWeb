@@ -2,6 +2,7 @@
 import { FadedMap } from "../FadedMap";
 import { useEffect, useState } from "react";
 import {
+  HeartHandshake,
   LocateFixed,
   MapPin,
   RefreshCw,
@@ -90,12 +91,19 @@ export function StaffHelpPage() {
   }, []);
 
   return (
-    <section className="panel safe-feature-page">
-      <h2>{ticket?.requested && ticket.ticketNumber !== undefined
-        ? `Support Ticket #${ticket.ticketNumber}` : "Request help from staff"}</h2>
-      <p>
-        This opens a private support ticket. It does not share your safety plan.
-      </p>
+    <section className="panel safe-feature-page compact-feature-card">
+      <div className="feature-banner-copy">
+        <span className="feature-icon-badge" aria-hidden="true">
+          <HeartHandshake size={20} />
+        </span>
+        <div>
+          <h2>{ticket?.requested && ticket.ticketNumber !== undefined
+            ? `Support Ticket #${ticket.ticketNumber}` : "Request help from staff"}</h2>
+          <p>
+            This opens a private support ticket. It does not share your safety plan.
+          </p>
+        </div>
+      </div>
       {ticket?.requested ? (
         <div className="status-banner">
           <strong>
@@ -103,28 +111,30 @@ export function StaffHelpPage() {
               ? "Olive Staff is assigned."
               : "Looking for an available staff member…"}
           </strong>
-          <Button variant="outline" onClick={() => {
-            if (ticket.conversationId && accounts.identity) {
-              session.setRequestedConversation({ id: ticket.conversationId, uid: accounts.identity.uid });
-            }
-            session.setPage("Messages");
-          }}>
-            {ticket.ticketNumber !== undefined ? `Support Ticket #${ticket.ticketNumber}` : "Open support ticket"}
-          </Button>
-          <Button
-            variant="quiet"
-            onClick={() =>
-              void session.perform(async () => {
-                const result = await callable<{ ticket: typeof ticket }>(
-                  "staffSupportRequest",
-                  { action: "stop", conversationId: ticket.conversationId },
-                );
-                setTicket(result.ticket);
-              })
-            }
-          >
-            Cancel request
-          </Button>
+          <div className="toolbar-actions">
+            <Button variant="outline" onClick={() => {
+              if (ticket.conversationId && accounts.identity) {
+                session.setRequestedConversation({ id: ticket.conversationId, uid: accounts.identity.uid });
+              }
+              session.setPage("Messages");
+            }}>
+              {ticket.ticketNumber !== undefined ? `Support Ticket #${ticket.ticketNumber}` : "Open support ticket"}
+            </Button>
+            <Button
+              variant="quiet"
+              onClick={() =>
+                void session.perform(async () => {
+                  const result = await callable<{ ticket: typeof ticket }>(
+                    "staffSupportRequest",
+                    { action: "stop", conversationId: ticket.conversationId },
+                  );
+                  setTicket(result.ticket);
+                })
+              }
+            >
+              Cancel request
+            </Button>
+          </div>
         </div>
       ) : (
         <Button
@@ -181,17 +191,24 @@ export function LocationPage() {
   useEffect(locate, []);
   return (
     <section className="safe-feature-page">
-      <div className="panel">
-        <h2>Your current location</h2>
-        <p>
-          The browser requests location only while this page is open. Android
-          remains responsible for background live sharing and navigation.
-        </p>
+      <div className="panel feature-banner">
+        <div className="feature-banner-copy">
+          <span className="feature-icon-badge" aria-hidden="true">
+            <MapPin size={20} />
+          </span>
+          <div>
+            <h2>Your current location</h2>
+            <p>
+              The browser requests location only while this page is open. Android
+              remains responsible for background live sharing and navigation.
+            </p>
+          </div>
+        </div>
         <Button onClick={locate} disabled={locating}>
           <LocateFixed size={17} /> {locating ? "Updating location…" : "Update location"}
         </Button>
         {error && (
-          <p role="alert" className="form-error">
+          <p role="alert" className="form-error full">
             {error}
           </p>
         )}
@@ -199,7 +216,7 @@ export function LocationPage() {
       {position ? (
         <div className="panel safe-map">
           <FadedMap className="current-location-map" label="Current location map" current={position} />
-          <p>
+          <p className="safe-map-meta">
             <MapPin size={16} /> Accuracy about {Math.round(position.accuracy)}{" "}
             m · {position.latitude.toFixed(4)}, {position.longitude.toFixed(4)}
           </p>
@@ -286,14 +303,18 @@ export function DocumentsPage() {
     });
   return (
     <section className="safe-feature-page">
-      <div className="panel documents-heading">
-        <div>
-          <Upload size={28} />
-          <h2>Encrypted documents</h2>
-          <p>
-            Files stay encrypted in cloud storage and open for the signed-in
-            account on phone or web.
-          </p>
+      <div className="panel documents-heading feature-banner">
+        <div className="feature-banner-copy">
+          <span className="feature-icon-badge" aria-hidden="true">
+            <Upload size={20} />
+          </span>
+          <div>
+            <h2>Encrypted documents</h2>
+            <p>
+              Files stay encrypted in cloud storage and open for the signed-in
+              account on phone or web.
+            </p>
+          </div>
         </div>
         <div className="toolbar-actions" data-walkthrough-id="documents-upload">
           <Button
