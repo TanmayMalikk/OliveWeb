@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -593,11 +594,25 @@ internal fun InteractiveLocationMap(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(point.name, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(if (point.live && !point.lastKnown) R.string.organization_map_live else R.string.location_last_known),
-                            color = if (point.live && !point.lastKnown) androidx.compose.material3.MaterialTheme.colorScheme.primary else Muted,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .background(
+                                        if (point.live && !point.lastKnown) ComposeColor(0xFFE53935)
+                                        else ComposeColor(0xFFC52B25),
+                                        CircleShape,
+                                    ),
+                            )
+                            Text(
+                                stringResource(if (point.live && !point.lastKnown) R.string.organization_map_live else R.string.location_last_known),
+                                color = if (point.live && !point.lastKnown) androidx.compose.material3.MaterialTheme.colorScheme.primary else Muted,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
                         Text(
                             stringResource(R.string.incident_latitude) + ": " + point.latitude.toString(),
                             modifier = Modifier.testTag("followed_user_latitude"),

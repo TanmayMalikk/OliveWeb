@@ -132,10 +132,11 @@ export function OrganizationLiveMap({
         source: SOURCE_ID,
         filter: ["all", ["!", ["get", "active"]], ["!", ["get", "selected"]]],
         paint: {
-          "circle-color": "#5b675f",
+          "circle-color": "#c52b25",
           "circle-radius": 7,
           "circle-stroke-color": "#ffffff",
           "circle-stroke-width": 2.5,
+          "circle-emissive-strength": 1,
         },
       });
       map.addLayer({
@@ -144,10 +145,11 @@ export function OrganizationLiveMap({
         source: SOURCE_ID,
         filter: ["all", ["get", "active"], ["!", ["get", "selected"]]],
         paint: {
-          "circle-color": "#c53929",
-          "circle-radius": 7.5,
+          "circle-color": "#e53935",
+          "circle-radius": 8,
           "circle-stroke-color": "#ffffff",
           "circle-stroke-width": 2.5,
+          "circle-emissive-strength": 1,
         },
       });
       map.addLayer({
@@ -156,10 +158,11 @@ export function OrganizationLiveMap({
         source: SOURCE_ID,
         filter: ["get", "selected"],
         paint: {
-          "circle-color": "rgba(56, 83, 47, 0.25)",
-          "circle-radius": 14,
-          "circle-stroke-color": "#38532f",
+          "circle-color": "rgba(229, 57, 53, 0.28)",
+          "circle-radius": 15,
+          "circle-stroke-color": "#ef4444",
           "circle-stroke-width": 2.5,
+          "circle-emissive-strength": 1,
         },
       });
       map.addLayer({
@@ -168,10 +171,11 @@ export function OrganizationLiveMap({
         source: SOURCE_ID,
         filter: ["get", "selected"],
         paint: {
-          "circle-color": ["case", ["get", "active"], "#c53929", "#5b675f"],
+          "circle-color": ["case", ["get", "active"], "#e53935", "#c52b25"],
           "circle-radius": 9.5,
           "circle-stroke-color": "#ffffff",
           "circle-stroke-width": 2.5,
+          "circle-emissive-strength": 1,
         },
       });
     };

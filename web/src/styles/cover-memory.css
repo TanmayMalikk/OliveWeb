@@ -383,26 +383,26 @@
   aspect-ratio: 1 / 2;
   gap: 1px;
   overflow: hidden;
-  border: 2px solid var(--tone-263e34, #263e34);
+  border: 2px solid #263e34;
   border-radius: 0.35rem;
-  background: var(--tone-263e34, #263e34);
+  background: #263e34;
 }
 .tetris-cell {
   display: block;
   border-radius: 1px;
-  background: var(--tone-31483b, #31483b);
+  background: #31483b;
 }
 .tetris-well .tetris-ghost {
-  background: var(--tone-586d5c, #586d5c);
-  box-shadow: inset 0 0 0 1px var(--tone-9aa999, #9aa999);
+  background: #586d5c;
+  box-shadow: inset 0 0 0 1px #9aa999;
 }
-.tetris-I { background: var(--tone-65c8c3, #65c8c3); }
-.tetris-J { background: var(--tone-809edf, #809edf); }
-.tetris-L { background: var(--tone-eea365, #eea365); }
-.tetris-O { background: var(--tone-efd161, #efd161); }
-.tetris-S { background: var(--tone-98c65e, #98c65e); }
-.tetris-T { background: var(--tone-bb94d4, #bb94d4); }
-.tetris-Z { background: var(--tone-e88781, #e88781); }
+.tetris-I { background: #65c8c3; }
+.tetris-J { background: #809edf; }
+.tetris-L { background: #eea365; }
+.tetris-O { background: #efd161; }
+.tetris-S { background: #98c65e; }
+.tetris-T { background: #bb94d4; }
+.tetris-Z { background: #e88781; }
 .tetris-previews,
 .tetris-preview {
   display: grid;

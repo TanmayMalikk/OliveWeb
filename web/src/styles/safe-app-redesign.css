@@ -1,79 +1,94 @@
-/* Authoritative compact Safe App & Organization Workspace UI redesign. */
+/* Authoritative dynamic Safe App & Organization Workspace UI redesign. */
 
-/* 1. Compact App Shell (dynamic scaling across laptops & iPads, pinned footer). */
+/* 1. Fluid Design Tokens & Dynamic App Shell (scales smoothly across laptops & iPads). */
 .safe-shell {
-  --workspace-header-height: 3.35rem;
-  grid-template-columns: clamp(12.25rem, 15.5vw, 14rem) minmax(0, 1fr);
+  --workspace-header-height: clamp(3rem, 5svh, 3.85rem);
+  --safe-pad-x: clamp(1rem, 2.4vw, 2.5rem);
+  --safe-gap: clamp(0.65rem, 1.1vw, 1rem);
+  --safe-panel-pad-y: clamp(0.8rem, 1.2vw, 1.2rem);
+  --safe-panel-pad-x: clamp(0.9rem, 1.45vw, 1.4rem);
+  --safe-radius: clamp(0.65rem, 0.9vw, 0.9rem);
+  --safe-text-sm: clamp(0.74rem, 0.82vw, 0.85rem);
+  --safe-text-base: clamp(0.82rem, 0.92vw, 0.94rem);
+  --safe-heading-h1: clamp(1.12rem, 1.6vw, 1.6rem);
+  --safe-heading-h2: clamp(0.95rem, 1.15vw, 1.14rem);
+  --safe-control-h: clamp(2.15rem, 2.75vw, 2.6rem);
+  --safe-control-pad-y: clamp(0.34rem, 0.5vw, 0.5rem);
+  --safe-control-pad-x: clamp(0.65rem, 0.9vw, 0.92rem);
+  grid-template-columns: clamp(11.75rem, 15.5vw, 15.75rem) minmax(0, 1fr);
 }
 .safe-shell :is(.safe-sidebar, .organization-rail) {
-  padding: 0.75rem 0.6rem;
-  gap: 0.6rem;
+  padding: clamp(0.45rem, 1.1svh, 1rem) clamp(0.45rem, 0.75vw, 0.8rem);
+  gap: clamp(0.3rem, 0.9svh, 0.85rem);
 }
 .safe-shell :is(.safe-brand, .organization-brand) {
-  gap: 0.55rem;
-  padding: 0.2rem 0.4rem;
+  gap: clamp(0.45rem, 0.65vw, 0.7rem);
+  padding: clamp(0.15rem, 0.35svh, 0.3rem) clamp(0.35rem, 0.5vw, 0.55rem);
 }
 .safe-shell :is(.safe-brand, .organization-brand) .safe-brand-mark {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.5rem;
+  width: clamp(1.75rem, min(2.4vw, 3.2svh), 2.35rem);
+  height: clamp(1.75rem, min(2.4vw, 3.2svh), 2.35rem);
+  border-radius: clamp(0.45rem, 0.65vw, 0.68rem);
 }
 .safe-shell :is(.safe-brand > span:last-child, .organization-brand strong) {
-  font-size: 1.05rem;
+  font-size: clamp(0.95rem, min(1.15vw, 1.8svh), 1.28rem);
   line-height: 1.1;
 }
 .safe-shell :is(.safe-brand small, .organization-brand small) {
-  font-size: 0.64rem;
+  font-size: clamp(0.6rem, 0.68vw, 0.72rem);
   margin-top: 0.1rem;
 }
 .safe-shell .safe-sidebar nav {
-  gap: 0.5rem;
+  gap: clamp(0.28rem, 0.9svh, 0.75rem);
 }
 .safe-shell .safe-nav-group {
-  gap: 0.08rem;
+  gap: clamp(0.03rem, 0.14svh, 0.14rem);
 }
 .safe-shell .safe-nav-group > p {
-  font-size: 0.64rem;
-  padding: 0 0.5rem;
-  margin-bottom: 0.1rem;
+  font-size: clamp(0.58rem, 0.66vw, 0.68rem);
+  padding: 0 clamp(0.42rem, 0.6vw, 0.65rem);
+  margin-bottom: clamp(0.05rem, 0.18svh, 0.2rem);
   letter-spacing: 0.07em;
 }
 .safe-shell .safe-nav-group > button {
-  min-height: 2rem;
-  padding: 0.25rem 0.55rem;
-  gap: 0.5rem;
-  border-radius: 0.45rem;
-  font-size: 0.8rem;
+  min-height: clamp(1.72rem, 3.25svh, 2.35rem);
+  padding: clamp(0.16rem, 0.4svh, 0.42rem) clamp(0.45rem, 0.65vw, 0.72rem);
+  gap: clamp(0.4rem, 0.55vw, 0.65rem);
+  border-radius: clamp(0.42rem, 0.6vw, 0.62rem);
+  font-size: clamp(0.75rem, min(0.86vw, 1.45svh), 0.9rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .safe-shell .safe-nav-group > button > svg {
-  width: 15px;
-  height: 15px;
+  width: clamp(14px, min(1.15vw, 1.9svh), 18px);
+  height: clamp(14px, min(1.15vw, 1.9svh), 18px);
 }
 .safe-shell .safe-nav-group > button[aria-current="page"] {
   box-shadow: inset 3px 0 0 var(--olive);
 }
 .safe-shell :is(.safe-sidebar-bottom, .organization-session) {
-  padding: 0.5rem 0.45rem 0.1rem;
-  gap: 0.5rem;
+  padding: clamp(0.35rem, 0.75svh, 0.65rem) clamp(0.35rem, 0.5vw, 0.55rem) 0.1rem;
+  gap: clamp(0.4rem, 0.6vw, 0.6rem);
 }
 .safe-shell .safe-sidebar-bottom .avatar {
-  width: 1.9rem;
-  height: 1.9rem;
-  font-size: 0.85rem;
+  width: clamp(1.65rem, min(2.1vw, 2.9svh), 2.15rem);
+  height: clamp(1.65rem, min(2.1vw, 2.9svh), 2.15rem);
+  font-size: clamp(0.78rem, 0.9vw, 0.95rem);
 }
 .safe-shell .safe-sidebar-bottom strong {
-  font-size: 0.76rem;
+  font-size: clamp(0.72rem, 0.8vw, 0.84rem);
 }
 .safe-shell .safe-sidebar-bottom small {
-  font-size: 0.64rem;
+  font-size: clamp(0.6rem, 0.68vw, 0.7rem);
   margin-top: 0.05rem;
 }
 
 .safe-shell .safe-main {
   width: 100%;
-  max-width: min(100%, 84rem);
+  max-width: min(100%, 96rem);
   margin-inline: auto;
-  padding-inline: clamp(1rem, 2.2vw, 2rem);
+  padding-inline: var(--safe-pad-x);
   display: flex;
   flex-direction: column;
   min-height: 100svh;
@@ -81,294 +96,310 @@
 .safe-shell .safe-main:has(.messages-layout),
 .safe-shell .safe-main:has(.organization-inbox) {
   max-width: none;
-  padding-inline: 1rem;
+  padding-inline: clamp(0.75rem, 1.5vw, 1.5rem);
 }
 .safe-shell :is(.safe-header, .organization-header) {
   min-height: var(--workspace-header-height);
-  padding-block: 0.45rem;
+  padding-block: clamp(0.4rem, 0.75vw, 0.65rem);
 }
 .safe-shell :is(.safe-heading h1, .organization-header h1) {
-  font-size: 1.15rem;
+  font-size: var(--safe-heading-h1);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
 .safe-shell .organization-header p {
-  font-size: 0.8rem;
+  font-size: var(--safe-text-sm);
   margin-top: 0.15rem;
 }
 .safe-shell .theme-toggle {
-  min-height: 2rem;
-  padding: 0.22rem 0.7rem;
-  font-size: 0.78rem;
+  min-height: clamp(1.95rem, 2.4vw, 2.3rem);
+  padding: clamp(0.2rem, 0.35vw, 0.34rem) clamp(0.65rem, 0.9vw, 0.9rem);
+  font-size: var(--safe-text-sm);
 }
 .safe-shell .safe-icon-button {
-  min-width: 2.1rem;
-  min-height: 2.1rem;
-  border-radius: 0.5rem;
+  min-width: clamp(2.05rem, 2.6vw, 2.4rem);
+  min-height: clamp(2.05rem, 2.6vw, 2.4rem);
+  border-radius: clamp(0.48rem, 0.6vw, 0.62rem);
 }
 .safe-shell .safe-main > main {
   flex: 1 0 auto;
-  padding-top: 0.95rem;
-  padding-bottom: 1.5rem;
+  padding-top: clamp(0.85rem, 1.5vw, 1.4rem);
+  padding-bottom: clamp(1.25rem, 2vw, 1.85rem);
 }
 .safe-shell .safe-main:has(.messages-layout) > main,
 .safe-shell .safe-main:has(.organization-inbox) > main {
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
+  padding-top: clamp(0.65rem, 1vw, 0.95rem);
+  padding-bottom: clamp(0.65rem, 1vw, 0.95rem);
 }
 .safe-shell .floating-quick-exit {
-  min-height: 2.3rem;
-  padding: 0.38rem 0.85rem;
-  font-size: 0.8rem;
+  min-height: clamp(2.2rem, 2.8vw, 2.55rem);
+  padding: clamp(0.34rem, 0.5vw, 0.48rem) clamp(0.8rem, 1.1vw, 1.05rem);
+  font-size: var(--safe-text-sm);
   border-radius: 999px;
 }
 .safe-shell .safe-footer {
-  padding-block: 0.65rem 1rem;
+  padding-block: clamp(0.55rem, 0.9vw, 0.85rem) clamp(0.85rem, 1.2vw, 1.25rem);
   margin-top: auto;
 }
 
-/* 2. Compact Controls, Typography & Panels. */
+/* 2. Dynamic Controls, Typography, Panels & Icon-Input Padding. */
 .safe-shell .panel {
-  padding: 0.95rem 1.1rem;
-  border-radius: 0.75rem;
+  padding: var(--safe-panel-pad-y) var(--safe-panel-pad-x);
+  border-radius: var(--safe-radius);
   box-shadow: var(--shadow-xs);
 }
 .safe-shell .button {
-  min-height: 2.2rem;
-  padding: 0.36rem 0.8rem;
-  font-size: 0.81rem;
-  border-radius: 0.5rem;
-  gap: 0.42rem;
+  min-height: var(--safe-control-h);
+  padding: var(--safe-control-pad-y) clamp(0.75rem, 1.05vw, 1.05rem);
+  font-size: var(--safe-text-base);
+  border-radius: clamp(0.48rem, 0.65vw, 0.65rem);
+  gap: clamp(0.38rem, 0.5vw, 0.52rem);
 }
-.safe-shell :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"]) {
-  min-height: 2.2rem;
-  padding: 0.38rem 0.7rem;
-  font-size: 0.84rem;
-  border-radius: 0.5rem;
+.safe-shell :where(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"]) {
+  min-height: var(--safe-control-h);
+  padding: var(--safe-control-pad-y) var(--safe-control-pad-x);
+  font-size: var(--safe-text-base);
+  border-radius: clamp(0.48rem, 0.65vw, 0.65rem);
+}
+.safe-shell .search-field > svg {
+  left: clamp(0.68rem, 0.85vw, 0.88rem);
+  width: clamp(15px, 1.1vw, 18px);
+  height: clamp(15px, 1.1vw, 18px);
+}
+.safe-shell .search-field > input {
+  padding-left: clamp(2.25rem, 2.6vw, 2.65rem);
+}
+.safe-shell .input-wrap input {
+  padding-right: clamp(2.65rem, 3vw, 3.1rem);
+}
+.safe-shell .org-map-search svg {
+  left: clamp(0.68rem, 0.85vw, 0.85rem);
+  width: clamp(15px, 1.1vw, 17px);
+  height: clamp(15px, 1.1vw, 17px);
+}
+.safe-shell .org-map-search input {
+  padding-left: clamp(2.2rem, 2.5vw, 2.55rem);
 }
 .safe-shell textarea {
-  min-height: 4.5rem;
+  min-height: clamp(4.5rem, 7vw, 6.25rem);
 }
 .safe-shell .field {
-  gap: 0.28rem;
-  margin-bottom: 0.65rem;
+  gap: clamp(0.24rem, 0.38vw, 0.36rem);
+  margin-bottom: clamp(0.55rem, 0.85vw, 0.8rem);
 }
 .safe-shell .field > span:first-child,
 .safe-shell .field > label {
-  font-size: 0.75rem;
+  font-size: var(--safe-text-sm);
 }
 .safe-shell :is(.settings-grid, .settings-sections, .profile-form, .note-card, .contact-card, .safe-feature-page, .safety-plan-summary, .organization-main) h2,
 .safe-shell :is(.chat-heading, .conversation-sidebar, .modal-top) h2 {
-  font-size: 0.98rem;
+  font-size: var(--safe-heading-h2);
   font-weight: 700;
   letter-spacing: -0.015em;
-  margin-bottom: 0.3rem;
+  margin-bottom: clamp(0.25rem, 0.45vw, 0.42rem);
 }
 .safe-shell .empty {
-  padding: 1.75rem 1.25rem;
-  gap: 0.6rem;
-  border-radius: 0.75rem;
+  padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1rem, 2vw, 1.5rem);
+  gap: clamp(0.5rem, 0.8vw, 0.75rem);
+  border-radius: var(--safe-radius);
 }
 .safe-shell .empty-icon {
-  width: 2.8rem;
-  height: 2.8rem;
-  border-radius: 0.7rem;
+  width: clamp(2.5rem, 3.6vw, 3.25rem);
+  height: clamp(2.5rem, 3.6vw, 3.25rem);
+  border-radius: clamp(0.65rem, 0.9vw, 0.85rem);
 }
 .safe-shell .empty h3 {
-  font-size: 1.05rem;
+  font-size: clamp(1rem, 1.3vw, 1.2rem);
 }
 .safe-shell .empty p {
-  font-size: 0.83rem;
+  font-size: var(--safe-text-base);
 }
 
-/* 3. Home Dashboard: compact horizontal spotlight + dense bento shortcuts. */
+/* 3. Home Dashboard: Original "Your safety plan" hero proportions, dynamically scaled. */
 .safe-shell .safe-dashboard {
-  gap: 1.15rem;
+  gap: clamp(1.15rem, 2.2vw, 2rem);
 }
 .safe-shell .safe-plan-feature {
-  min-height: 0;
-  padding: 0.9rem 1.15rem;
-  border-radius: 0.85rem;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.safe-shell .safe-plan-feature-head {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  min-width: 0;
-  flex: 1 1 20rem;
+  min-height: clamp(9.75rem, 15.5vw, 13.75rem);
+  padding: clamp(1.25rem, 2.6vw, 2.25rem) clamp(1.4rem, 3vw, 2.5rem);
+  gap: clamp(1rem, 2.4vw, 2rem);
+  border-radius: clamp(1rem, 1.4vw, 1.35rem);
 }
 .safe-shell .safe-plan-feature-mark {
-  width: 2.75rem;
-  height: 2.75rem;
+  width: clamp(5.75rem, 11vw, 10rem);
+  height: auto;
+  aspect-ratio: 1;
   flex-shrink: 0;
 }
 .safe-shell .safe-plan-feature-mark svg {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 46%;
+  height: 46%;
 }
 .safe-shell .safe-plan-feature h2 {
-  font: 700 1.18rem/1.2 var(--serif);
-  letter-spacing: -0.02em;
+  font: 400 clamp(1.8rem, 3.3vw, 3rem)/1.08 var(--serif);
+  letter-spacing: -0.03em;
   margin: 0;
 }
 .safe-shell .safe-plan-feature p {
-  font-size: 0.82rem;
-  line-height: 1.4;
-  max-width: 56ch;
-  margin: 0.2rem 0 0;
+  font-size: clamp(0.85rem, 1.05vw, 1.02rem);
+  line-height: 1.5;
+  max-width: 40ch;
+  margin: clamp(0.5rem, 0.9vw, 0.78rem) 0 clamp(0.95rem, 1.5vw, 1.35rem);
 }
 .safe-shell .safe-plan-feature .button {
+  min-height: clamp(2.35rem, 3vw, 2.75rem);
+  padding: clamp(0.48rem, 0.72vw, 0.65rem) clamp(0.95rem, 1.35vw, 1.25rem);
+  font-size: clamp(0.82rem, 0.95vw, 0.94rem);
   flex-shrink: 0;
 }
 .safe-shell .safe-dashboard-section h2 {
-  font-size: 0.9rem;
+  font-size: clamp(1rem, 1.45vw, 1.32rem);
   font-weight: 700;
-  margin-bottom: 0.55rem;
+  margin-bottom: clamp(0.55rem, 0.9vw, 0.8rem);
 }
 .safe-shell .safe-shortcuts {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(16rem, 23vw, 22rem)), 1fr));
+  gap: clamp(0.65rem, 1.1vw, 0.95rem);
 }
 .safe-shell .safe-task {
-  min-height: 0;
-  padding: 0.72rem 0.82rem;
-  border-radius: 0.7rem;
-  gap: 0.65rem;
+  min-height: clamp(4.3rem, 6.2vw, 5.25rem);
+  padding: clamp(0.8rem, 1.25vw, 1.1rem);
+  border-radius: clamp(0.75rem, 1.1vw, 1.05rem);
+  gap: clamp(0.65rem, 1.1vw, 0.9rem);
 }
 .safe-shell .safe-task-icon {
-  width: 2.15rem;
-  height: 2.15rem;
-  border-radius: 0.55rem;
+  width: clamp(2.15rem, 2.8vw, 2.65rem);
+  height: clamp(2.15rem, 2.8vw, 2.65rem);
+  border-radius: clamp(0.55rem, 0.8vw, 0.8rem);
 }
 .safe-shell .safe-task-icon svg {
-  width: 16px;
-  height: 16px;
+  width: clamp(16px, 1.35vw, 21px);
+  height: clamp(16px, 1.35vw, 21px);
 }
 .safe-shell .safe-task-copy > strong {
-  font-size: 0.84rem;
+  font-size: clamp(0.84rem, 0.98vw, 0.95rem);
 }
 .safe-shell .safe-task-copy > span {
-  font-size: 0.74rem;
-  line-height: 1.3;
+  font-size: clamp(0.74rem, 0.85vw, 0.83rem);
+  line-height: 1.35;
 }
 
-/* 4. Hotlines: compact top bar + 1-row filter strip, cards immediately visible above fold. */
+/* 4. Hotlines: fluid hero strip + filter bar + card grid. */
 .safe-shell .hotlines-page {
-  gap: 0.75rem;
+  gap: var(--safe-gap);
 }
 .safe-shell .hotlines-hero {
-  padding: 0.7rem 0.95rem;
+  padding: clamp(0.7rem, 1.05vw, 0.95rem) clamp(0.9rem, 1.3vw, 1.25rem);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem 1rem;
+  gap: clamp(0.55rem, 0.9vw, 0.9rem) clamp(0.8rem, 1.4vw, 1.25rem);
   flex-wrap: wrap;
 }
 .safe-shell .hotlines-hero-head {
   gap: 0.15rem;
 }
 .safe-shell .hotlines-hero-head h2 {
-  font-size: 0.94rem;
+  font-size: var(--safe-heading-h2);
   margin: 0;
 }
 .safe-shell .hotlines-hero-head p {
-  font-size: 0.76rem;
-  line-height: 1.35;
+  font-size: var(--safe-text-sm);
+  line-height: 1.38;
 }
 .safe-shell .hotlines-hero .toolbar-actions {
-  gap: 0.4rem;
+  gap: clamp(0.35rem, 0.6vw, 0.55rem);
 }
 .safe-shell .hotlines-hero .button {
-  min-height: 2rem;
-  padding: 0.26rem 0.65rem;
-  font-size: 0.76rem;
+  min-height: clamp(1.95rem, 2.4vw, 2.25rem);
+  padding: clamp(0.24rem, 0.4vw, 0.36rem) clamp(0.6rem, 0.85vw, 0.85rem);
+  font-size: var(--safe-text-sm);
 }
 .safe-shell .hotlines-filters {
-  padding: 0.7rem 0.95rem;
+  padding: clamp(0.7rem, 1.05vw, 0.95rem) clamp(0.9rem, 1.3vw, 1.25rem);
   grid-template-columns: 1.45fr repeat(3, minmax(0, 1fr));
-  gap: 0.55rem 0.75rem;
+  gap: clamp(0.5rem, 0.85vw, 0.75rem) clamp(0.65rem, 1.05vw, 0.95rem);
   align-items: end;
 }
 .safe-shell .hotlines-filters .field {
   margin-bottom: 0;
 }
 .safe-shell .hotlines-filter-status {
-  padding-top: 0.45rem;
-  font-size: 0.74rem;
+  padding-top: clamp(0.35rem, 0.6vw, 0.55rem);
+  font-size: var(--safe-text-sm);
 }
 .safe-shell .safe-resource-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(16.5rem, 22vw, 21rem)), 1fr));
+  gap: var(--safe-gap);
 }
 .safe-shell .hotline-card {
-  padding: 0.85rem 0.95rem;
-  gap: 0.45rem;
+  padding: clamp(0.8rem, 1.15vw, 1.05rem) clamp(0.9rem, 1.3vw, 1.15rem);
+  gap: clamp(0.4rem, 0.65vw, 0.58rem);
 }
 .safe-shell .hotline-name {
-  font-size: 0.96rem;
+  font-size: clamp(0.94rem, 1.1vw, 1.05rem);
   line-height: 1.32;
 }
 .safe-shell .hotline-badge {
-  font-size: 0.68rem;
+  font-size: clamp(0.66rem, 0.72vw, 0.74rem);
   padding: 0.16rem 0.5rem;
 }
 .safe-shell .hotline-meta {
-  font-size: 0.76rem;
+  font-size: var(--safe-text-sm);
 }
 .safe-shell .hotline-description {
-  font-size: 0.8rem;
+  font-size: var(--safe-text-base);
   line-height: 1.45;
 }
 .safe-shell .hotline-hours {
-  padding: 0.28rem 0.55rem;
-  font-size: 0.74rem;
+  padding: clamp(0.24rem, 0.4vw, 0.34rem) clamp(0.48rem, 0.7vw, 0.62rem);
+  font-size: var(--safe-text-sm);
 }
 .safe-shell .hotline-actions .button {
-  min-height: 2rem;
-  padding: 0.25rem 0.65rem;
-  font-size: 0.77rem;
+  min-height: clamp(1.95rem, 2.4vw, 2.25rem);
+  padding: clamp(0.24rem, 0.4vw, 0.34rem) clamp(0.6rem, 0.85vw, 0.85rem);
+  font-size: var(--safe-text-sm);
 }
 
-/* 5. Settings & My Profile: grouped equal-height rows and full-width form flow. */
+/* 5. Settings & My Profile: grouped equal-height rows and fluid full-width flow. */
 .safe-shell :is(.settings-grid, .settings-sections) {
   width: 100%;
   max-width: none;
   display: grid;
-  gap: 0.85rem;
+  gap: clamp(0.75rem, 1.25vw, 1.1rem);
   align-items: start;
 }
 .safe-shell .settings-row {
   display: grid;
-  gap: 0.8rem;
+  gap: var(--safe-gap);
   align-items: stretch;
 }
 .safe-shell .settings-row-compact {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(14.5rem, 20vw, 19rem)), 1fr));
 }
 .safe-shell .settings-row-forms {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(18.5rem, 26vw, 25rem)), 1fr));
 }
 .safe-shell .settings-row-access {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(16rem, 22vw, 21rem)), 1fr));
 }
 .safe-shell .settings-row-single {
   grid-template-columns: minmax(0, 1fr);
 }
 .safe-shell :is(.settings-grid > .panel, .settings-row > .panel) {
-  padding: 0.9rem 1.05rem;
+  padding: var(--safe-panel-pad-y) var(--safe-panel-pad-x);
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: clamp(0.38rem, 0.6vw, 0.52rem);
   height: 100%;
   margin: 0;
 }
 .safe-shell :is(.settings-grid, .settings-row) .panel > p {
-  font-size: 0.8rem;
+  font-size: var(--safe-text-sm);
   line-height: 1.45;
   margin-bottom: 0.25rem;
 }
@@ -392,16 +423,16 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem 1.25rem;
+  gap: clamp(0.55rem, 0.9vw, 0.85rem) clamp(1rem, 1.6vw, 1.5rem);
 }
 .safe-shell .appearance-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: clamp(0.35rem, 0.55vw, 0.5rem);
 }
 .safe-shell .appearance-options legend {
-  font-size: 0.75rem;
-  margin-bottom: 0.35rem;
+  font-size: var(--safe-text-sm);
+  margin-bottom: clamp(0.25rem, 0.45vw, 0.4rem);
 }
 .safe-shell .settings-row-single .appearance-options {
   align-items: center;
@@ -411,10 +442,10 @@
   margin-right: 0.4rem;
 }
 .safe-shell .appearance-option {
-  min-height: 2.15rem;
-  padding: 0.28rem 0.65rem;
-  font-size: 0.8rem;
-  border-radius: 0.5rem;
+  min-height: clamp(2.05rem, 2.5vw, 2.35rem);
+  padding: clamp(0.24rem, 0.4vw, 0.36rem) clamp(0.58rem, 0.85vw, 0.8rem);
+  font-size: var(--safe-text-sm);
+  border-radius: clamp(0.45rem, 0.6vw, 0.58rem);
   gap: 0.4rem;
   flex: 1 1 auto;
   white-space: nowrap;
@@ -422,40 +453,40 @@
 .safe-shell .profile-form {
   width: 100%;
   max-width: none;
-  padding: 1.05rem 1.25rem;
+  padding: clamp(0.95rem, 1.5vw, 1.4rem) clamp(1.05rem, 1.8vw, 1.65rem);
 }
 .safe-shell .profile-form .form-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: 0.1rem 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(14.5rem, 21vw, 20rem)), 1fr));
+  gap: 0.1rem clamp(0.8rem, 1.4vw, 1.25rem);
 }
 .safe-shell .profile-form .form-grid:has(input[name="postalCode"]) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .safe-shell .profile-form .birthday-field {
   grid-column: auto;
-  margin-bottom: 0.65rem;
+  margin-bottom: clamp(0.55rem, 0.85vw, 0.8rem);
 }
 .safe-shell .profile-form .birthday-field legend {
-  font-size: 0.75rem;
-  margin-bottom: 0.28rem;
+  font-size: var(--safe-text-sm);
+  margin-bottom: clamp(0.24rem, 0.38vw, 0.36rem);
 }
 .safe-shell .profile-form h3 {
-  margin-block: 0.85rem 0.65rem;
-  padding-top: 0.85rem;
-  font-size: 0.92rem;
+  margin-block: clamp(0.75rem, 1.15vw, 1rem) clamp(0.55rem, 0.85vw, 0.75rem);
+  padding-top: clamp(0.75rem, 1.15vw, 1rem);
+  font-size: var(--safe-heading-h2);
 }
 
 /* 6. Full-Workspace Split-Pane Messages & Organization Support Inbox. */
 .safe-shell .messages-layout {
   gap: 0;
   border: 1px solid var(--line);
-  border-radius: 0.85rem;
+  border-radius: clamp(0.75rem, 1.1vw, 1rem);
   overflow: hidden;
   background: var(--white);
   box-shadow: var(--shadow-sm);
-  height: clamp(28rem, calc(100svh - 7.4rem), 60rem);
-  min-height: 28rem;
-  grid-template-columns: clamp(15.5rem, 23vw, 20rem) minmax(0, 1fr);
+  height: clamp(28rem, calc(100svh - clamp(6.6rem, 9svh, 8rem)), 64rem);
+  min-height: 26rem;
+  grid-template-columns: clamp(14.75rem, 22vw, 21rem) minmax(0, 1fr);
 }
 .safe-shell .conversation-sidebar,
 .safe-shell .chat-panel {
@@ -465,90 +496,87 @@
 }
 .safe-shell .conversation-sidebar {
   border-right: 1px solid var(--line);
-  padding: 0.8rem;
-  gap: 0.6rem;
+  padding: clamp(0.7rem, 1.1vw, 1rem);
+  gap: clamp(0.5rem, 0.8vw, 0.75rem);
 }
 .safe-shell .invite-controls-card {
-  padding: 0.6rem 0.7rem;
-  gap: 0.45rem;
-  margin-bottom: 0.5rem;
-  border-radius: 0.65rem;
+  padding: clamp(0.55rem, 0.85vw, 0.75rem) clamp(0.65rem, 0.95vw, 0.85rem);
+  gap: clamp(0.38rem, 0.6vw, 0.55rem);
+  margin-bottom: clamp(0.4rem, 0.7vw, 0.6rem);
+  border-radius: clamp(0.55rem, 0.8vw, 0.75rem);
 }
 .safe-shell .invite-controls-card .field {
-  margin-bottom: 0.4rem;
+  margin-bottom: clamp(0.35rem, 0.6vw, 0.5rem);
 }
 .safe-shell .invite-controls-top .button,
 .safe-shell .invite-controls-card form .button {
-  min-height: 2rem;
-  padding: 0.25rem 0.65rem;
-  font-size: 0.78rem;
+  min-height: clamp(1.9rem, 2.35vw, 2.2rem);
+  padding: clamp(0.22rem, 0.35vw, 0.32rem) clamp(0.55rem, 0.85vw, 0.78rem);
+  font-size: var(--safe-text-sm);
 }
 .safe-shell .message-tabs {
   padding: 0.2rem;
-  border-radius: 0.6rem;
+  border-radius: clamp(0.5rem, 0.7vw, 0.68rem);
 }
 .safe-shell .message-tabs [role="tab"] {
-  min-height: 2.05rem;
-  font-size: 0.8rem;
+  min-height: clamp(1.95rem, 2.4vw, 2.25rem);
+  font-size: var(--safe-text-sm);
 }
 .safe-shell .friend-row {
   min-height: 0;
-  padding: 0.48rem 0.6rem;
-  gap: 0.55rem;
-  border-radius: 0.6rem;
-  font-size: 0.82rem;
+  padding: clamp(0.42rem, 0.7vw, 0.6rem) clamp(0.55rem, 0.85vw, 0.75rem);
+  gap: clamp(0.45rem, 0.75vw, 0.65rem);
+  border-radius: clamp(0.5rem, 0.75vw, 0.68rem);
+  font-size: var(--safe-text-base);
 }
 .safe-shell .friend-row .avatar {
-  width: 2rem;
-  height: 2rem;
-  font-size: 0.88rem;
+  width: clamp(1.85rem, 2.35vw, 2.25rem);
+  height: clamp(1.85rem, 2.35vw, 2.25rem);
+  font-size: clamp(0.82rem, 1vw, 0.96rem);
 }
 .safe-shell .chat-heading {
-  padding: 0.65rem 1rem;
+  padding: clamp(0.55rem, 0.9vw, 0.82rem) clamp(0.85rem, 1.3vw, 1.2rem);
 }
 .safe-shell .chat-messages {
-  padding: 1rem 1.15rem;
-  gap: 0.55rem;
+  padding: clamp(0.85rem, 1.4vw, 1.25rem) clamp(0.95rem, 1.6vw, 1.4rem);
+  gap: clamp(0.45rem, 0.75vw, 0.68rem);
 }
 .safe-shell .chat-bubble {
-  padding: 0.58rem 0.8rem;
+  padding: clamp(0.5rem, 0.8vw, 0.72rem) clamp(0.72rem, 1.1vw, 0.95rem);
 }
 .safe-shell .chat-compose {
-  padding: 0.55rem 0.85rem 0.65rem;
-  gap: 0.5rem;
+  padding: clamp(0.48rem, 0.75vw, 0.68rem) clamp(0.75rem, 1.15vw, 1rem);
+  gap: clamp(0.42rem, 0.65vw, 0.6rem);
 }
 .safe-shell .chat-compose textarea {
-  min-height: 2.35rem;
-  padding: 0.45rem 0.75rem;
+  min-height: clamp(2.25rem, 2.8vw, 2.6rem);
+  padding: clamp(0.38rem, 0.55vw, 0.52rem) clamp(0.68rem, 1vw, 0.88rem);
 }
 .safe-shell .chat-compose > .button {
-  width: 2.35rem;
-  min-width: 2.35rem;
-  min-height: 2.35rem;
-  padding: 0.45rem;
+  width: clamp(2.25rem, 2.8vw, 2.6rem);
+  min-width: clamp(2.25rem, 2.8vw, 2.6rem);
+  min-height: clamp(2.25rem, 2.8vw, 2.6rem);
+  padding: clamp(0.4rem, 0.6vw, 0.52rem);
 }
 .organization-workspace .organization-inbox {
   gap: 0;
   border: 1px solid var(--line);
-  border-radius: 0.85rem;
+  border-radius: clamp(0.75rem, 1.1vw, 1rem);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
-  height: clamp(28rem, calc(100svh - 8.4rem), 60rem);
-  min-height: 28rem;
-  grid-template-columns: clamp(16rem, 24vw, 21rem) minmax(0, 1fr);
+  height: clamp(28rem, calc(100svh - clamp(7.4rem, 10svh, 9rem)), 64rem);
+  min-height: 26rem;
+  grid-template-columns: clamp(15.25rem, 23vw, 22rem) minmax(0, 1fr);
 }
 .organization-workspace .organization-ticket-list {
-  padding: 0.8rem;
+  padding: clamp(0.7rem, 1.1vw, 1rem);
 }
 .organization-workspace .organization-chat-heading {
-  padding: 0.7rem 1rem;
+  padding: clamp(0.6rem, 0.95vw, 0.85rem) clamp(0.85rem, 1.3vw, 1.2rem);
 }
 
-/* 7. Small / Single-Purpose & List Pages (full-width alignment, zero ragged edges). */
-.safe-shell .compact-feature-card {
-  width: 100%;
-  max-width: none;
-}
+/* 7. Small / Single-Purpose & List Pages (full-width alignment, dynamic fluid sizing). */
+.safe-shell .compact-feature-card,
 .safe-shell .safe-feature-page:has(.current-location-map),
 .safe-shell .safe-feature-page:has(.feature-banner),
 .safe-shell .safe-feature-page.feature-banner,
@@ -557,124 +585,124 @@
   max-width: none;
 }
 .safe-shell .feature-icon-badge {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 0.6rem;
+  width: clamp(2.15rem, 2.8vw, 2.65rem);
+  height: clamp(2.15rem, 2.8vw, 2.65rem);
+  border-radius: clamp(0.55rem, 0.78vw, 0.75rem);
 }
 .safe-shell .feature-banner-copy p {
-  font-size: 0.82rem;
+  font-size: var(--safe-text-base);
   line-height: 1.45;
 }
 .safe-shell .current-location-map {
-  height: clamp(16rem, 48vh, 28rem);
-  border-radius: 0.65rem;
+  height: clamp(16rem, 48vh, 30rem);
+  border-radius: var(--safe-radius);
 }
 .safe-shell .documents-heading {
-  padding: 0.75rem 1rem;
+  padding: clamp(0.7rem, 1.05vw, 0.95rem) clamp(0.9rem, 1.35vw, 1.25rem);
 }
 .safe-shell .document-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(14.5rem, 20vw, 19rem)), 1fr));
+  gap: var(--safe-gap);
 }
 .safe-shell .browser-document {
-  padding: 0.8rem;
-  gap: 0.55rem;
+  padding: clamp(0.75rem, 1.1vw, 1rem);
+  gap: clamp(0.45rem, 0.7vw, 0.65rem);
 }
 .safe-shell .blurred-preview {
   aspect-ratio: 16 / 10;
-  border-radius: 0.55rem;
+  border-radius: clamp(0.48rem, 0.68vw, 0.65rem);
 }
 .safe-shell .page-toolbar {
-  margin-bottom: 0.85rem;
-  gap: 0.6rem 1rem;
+  margin-bottom: clamp(0.75rem, 1.15vw, 1.05rem);
+  gap: clamp(0.5rem, 0.8vw, 0.75rem) clamp(0.8rem, 1.3vw, 1.15rem);
 }
 .safe-shell .notes-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(15.5rem, 21vw, 20rem)), 1fr));
+  gap: var(--safe-gap);
 }
 .safe-shell .note-card {
-  min-height: 9.5rem;
-  padding: 0.85rem 0.95rem;
+  min-height: clamp(8.75rem, 12vw, 11.25rem);
+  padding: var(--safe-panel-pad-y) var(--safe-panel-pad-x);
 }
 .safe-shell .note-open {
-  padding: 0.55rem 0;
+  padding: clamp(0.45rem, 0.7vw, 0.65rem) 0;
 }
 .safe-shell .note-open h2 {
-  font-size: 1rem;
+  font-size: clamp(0.98rem, 1.25vw, 1.15rem);
 }
 .safe-shell .safe-card-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-  gap: 0.75rem;
-  margin-block: 0.75rem 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(15rem, 21vw, 19.5rem)), 1fr));
+  gap: var(--safe-gap);
+  margin-block: clamp(0.65rem, 1vw, 0.9rem) clamp(1rem, 1.6vw, 1.45rem);
 }
 .safe-shell .contact-card {
-  padding: 0.85rem 0.95rem;
-  gap: 0.45rem;
+  padding: var(--safe-panel-pad-y) var(--safe-panel-pad-x);
+  gap: clamp(0.38rem, 0.6vw, 0.52rem);
 }
 .safe-shell .contact-card h2 {
-  font-size: 1.05rem;
+  font-size: clamp(0.98rem, 1.2vw, 1.12rem);
 }
 .safe-shell .activity-list {
   width: 100%;
   max-width: none;
 }
 .safe-shell .activity-list > article {
-  padding-block: 0.68rem;
-  gap: 0.75rem;
+  padding-block: clamp(0.6rem, 0.9vw, 0.82rem);
+  gap: var(--safe-gap);
 }
 .safe-shell .safety-workspace-nav {
-  padding: 0.65rem;
-  gap: 0.45rem;
+  padding: clamp(0.58rem, 0.9vw, 0.8rem);
+  gap: clamp(0.38rem, 0.6vw, 0.52rem);
 }
 .safe-shell .safety-section-links button {
-  min-height: 2rem;
-  padding: 0.25rem 0.6rem;
-  font-size: 0.78rem;
+  min-height: clamp(1.9rem, 2.35vw, 2.2rem);
+  padding: clamp(0.22rem, 0.35vw, 0.32rem) clamp(0.52rem, 0.78vw, 0.72rem);
+  font-size: var(--safe-text-sm);
 }
 .safe-shell .safety-checklist {
-  padding: 0.8rem 0.95rem;
+  padding: clamp(0.75rem, 1.15vw, 1rem) clamp(0.85rem, 1.3vw, 1.15rem);
 }
 .safe-shell .safety-plan-summary {
   width: 100%;
   max-width: none;
-  padding: 0.85rem 1.05rem;
+  padding: var(--safe-panel-pad-y) var(--safe-panel-pad-x);
 }
 .safe-shell .walkthrough-toc-header {
-  padding: 0.85rem 1rem;
+  padding: var(--safe-panel-pad-y) var(--safe-panel-pad-x);
 }
 .safe-shell .walkthrough-toc-group {
-  margin-bottom: 1rem;
+  margin-bottom: clamp(0.85rem, 1.35vw, 1.2rem);
 }
 .safe-shell .organization-counts {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(10.5rem, 15vw, 14rem)), 1fr));
+  gap: var(--safe-gap);
 }
 .safe-shell .organization-counts article {
-  padding: 0.7rem 0.85rem;
+  padding: clamp(0.65rem, 1vw, 0.9rem) clamp(0.75rem, 1.15vw, 1.05rem);
 }
 .safe-shell .organization-counts strong {
-  font-size: 1.35rem;
+  font-size: clamp(1.25rem, 1.8vw, 1.6rem);
 }
 .safe-shell .organization-counts span {
-  font-size: 0.78rem;
+  font-size: var(--safe-text-sm);
 }
 .safe-shell .organization-toolbar {
-  padding: 0.75rem 1rem;
+  padding: clamp(0.65rem, 1vw, 0.9rem) clamp(0.85rem, 1.3vw, 1.15rem);
 }
 .safe-shell .organization-account-table :is(th, td) {
-  padding: 0.55rem 0.8rem;
-  font-size: 0.81rem;
+  padding: clamp(0.5rem, 0.8vw, 0.72rem) clamp(0.7rem, 1.1vw, 0.95rem);
+  font-size: var(--safe-text-base);
 }
 .safe-shell .staff-workload-grid,
 .safe-shell .emergency-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(16.5rem, 22vw, 21rem)), 1fr));
+  gap: var(--safe-gap);
 }
 
 @media (min-width: 65rem) {
   .safe-shell .safety-workspace {
-    grid-template-columns: clamp(12rem, 15vw, 13.5rem) minmax(0, 1fr);
-    gap: 0.85rem;
+    grid-template-columns: clamp(12rem, 15vw, 14.5rem) minmax(0, 1fr);
+    gap: clamp(0.75rem, 1.2vw, 1.1rem);
   }
 }
 @media (max-width: 68rem) {
@@ -706,8 +734,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .safe-shell .safe-plan-feature {
-    flex-direction: column;
-    align-items: flex-start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
   }
   .safe-shell .conversation-sidebar,
   .safe-shell .chat-panel {
@@ -718,5 +746,10 @@
 @media (max-width: 40rem) {
   .safe-shell .hotlines-filters {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 37rem) {
+  .safe-shell .safe-plan-feature-mark {
+    display: none;
   }
 }

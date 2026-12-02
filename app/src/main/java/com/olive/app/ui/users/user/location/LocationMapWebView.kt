@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
@@ -102,6 +103,9 @@ internal fun createLocationMapWebView(
         settings.allowContentAccess = false
         settings.allowFileAccess = false
         settings.setSupportZoom(false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            settings.isAlgorithmicDarkeningAllowed = false
+        }
         onViewportCenter?.let { addJavascriptInterface(LocationSelectionBridge(it), "OliveMapViewport") }
         onSelectSupport?.let { addJavascriptInterface(SupportSelectionBridge(it), "OliveSupportSelection") }
         onSelectLocation?.let { addJavascriptInterface(LocationSelectionBridge(it), "OliveLocationSelection") }
