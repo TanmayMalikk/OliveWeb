@@ -1,9 +1,9 @@
 /* Authoritative compact Safe App & Organization Workspace UI redesign. */
 
-/* 1. Compact App Shell (zero sidebar scrollbar on desktop, focused content width). */
+/* 1. Compact App Shell (dynamic scaling across laptops & iPads, pinned footer). */
 .safe-shell {
   --workspace-header-height: 3.35rem;
-  grid-template-columns: 13.5rem minmax(0, 1fr);
+  grid-template-columns: clamp(12.25rem, 15.5vw, 14rem) minmax(0, 1fr);
 }
 .safe-shell :is(.safe-sidebar, .organization-rail) {
   padding: 0.75rem 0.6rem;
@@ -71,9 +71,12 @@
 
 .safe-shell .safe-main {
   width: 100%;
-  max-width: 68rem;
+  max-width: min(100%, 84rem);
   margin-inline: auto;
-  padding-inline: clamp(1rem, 2.2vw, 1.75rem);
+  padding-inline: clamp(1rem, 2.2vw, 2rem);
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
 }
 .safe-shell .safe-main:has(.messages-layout),
 .safe-shell .safe-main:has(.organization-inbox) {
@@ -105,8 +108,9 @@
   border-radius: 0.5rem;
 }
 .safe-shell .safe-main > main {
+  flex: 1 0 auto;
   padding-top: 0.95rem;
-  padding-bottom: 1.75rem;
+  padding-bottom: 1.5rem;
 }
 .safe-shell .safe-main:has(.messages-layout) > main,
 .safe-shell .safe-main:has(.organization-inbox) > main {
@@ -121,7 +125,7 @@
 }
 .safe-shell .safe-footer {
   padding-block: 0.65rem 1rem;
-  margin-top: 1rem;
+  margin-top: auto;
 }
 
 /* 2. Compact Controls, Typography & Panels. */
@@ -154,7 +158,7 @@
 .safe-shell .field > label {
   font-size: 0.75rem;
 }
-.safe-shell :is(.settings-grid, .profile-form, .note-card, .contact-card, .safe-feature-page, .safety-plan-summary, .organization-main) h2,
+.safe-shell :is(.settings-grid, .settings-sections, .profile-form, .note-card, .contact-card, .safe-feature-page, .safety-plan-summary, .organization-main) h2,
 .safe-shell :is(.chat-heading, .conversation-sidebar, .modal-top) h2 {
   font-size: 0.98rem;
   font-weight: 700;
@@ -330,21 +334,65 @@
   font-size: 0.77rem;
 }
 
-/* 5. Settings & My Profile: compact proportions without empty voids. */
-.safe-shell .settings-grid {
-  max-width: 56rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
-  gap: 0.75rem;
+/* 5. Settings & My Profile: grouped equal-height rows and full-width form flow. */
+.safe-shell :is(.settings-grid, .settings-sections) {
+  width: 100%;
+  max-width: none;
+  display: grid;
+  gap: 0.85rem;
   align-items: start;
 }
-.safe-shell .settings-grid > .panel {
-  padding: 0.85rem 1rem;
-  gap: 0.45rem;
+.safe-shell .settings-row {
+  display: grid;
+  gap: 0.8rem;
+  align-items: stretch;
 }
-.safe-shell .settings-grid .panel > p {
+.safe-shell .settings-row-compact {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+}
+.safe-shell .settings-row-forms {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+}
+.safe-shell .settings-row-access {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+}
+.safe-shell .settings-row-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.safe-shell :is(.settings-grid > .panel, .settings-row > .panel) {
+  padding: 0.9rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  height: 100%;
+  margin: 0;
+}
+.safe-shell :is(.settings-grid, .settings-row) .panel > p {
   font-size: 0.8rem;
   line-height: 1.45;
   margin-bottom: 0.25rem;
+}
+.safe-shell .settings-row > .panel > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+.safe-shell .settings-row > .panel > form > .button[type="submit"],
+.safe-shell .settings-row > .panel > .toolbar-actions,
+.safe-shell .settings-row > .panel > .button:last-child {
+  margin-top: auto;
+  align-self: flex-start;
+}
+.safe-shell .settings-row > .panel > .help-note:last-child {
+  margin-top: 0.15rem;
+  margin-bottom: 0;
+}
+.safe-shell .settings-row-single > .panel {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1.25rem;
 }
 .safe-shell .appearance-options {
   display: flex;
@@ -355,19 +403,33 @@
   font-size: 0.75rem;
   margin-bottom: 0.35rem;
 }
+.safe-shell .settings-row-single .appearance-options {
+  align-items: center;
+}
+.safe-shell .settings-row-single .appearance-options legend {
+  margin-bottom: 0;
+  margin-right: 0.4rem;
+}
 .safe-shell .appearance-option {
   min-height: 2.15rem;
   padding: 0.28rem 0.65rem;
   font-size: 0.8rem;
   border-radius: 0.5rem;
   gap: 0.4rem;
+  flex: 1 1 auto;
+  white-space: nowrap;
 }
 .safe-shell .profile-form {
-  max-width: 48rem;
-  padding: 1rem 1.2rem;
+  width: 100%;
+  max-width: none;
+  padding: 1.05rem 1.25rem;
 }
 .safe-shell .profile-form .form-grid {
-  gap: 0 0.9rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.1rem 1rem;
+}
+.safe-shell .profile-form .form-grid:has(input[name="postalCode"]) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .safe-shell .profile-form .birthday-field {
   grid-column: auto;
@@ -391,9 +453,9 @@
   overflow: hidden;
   background: var(--white);
   box-shadow: var(--shadow-sm);
-  height: calc(100svh - 6.4rem);
+  height: clamp(28rem, calc(100svh - 7.4rem), 60rem);
   min-height: 28rem;
-  grid-template-columns: 18.5rem minmax(0, 1fr);
+  grid-template-columns: clamp(15.5rem, 23vw, 20rem) minmax(0, 1fr);
 }
 .safe-shell .conversation-sidebar,
 .safe-shell .chat-panel {
@@ -471,9 +533,9 @@
   border-radius: 0.85rem;
   overflow: hidden;
   box-shadow: var(--shadow-sm);
-  height: calc(100svh - 7.5rem);
+  height: clamp(28rem, calc(100svh - 8.4rem), 60rem);
   min-height: 28rem;
-  grid-template-columns: 19rem minmax(0, 1fr);
+  grid-template-columns: clamp(16rem, 24vw, 21rem) minmax(0, 1fr);
 }
 .organization-workspace .organization-ticket-list {
   padding: 0.8rem;
@@ -482,13 +544,17 @@
   padding: 0.7rem 1rem;
 }
 
-/* 7. Small / Single-Purpose & List Pages (proportionally framed). */
+/* 7. Small / Single-Purpose & List Pages (full-width alignment, zero ragged edges). */
 .safe-shell .compact-feature-card {
-  max-width: 34rem;
+  width: 100%;
+  max-width: none;
 }
 .safe-shell .safe-feature-page:has(.current-location-map),
-.safe-shell .safe-feature-page:has(.feature-banner) {
-  max-width: 56rem;
+.safe-shell .safe-feature-page:has(.feature-banner),
+.safe-shell .safe-feature-page.feature-banner,
+.safe-shell .staff-help-banner {
+  width: 100%;
+  max-width: none;
 }
 .safe-shell .feature-icon-badge {
   width: 2.25rem;
@@ -549,7 +615,8 @@
   font-size: 1.05rem;
 }
 .safe-shell .activity-list {
-  max-width: 54rem;
+  width: 100%;
+  max-width: none;
 }
 .safe-shell .activity-list > article {
   padding-block: 0.68rem;
@@ -568,8 +635,9 @@
   padding: 0.8rem 0.95rem;
 }
 .safe-shell .safety-plan-summary {
-  max-width: 54rem;
-  padding: 0.8rem 1rem;
+  width: 100%;
+  max-width: none;
+  padding: 0.85rem 1.05rem;
 }
 .safe-shell .walkthrough-toc-header {
   padding: 0.85rem 1rem;
@@ -605,16 +673,23 @@
 
 @media (min-width: 65rem) {
   .safe-shell .safety-workspace {
-    grid-template-columns: 13rem minmax(0, 1fr);
+    grid-template-columns: clamp(12rem, 15vw, 13.5rem) minmax(0, 1fr);
     gap: 0.85rem;
+  }
+}
+@media (max-width: 68rem) {
+  .safe-shell .hotlines-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 60rem) {
   .safe-shell {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 100svh;
   }
-  .safe-shell .hotlines-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .safe-shell .safe-main {
+    min-height: 0;
   }
   .safe-shell .messages-layout,
   .organization-workspace .organization-inbox {
@@ -627,7 +702,7 @@
   }
 }
 @media (max-width: 48rem) {
-  .safe-shell .hotlines-filters {
+  .safe-shell .profile-form .form-grid:has(input[name="postalCode"]) {
     grid-template-columns: minmax(0, 1fr);
   }
   .safe-shell .safe-plan-feature {
@@ -638,5 +713,10 @@
   .safe-shell .chat-panel {
     border: 1px solid var(--line);
     border-radius: 0.75rem;
+  }
+}
+@media (max-width: 40rem) {
+  .safe-shell .hotlines-filters {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

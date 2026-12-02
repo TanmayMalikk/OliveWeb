@@ -135,9 +135,11 @@ img {
 button {
   background: none;
 }
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-select,
-textarea {
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea
+) {
   min-width: 0;
   width: 100%;
   background: var(--white);
@@ -152,14 +154,18 @@ textarea {
     box-shadow 0.16s var(--ease-out),
     background-color 0.16s var(--ease-out);
 }
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(:disabled):hover,
-select:not(:disabled):hover,
-textarea:not(:disabled):hover {
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(:disabled):hover,
+  select:not(:disabled):hover,
+  textarea:not(:disabled):hover
+) {
   border-color: var(--olive);
 }
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(:disabled):focus-visible,
-select:not(:disabled):focus-visible,
-textarea:not(:disabled):focus-visible {
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(:disabled):focus-visible,
+  select:not(:disabled):focus-visible,
+  textarea:not(:disabled):focus-visible
+) {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--olive) 18%, transparent);
 }
 input[type="checkbox"],
@@ -174,8 +180,7 @@ input[type="radio"] {
   cursor: pointer;
   box-shadow: none;
 }
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-select {
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) {
   min-height: 2.9rem;
 }
 textarea {

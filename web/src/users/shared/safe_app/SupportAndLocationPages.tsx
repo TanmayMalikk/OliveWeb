@@ -91,7 +91,7 @@ export function StaffHelpPage() {
   }, []);
 
   return (
-    <section className="panel safe-feature-page compact-feature-card">
+    <section className="panel safe-feature-page feature-banner staff-help-banner">
       <div className="feature-banner-copy">
         <span className="feature-icon-badge" aria-hidden="true">
           <HeartHandshake size={20} />

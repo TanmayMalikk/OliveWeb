@@ -521,3 +521,22 @@
   background: #1d1e20;
   border-color: #333436;
 }
+:root .pin-card .pin-entry input,
+:root[data-theme="dark"] .pin-card .pin-entry input,
+:root .pin-card .pin-entry input:disabled,
+:root[data-theme="dark"] .pin-card .pin-entry input:disabled {
+  min-height: 0;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
+:root .pin-card .pin-entry input:focus-visible,
+:root[data-theme="dark"] .pin-card .pin-entry input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
