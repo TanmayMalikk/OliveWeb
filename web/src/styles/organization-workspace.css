@@ -431,17 +431,31 @@
   font-size: 0.78rem;
 }
 .org-map-dot {
-  width: 0.68rem;
-  height: 0.68rem;
+  width: 0.82rem;
+  height: 0.82rem;
   border-radius: 50%;
   flex: 0 0 auto;
 }
 .org-map-dot.live {
   background: #e53935;
-  box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.28);
+  box-shadow: 0 0 0 2px rgba(229, 57, 53, 0.55);
+  animation: org-live-dot-pulse 2.2s ease-in-out infinite;
 }
 .org-map-dot.last-known {
   background: #c52b25;
+}
+@keyframes org-live-dot-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(229, 57, 53, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(229, 57, 53, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .org-map-dot.live {
+    animation: none;
+  }
 }
 .org-map-stage {
   display: grid;
@@ -474,9 +488,17 @@
   font-size: 0.84rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
+.org-map-overlay-controls .button.outline {
+  background: var(--white);
+  color: var(--ink);
+  border-color: var(--control-outline);
+}
+.org-map-overlay-controls .button.outline:hover:not(:disabled) {
+  background: var(--soft);
+}
 .org-map-marker {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.35rem;
+  height: 1.35rem;
   border-radius: 50%;
   border: 2.5px solid #ffffff;
   cursor: pointer;
@@ -489,8 +511,8 @@
   background: #c52b25;
 }
 .org-map-marker.selected {
-  width: 1.45rem;
-  height: 1.45rem;
+  width: 1.65rem;
+  height: 1.65rem;
   outline: 3px solid #ef4444;
   outline-offset: 2px;
 }

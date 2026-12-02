@@ -212,10 +212,10 @@ function markerStyleKey(point) {
 }
 
 function markerSizePx(point) {
-  const closeSize = (point.live || point.lastKnown) ? 26 : 24;
+  const closeSize = (point.live || point.lastKnown) ? 28 : 24;
   const zoom = mbMap ? mbMap.getZoom() : 12;
   const zoomProgress = Math.max(0, Math.min(1, (zoom - 3) / 10));
-  return Math.round(16 + (closeSize - 16) * zoomProgress);
+  return Math.round(18 + (closeSize - 18) * zoomProgress);
 }
 
 function styleDotElement(dot, point) {

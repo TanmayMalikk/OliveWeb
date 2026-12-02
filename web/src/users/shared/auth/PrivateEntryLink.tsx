@@ -9,7 +9,7 @@ export default function EntryLink() {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   return (
-    <div className="access-page">
+    <div className="access-page access-page-link">
       <header className="access-header">
         <Logo small />
         <div className="access-header-actions">

@@ -1,9 +1,16 @@
-// Admins: observes emergency alerts and live locations, opens encrypted report PDFs, and resolves or reopens requests.
+// Users & Admins: submits emergency alerts, observes active alerts/locations, opens encrypted report PDFs, and resolves or reopens requests.
 import { collection, onSnapshot } from "firebase/firestore";
-import { onValue, ref } from "firebase/database";
+import { onValue, ref, set } from "firebase/database";
 import { firebase } from "./AccountService";
-import { loadBrowserDocumentById, openBrowserDocument, type BrowserDocument } from "./MediaService";
-import type { Identity } from "../domain/DomainModels";
+import {
+  loadBrowserDocumentById,
+  openBrowserDocument,
+  uploadEmergencyReportPdf,
+  type BrowserDocument,
+  type EmergencyAdminRecipient,
+} from "./MediaService";
+import { buildEmergencyReportPdf, type EmergencyLocationSnapshot } from "./EmergencyReportPdf";
+import type { Entry, Identity, Profile } from "../domain/DomainModels";
 
 export interface EmergencyReport {
   id: string;
@@ -152,4 +159,112 @@ export async function openEmergencyReportPdf(
   const document = await loadBrowserDocumentById(identity, mediaId);
   const url = await openBrowserDocument(document);
   return { document, url };
+}
+
+function captureCurrentLocation(): Promise<EmergencyLocationSnapshot | null> {
+  if (typeof navigator === "undefined" || !navigator.geolocation?.getCurrentPosition) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (value: EmergencyLocationSnapshot | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+    const timer = globalThis.setTimeout(() => done(null), 6000);
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          globalThis.clearTimeout(timer);
+          const { latitude, longitude, accuracy } = pos.coords;
+          if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+            done(null);
+            return;
+          }
+          done({
+            latitude,
+            longitude,
+            accuracy: typeof accuracy === "number" && Number.isFinite(accuracy) ? accuracy : null,
+            timestamp: typeof pos.timestamp === "number" && Number.isFinite(pos.timestamp) ? pos.timestamp : Date.now(),
+          });
+        },
+        () => {
+          globalThis.clearTimeout(timer);
+          done(null);
+        },
+        { enableHighAccuracy: true, timeout: 5500, maximumAge: 15000 },
+      );
+    } catch {
+      globalThis.clearTimeout(timer);
+      done(null);
+    }
+  });
+}
+
+export interface SubmitEmergencyResult {
+  emergencyId: string;
+  locationShared: boolean;
+  pdfAttached: boolean;
+}
+
+export async function submitEmergencyAlert({
+  identity,
+  profile,
+  entries,
+  cloudMode,
+}: {
+  identity: Identity;
+  profile: Profile;
+  entries: Entry[];
+  cloudMode: boolean;
+}): Promise<SubmitEmergencyResult> {
+  const emergencyId = crypto.randomUUID();
+  const coords = await captureCurrentLocation();
+  const locationShared = Boolean(coords);
+
+  if (!cloudMode) {
+    return { emergencyId, locationShared, pdfAttached: false };
+  }
+
+  const { functions, rtdb } = await firebase();
+  const { httpsCallable } = await import("firebase/functions");
+  const startResult = (await httpsCallable(functions, "emergencyStart")({ id: emergencyId })) as {
+    data?: { id?: string; recipients?: EmergencyAdminRecipient[] };
+  };
+  const recipients = Array.isArray(startResult?.data?.recipients) ? startResult.data.recipients : [];
+
+  if (coords) {
+    try {
+      await set(ref(rtdb, `adminLiveLocations/${identity.uid}`), {
+        name: profile.fullName.trim() || profile.username || identity.uid,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        accuracy: coords.accuracy,
+        updatedAt: Date.now(),
+        active: true,
+      });
+    } catch {
+      // Do not block emergency alert if RTDB location write is rejected.
+    }
+  }
+
+  let pdfAttached = false;
+  try {
+    const pdfBytes = buildEmergencyReportPdf(profile, entries, coords);
+    const pdfBuffer = pdfBytes.buffer.slice(
+      pdfBytes.byteOffset,
+      pdfBytes.byteOffset + pdfBytes.byteLength,
+    ) as ArrayBuffer;
+    const pdfFile = new File([pdfBuffer], `emergency-report-${emergencyId}.pdf`, {
+      type: "application/pdf",
+    });
+    const { jobId } = await uploadEmergencyReportPdf(pdfFile, identity, recipients);
+    await httpsCallable(functions, "emergencyAttachUpload")({ id: emergencyId, jobId });
+    pdfAttached = true;
+  } catch {
+    pdfAttached = false;
+  }
+
+  return { emergencyId, locationShared, pdfAttached };
 }
