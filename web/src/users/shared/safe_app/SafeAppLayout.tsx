@@ -1,6 +1,7 @@
 // All safe-app roles: routes signed-in users between safe-app pages.
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from "react";
 import {
+  AlertTriangle,
   History as HistoryIcon,
   ArrowLeft,
   BookOpen,
@@ -24,10 +25,11 @@ import { useSession } from "../../../session/SessionProvider";
 import { extendIdleTimeoutOptions } from "../../../session/useSessionSecurity";
 import { Button, Modal } from "../../../components/SharedComponents";
 import { ThemeToggle } from "../../../components/AppearanceSettings";
-import type { Page } from "../../../domain/DomainModels";
+import { newEvent, type Page } from "../../../domain/DomainModels";
 import { accounts } from "../../../services/AccountService";
 import { observePlan } from "../../../services/SafetyPlanService";
 import { register } from "../../../services/MessagingService";
+import { submitEmergencyAlert } from "../../../services/EmergencyResponseService";
 import Activity from "./ActivityHistoryPage";
 import Home from "./SafeAppDashboard";
 import Profile from "./AccountProfilePage";
@@ -103,6 +105,10 @@ export default function SafeApp() {
   const [activeTourStepId, setActiveTourStepId] = useState<string | null>(null);
   const [completedAt, setCompletedAt] = useState(0);
   const [dismissedAt, setDismissedAt] = useState(0);
+  const [emergencyOpen, setEmergencyOpen] = useState(false);
+  const [emergencyBusy, setEmergencyBusy] = useState(false);
+  const [emergencyNotice, setEmergencyNotice] = useState("");
+  const [emergencyError, setEmergencyError] = useState("");
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
     if (previousPage.current !== s.page) heading.current?.focus({ preventScroll: true });
@@ -169,6 +175,41 @@ export default function SafeApp() {
     s.quickExit();
   };
 
+  const handleConfirmEmergency = async () => {
+    if (emergencyBusy) return;
+    setEmergencyBusy(true);
+    setEmergencyError("");
+    try {
+      const activeIdentity = identity ?? {
+        uid: p.username,
+        username: p.username,
+        role: p.role,
+      };
+      const result = await submitEmergencyAlert({
+        identity: activeIdentity,
+        profile: p,
+        entries: s.history.private_entries,
+        cloudMode: s.cloudMode,
+      });
+      await s.record("triggers", newEvent("Sent emergency alert")).catch(() => undefined);
+      setEmergencyOpen(false);
+      if (!s.cloudMode) {
+        setEmergencyNotice("Local preview: emergency trigger recorded. In cloud mode, this notifies administrators.");
+      } else {
+        const parts = ["Administrators notified"];
+        if (result.locationShared) parts.push("current location shared");
+        if (result.pdfAttached) parts.push("encrypted emergency report PDF saved");
+        setEmergencyNotice(`${parts.join(" · ")}.`);
+      }
+    } catch (failure) {
+      setEmergencyError(
+        failure instanceof Error ? failure.message : "Unable to send emergency alert right now.",
+      );
+    } finally {
+      setEmergencyBusy(false);
+    }
+  };
+
   return (
     <WalkthroughActionContext.Provider
       value={{
@@ -230,6 +271,12 @@ export default function SafeApp() {
               <button className="text-link" onClick={() => setDismissedAt(completedAt)}>Dismiss</button>
             </div>
           )}
+          {emergencyNotice && (
+            <div className="status-banner status-success" role="status">
+              <span>{emergencyNotice}</span>
+              <button className="text-link" onClick={() => setEmergencyNotice("")}>Dismiss</button>
+            </div>
+          )}
           {s.message && (
             <div className="status-banner" role="status">
               {s.message}
@@ -245,7 +292,20 @@ export default function SafeApp() {
         </footer>
       </div>
       {p.role === "USER" && (
-        <Button variant="exit floating-quick-exit" onClick={triggerQuickExit}><LogOut size={17} aria-hidden="true" /> Quick Exit</Button>
+        <div className="floating-safe-actions">
+          <Button
+            variant="emergency floating-emergency"
+            onClick={() => {
+              setEmergencyError("");
+              setEmergencyOpen(true);
+            }}
+          >
+            <AlertTriangle size={17} aria-hidden="true" /> Emergency
+          </Button>
+          <Button variant="exit floating-quick-exit" onClick={triggerQuickExit}>
+            <LogOut size={17} aria-hidden="true" /> Quick Exit
+          </Button>
+        </div>
       )}
       {s.idleSeconds === null && (
         <WalkthroughCoachmark
@@ -286,6 +346,47 @@ export default function SafeApp() {
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
               <Button onClick={s.noteInteraction}>Stay here</Button>
               {p.role === "USER" && <Button variant="quiet" onClick={triggerQuickExit}>Quick Exit</Button>}
+            </div>
+          </div>
+        </Modal>
+      )}
+      {emergencyOpen && (
+        <Modal
+          title="Send emergency alert?"
+          onClose={() => {
+            if (!emergencyBusy) setEmergencyOpen(false);
+          }}
+        >
+          <div className="emergency-confirm-modal" data-testid="user-emergency-confirm-modal">
+            <p>
+              This immediately alerts Olive Branch administrators, shares your current browser
+              location if permitted, and saves an encrypted emergency report PDF to your Documents.
+              Olive Branch does not dispatch 911 or emergency services.
+            </p>
+            {emergencyError && (
+              <p role="alert" className="form-error">
+                {emergencyError}
+              </p>
+            )}
+            <div className="emergency-confirm-actions">
+              <Button
+                variant="emergency"
+                disabled={emergencyBusy}
+                onClick={() => void handleConfirmEmergency()}
+              >
+                <AlertTriangle size={16} aria-hidden="true" />{" "}
+                {emergencyBusy ? "Sending emergency alert…" : "Send emergency alert"}
+              </Button>
+              <a className="button outline" href="tel:911">
+                <PhoneCall size={16} aria-hidden="true" /> Call 911
+              </a>
+              <Button
+                variant="quiet"
+                disabled={emergencyBusy}
+                onClick={() => setEmergencyOpen(false)}
+              >
+                Cancel
+              </Button>
             </div>
           </div>
         </Modal>

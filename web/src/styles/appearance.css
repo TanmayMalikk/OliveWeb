@@ -549,3 +549,21 @@
   background: #c52b25;
   color: #ffffff;
 }
+:root[data-theme="dark"] .org-map-overlay-controls .button.outline {
+  background: #202225;
+  color: #ecedee;
+  border-color: #adb1b8;
+}
+:root[data-theme="dark"] .org-map-overlay-controls .button.outline:hover:not(:disabled) {
+  background: #303133;
+  color: #b4d5a1;
+}
+:root[data-theme="dark"] .button.emergency {
+  background: #c52b25;
+  color: #ffffff;
+  border-color: #ef8a84;
+}
+:root[data-theme="dark"] .button.emergency:hover:not(:disabled) {
+  background: #d93025;
+  border-color: #ffffff;
+}

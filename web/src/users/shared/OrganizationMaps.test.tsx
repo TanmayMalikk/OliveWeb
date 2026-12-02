@@ -17,6 +17,7 @@ const mapMocks = vi.hoisted(() => {
     fitBounds: ReturnType<typeof vi.fn>;
     jumpTo: ReturnType<typeof vi.fn>;
     setStyle: ReturnType<typeof vi.fn>;
+    setPaintProperty: ReturnType<typeof vi.fn>;
     remove: ReturnType<typeof vi.fn>;
     addSource: ReturnType<typeof vi.fn>;
     canvas: { style: { cursor: string } };
@@ -68,6 +69,7 @@ vi.mock("mapbox-gl", () => {
     setStyle = vi.fn((style: string) => {
       if (this.options) this.options.style = style;
     });
+    setPaintProperty = vi.fn();
     remove = vi.fn();
     addControl = vi.fn();
     getZoom = () => 11;
@@ -76,6 +78,7 @@ vi.mock("mapbox-gl", () => {
       this.sources[id] = { setData: vi.fn() };
     });
     getSource = (id: string) => this.sources[id];
+    getLayer = (id: string) => (this.layers.has(id) ? this.layerDefs[id] : undefined);
     addLayer = vi.fn((layer: { id: string; paint?: Record<string, unknown> }) => {
       this.layers.add(layer.id);
       this.layerDefs[layer.id] = layer;
@@ -266,7 +269,7 @@ describe("FadedMap and OrganizationLiveMap", () => {
       map.onceListeners.find((l) => l.event === "load")?.cb();
     });
     expect(map.addSource).toHaveBeenCalledWith("org-locations", expect.anything());
-    expect(map.layers.size).toBe(4);
+    expect(map.layers.size).toBe(5);
 
     // Search & filters.
     fireEvent.click(screen.getByRole("button", { name: /Live \(1\)/i }));
@@ -357,7 +360,11 @@ describe("FadedMap and OrganizationLiveMap", () => {
     await act(async () => {
       orgMap.onceListeners.find((l) => l.event === "load")?.cb();
     });
-    expect(orgMap.layers.size).toBe(4);
+    expect(orgMap.layers.size).toBe(5);
+    expect(orgMap.layerDefs["org-locations-live-pulse"]?.paint).toMatchObject({
+      "circle-color": "#e53935",
+      "circle-emissive-strength": 1,
+    });
     expect(orgMap.layerDefs["org-locations-live"]?.paint).toMatchObject({
       "circle-color": "#e53935",
       "circle-emissive-strength": 1,
@@ -387,6 +394,6 @@ describe("FadedMap and OrganizationLiveMap", () => {
       orgMap.listeners.filter((l) => l.event === "style.load").forEach((l) => l.cb());
     });
     expect(orgMap.sources["org-locations"]).toBeTruthy();
-    expect(orgMap.layers.size).toBe(4);
+    expect(orgMap.layers.size).toBe(5);
   });
 });

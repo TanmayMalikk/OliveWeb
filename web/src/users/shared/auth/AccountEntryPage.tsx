@@ -306,7 +306,7 @@ export function Setup() {
     setProfile((p) => ({ ...p, [key]: value }));
   }
   return (
-    <div className="setup-page page-width">
+    <div className={step === 2 ? "setup-page page-width setup-step-pin" : "setup-page page-width"}>
       <header className="site-header">
         <Logo />
         <span className="eyebrow">MAKE IT YOURS</span>

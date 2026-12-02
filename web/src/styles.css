@@ -97,6 +97,16 @@
 .button.exit:hover {
   background: var(--tone-eddfcc, #eddfcc);
 }
+.button.emergency {
+  background: #c52b25;
+  color: #ffffff;
+  border-color: #9e1f1a;
+  white-space: nowrap;
+}
+.button.emergency:hover:not(:disabled) {
+  background: #a8221d;
+  border-color: #851814;
+}
 .button.floating-quick-exit {
   position: fixed;
   inset-inline-end: max(0.85rem, env(safe-area-inset-right));
@@ -105,8 +115,41 @@
   min-height: 3rem;
   box-shadow: var(--shadow-md);
 }
+.floating-safe-actions {
+  position: fixed;
+  inset-inline-end: max(0.85rem, env(safe-area-inset-right));
+  bottom: max(0.85rem, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.55rem;
+}
+.floating-safe-actions > .button {
+  position: static;
+  min-height: 3rem;
+  box-shadow: var(--shadow-md);
+}
 .safe-shell:has(> .floating-quick-exit) .safe-footer {
   padding-inline-end: 9rem;
+}
+.safe-shell:has(> .floating-safe-actions) .safe-footer {
+  padding-inline-end: 17.5rem;
+}
+.emergency-confirm-modal {
+  display: grid;
+  gap: 1rem;
+}
+.emergency-confirm-modal > p {
+  margin: 0;
+  line-height: 1.55;
+}
+.emergency-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
 }
 .text-link {
   display: inline-flex;

@@ -16,6 +16,7 @@ import { mapboxStyleForTheme, useIsDarkTheme } from "./mapTheme";
 const DEFAULT_CENTER: [number, number] = [-113.4938, 53.5461];
 const SOURCE_ID = "org-locations";
 const LAYER_LAST_KNOWN = "org-locations-last-known";
+const LAYER_LIVE_PULSE = "org-locations-live-pulse";
 const LAYER_LIVE = "org-locations-live";
 const LAYER_SELECTED_HALO = "org-locations-selected-halo";
 const LAYER_SELECTED = "org-locations-selected";
@@ -133,9 +134,24 @@ export function OrganizationLiveMap({
         filter: ["all", ["!", ["get", "active"]], ["!", ["get", "selected"]]],
         paint: {
           "circle-color": "#c52b25",
-          "circle-radius": 7,
+          "circle-radius": 8.5,
           "circle-stroke-color": "#ffffff",
           "circle-stroke-width": 2.5,
+          "circle-emissive-strength": 1,
+        },
+      });
+      map.addLayer({
+        id: LAYER_LIVE_PULSE,
+        type: "circle",
+        source: SOURCE_ID,
+        filter: ["get", "active"],
+        paint: {
+          "circle-color": "#e53935",
+          "circle-opacity": 0.35,
+          "circle-radius": 11,
+          "circle-stroke-color": "#ef4444",
+          "circle-stroke-width": 2,
+          "circle-stroke-opacity": 0.7,
           "circle-emissive-strength": 1,
         },
       });
@@ -146,9 +162,9 @@ export function OrganizationLiveMap({
         filter: ["all", ["get", "active"], ["!", ["get", "selected"]]],
         paint: {
           "circle-color": "#e53935",
-          "circle-radius": 8,
+          "circle-radius": 10,
           "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 2.5,
+          "circle-stroke-width": 3,
           "circle-emissive-strength": 1,
         },
       });
@@ -159,7 +175,7 @@ export function OrganizationLiveMap({
         filter: ["get", "selected"],
         paint: {
           "circle-color": "rgba(229, 57, 53, 0.28)",
-          "circle-radius": 15,
+          "circle-radius": 19,
           "circle-stroke-color": "#ef4444",
           "circle-stroke-width": 2.5,
           "circle-emissive-strength": 1,
@@ -172,9 +188,9 @@ export function OrganizationLiveMap({
         filter: ["get", "selected"],
         paint: {
           "circle-color": ["case", ["get", "active"], "#e53935", "#c52b25"],
-          "circle-radius": 9.5,
+          "circle-radius": 12,
           "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 2.5,
+          "circle-stroke-width": 3,
           "circle-emissive-strength": 1,
         },
       });
@@ -324,6 +340,27 @@ export function OrganizationLiveMap({
       duration: 450,
     });
   }, [following, selectedPoint?.latitude, selectedPoint?.longitude, selectedPoint?.uid, mapStatus]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || mapStatus !== "ready" || liveCount === 0) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    let frame = 0;
+    const step = (now: number) => {
+      if (typeof map.setPaintProperty === "function" && map.getLayer?.(LAYER_LIVE_PULSE)) {
+        const t = (now % 2200) / 2200;
+        const eased = 1 - (1 - t) * (1 - t);
+        map.setPaintProperty(LAYER_LIVE_PULSE, "circle-radius", 10 + 14 * eased);
+        map.setPaintProperty(LAYER_LIVE_PULSE, "circle-opacity", 0.4 * (1 - t));
+        map.setPaintProperty(LAYER_LIVE_PULSE, "circle-stroke-opacity", 0.75 * (1 - t));
+      }
+      frame = window.requestAnimationFrame(step);
+    };
+    frame = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(frame);
+  }, [mapStatus, liveCount]);
 
   function fitPoints(
     map: MapboxMap,
