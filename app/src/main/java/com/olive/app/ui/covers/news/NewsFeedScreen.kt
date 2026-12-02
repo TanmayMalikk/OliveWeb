@@ -119,15 +119,24 @@ internal fun NewsFeed(
                 when (tab) {
                     "Account" -> {
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(
-                                    stringResource(R.string.account),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontFamily = FontFamily.Serif,
-                                    modifier = Modifier.semantics { heading() })
-                                Text(
-                                    stringResource(R.string.manage_the_profile_details_shown_in_daily_digest),
-                                    color = Muted
+                            Box(Modifier.fillMaxWidth()) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(end = 60.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Text(
+                                        stringResource(R.string.account),
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        fontFamily = FontFamily.Serif,
+                                        modifier = Modifier.semantics { heading() })
+                                    Text(
+                                        stringResource(R.string.manage_the_profile_details_shown_in_daily_digest),
+                                        color = Muted
+                                    )
+                                }
+                                com.olive.app.ui.shared.AppearancePullChain(
+                                    modifier = Modifier.align(Alignment.TopEnd),
+                                    chainLength = 56.dp,
                                 )
                             }
                         }

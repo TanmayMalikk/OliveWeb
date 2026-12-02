@@ -4,4 +4,6 @@
     <string name="appearance_system">Use system default</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_dark">Dark</string>
+    <string name="appearance_pull_chain_to_dark">Pull chain to switch to dark mode</string>
+    <string name="appearance_pull_chain_to_light">Pull chain to switch to light mode</string>
 </resources>

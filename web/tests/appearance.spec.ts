@@ -51,11 +51,16 @@ for (const mode of ["LIGHT", "DARK"] as const) {
 test("appearance control persists and follows live system changes", async ({ page }) => {
   await page.emulateMedia({colorScheme: "light"});
   await page.goto("/tests/appearance.html");
-  await page.getByRole("radio", {name: "Dark", exact: true}).check();
+  const pullChain = page.getByTestId("appearance-pull-chain");
+  await pullChain.click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(pullChain).toHaveAttribute("aria-pressed", "true");
   await page.reload();
-  await expect(page.getByRole("radio", {name: "Dark", exact: true})).toBeChecked();
-  await page.getByRole("radio", {name: "Use system default"}).check();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(pullChain).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => localStorage.removeItem("olive-appearance"));
+  await page.reload();
+  await page.emulateMedia({colorScheme: "light"});
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({colorScheme: "dark"});
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

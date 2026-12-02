@@ -5,6 +5,7 @@ package com.olive.app.ui.users.user.account
 import com.olive.app.ui.shared.OliveButton as Button
 import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -149,39 +150,39 @@ internal fun SettingsEditor(session: SessionViewModel, profile: UserProfile) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SafeBack(session)
-            SettingsHeading(Modifier.weight(1f))
-        }
-        SecondaryScrollableTabRow(
-            selectedTabIndex = tabs.indexOf(activeTab),
-            edgePadding = 8.dp
-        ) {
-            tabs.forEach { tab ->
-                Tab(
-                    selected = tab == activeTab,
-                    onClick = {
-                        if (tab != activeTab) {
-                            keyboard?.hide()
-                            focus.clearFocus()
-                            selectedTab = tab
-                        }
-                    },
-                    modifier = Modifier.walkthroughTarget(tab.tag).testTag(tab.tag),
-                    text = { Text(uiText(tab.label)) }
-                )
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SafeBack(session)
+                SettingsHeading(Modifier.weight(1f))
             }
-        }
-        key(activeTab) {
-            FormColumn {
-                when (activeTab) {
-                    SettingsCategory.Profile -> {
-                        com.olive.app.ui.shared.AppearanceSettings()
-                        if (userRole) SettingsSection(uiText(R.string.settings_category_cover_entry), targetId = "settings_card_cover_entry") {
+            SecondaryScrollableTabRow(
+                selectedTabIndex = tabs.indexOf(activeTab),
+                edgePadding = 8.dp
+            ) {
+                tabs.forEach { tab ->
+                    Tab(
+                        selected = tab == activeTab,
+                        onClick = {
+                            if (tab != activeTab) {
+                                keyboard?.hide()
+                                focus.clearFocus()
+                                selectedTab = tab
+                            }
+                        },
+                        modifier = Modifier.walkthroughTarget(tab.tag).testTag(tab.tag),
+                        text = { Text(uiText(tab.label)) }
+                    )
+                }
+            }
+            key(activeTab) {
+                FormColumn {
+                    when (activeTab) {
+                        SettingsCategory.Profile -> {
+                            if (userRole) SettingsSection(uiText(R.string.settings_category_cover_entry), targetId = "settings_card_cover_entry") {
                             // Change the visible app and launcher icon here; add new covers to CoverType and CoverLauncher.
                             CoverPicker(
                                 session.coverType,
@@ -532,6 +533,10 @@ internal fun SettingsEditor(session: SessionViewModel, profile: UserProfile) {
                 AppVersionFooter()
             }
         }
+        }
+        com.olive.app.ui.shared.AppearancePullChain(
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp),
+        )
     }
 
 }

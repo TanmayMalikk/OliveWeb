@@ -1,6 +1,5 @@
 // All safe-app roles: shows account and privacy settings.
 import { useEffect, useState } from "react";
-import { AppearanceSettings } from "../../../components/AppearanceSettings";
 import { Copy, RefreshCw } from "lucide-react";
 import { useSession } from "../../../session/SessionProvider";
 import { idleTimeoutOptions } from "../../../session/useSessionSecurity";
@@ -54,7 +53,6 @@ export default function Settings() {
         </div>
       )}
       <div className="settings-row settings-row-compact">
-        <AppearanceSettings />
         {p.role === "USER" && (
           <section className="panel" data-walkthrough-id="settings-privacy">
             <h2>Privacy</h2>

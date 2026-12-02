@@ -140,30 +140,36 @@ internal fun DiscreetCoverEntry(
 internal fun CoverSettingsPage(session: SessionViewModel, onBack: () -> Unit) {
     val scrollState = rememberScrollState()
     val back = rememberOliveBack(onBack = onBack)
-    Scaffold(
-        containerColor = Cream,
-        modifier = Modifier.oliveBackPreview(back),
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Cream),
-            )
-        },
-    ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).oliveScrollbar(scrollState)
-                .verticalScroll(scrollState).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            CoverAccountPanel(session)
-            AppVersionFooter()
+    Box(Modifier.fillMaxSize().oliveBackPreview(back)) {
+        Scaffold(
+            containerColor = Cream,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.settings)) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Cream),
+                )
+            },
+        ) { padding ->
+            Column(
+                Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).oliveScrollbar(scrollState)
+                    .verticalScroll(scrollState).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                CoverAccountPanel(session)
+                AppVersionFooter()
+            }
         }
+        com.olive.app.ui.shared.AppearancePullChain(
+            modifier = Modifier.align(Alignment.TopEnd)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(end = 8.dp),
+        )
     }
 }
 
@@ -185,7 +191,6 @@ internal fun CoverAccountPanel(session: SessionViewModel) {
         coverShake,
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        com.olive.app.ui.shared.AppearanceSettings()
         Text("@${session.coverUsername}")
         OutlinedTextField(
             fullName,
