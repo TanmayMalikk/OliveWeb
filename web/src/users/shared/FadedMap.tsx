@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Map as MapboxMap, Marker } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { mapboxStyleForTheme, useIsDarkTheme } from "./mapTheme";
 
 type Coordinates = { latitude: number; longitude: number };
 type MapProps = {
@@ -12,7 +13,6 @@ type MapProps = {
 };
 
 const DEFAULT_CENTER: [number, number] = [-113.4938, 53.5461];
-const STYLE = "mapbox://styles/tanmaymalik/cmwn3afx4002m01sr80u4bzdl";
 const lngLat = ({ longitude, latitude }: Coordinates): [number, number] => [longitude, latitude];
 
 export function FadedMap(props: MapProps) {
@@ -22,6 +22,11 @@ export function FadedMap(props: MapProps) {
   const latest = useRef(props);
   const movePins = useRef<(() => void) | null>(null);
   const centerMap = useRef<((position: Coordinates) => void) | null>(null);
+  const mapRef = useRef<MapboxMap | null>(null);
+  const dark = useIsDarkTheme();
+  const darkRef = useRef(dark);
+  darkRef.current = dark;
+  const appliedDarkRef = useRef<boolean | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   latest.current = props;
@@ -42,6 +47,8 @@ export function FadedMap(props: MapProps) {
       window.clearTimeout(timeout);
       movePins.current = null;
       centerMap.current = null;
+      mapRef.current = null;
+      appliedDarkRef.current = null;
       incidentPin?.remove();
       currentPin?.remove();
       instance?.remove();
@@ -57,10 +64,12 @@ export function FadedMap(props: MapProps) {
       if (!active) return;
       if (!mapbox.supported()) return unavailable();
       const first = initial.current;
-      const map = instance = new mapbox.Map({
+      const initialDark = darkRef.current;
+      appliedDarkRef.current = initialDark;
+      const map = mapRef.current = instance = new mapbox.Map({
         container,
         accessToken: token,
-        style: STYLE,
+        style: mapboxStyleForTheme(initialDark),
         center: first ? lngLat(first) : DEFAULT_CENTER,
         zoom: first ? 14 : 9,
         maxZoom: 18,
@@ -115,6 +124,13 @@ export function FadedMap(props: MapProps) {
       dispose();
     };
   }, [attempt]);
+
+  useEffect(() => {
+    const map = mapRef.current as (MapboxMap & { setStyle?: (style: string) => void }) | null;
+    if (!map || appliedDarkRef.current === dark) return;
+    appliedDarkRef.current = dark;
+    map.setStyle?.(mapboxStyleForTheme(dark));
+  }, [dark]);
 
   useEffect(() => {
     movePins.current?.();

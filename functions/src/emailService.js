@@ -71,7 +71,7 @@ function getTransport(config) {
   return cachedTransport;
 }
 
-function buildEmail({ subject, heading, paragraphs = [], footerNote = "" }) {
+function buildEmail({ subject, heading, paragraphs = [], footerNote = "", brand = "Olive Branch" }) {
   const safeSubject = text(subject, 200);
   const safeHeading = text(heading || subject, 200);
   const cleanParagraphs = paragraphs
@@ -88,7 +88,7 @@ function buildEmail({ subject, heading, paragraphs = [], footerNote = "" }) {
     "<!doctype html>",
     '<html lang="en"><body style="margin:0;padding:24px;background:#f5f6f1;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;">',
     '<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #d6dfd2;border-radius:12px;padding:24px;">',
-    '<p style="margin:0 0 8px;color:#486137;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">Olive Branch</p>',
+    `<p style="margin:0 0 8px;color:#486137;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">${escapeHtml(brand)}</p>`,
     `<h1 style="margin:0 0 16px;color:#1b241a;font-size:20px;line-height:1.3;">${escapeHtml(safeHeading)}</h1>`,
     htmlParagraphs,
     `<hr style="border:none;border-top:1px solid #e4ebe1;margin:20px 0 14px;" />`,
@@ -98,7 +98,7 @@ function buildEmail({ subject, heading, paragraphs = [], footerNote = "" }) {
   return { subject: safeSubject, text: textBody, html };
 }
 
-async function sendEmail({ to, subject, text: textBody, html }) {
+async function sendEmail({ to, subject, text: textBody, html, coverBrand }) {
   const recipient = text(to, 254).toLowerCase();
   if (!validEmail(recipient)) {
     return { sent: false, reason: "invalid_recipient" };
@@ -109,8 +109,10 @@ async function sendEmail({ to, subject, text: textBody, html }) {
     return { sent: false, reason: "not_configured" };
   }
   const transport = getTransport(config);
+  const approvedCoverBrand = ["Daily Digest", "Olive Fitness"].includes(coverBrand) ? coverBrand : null;
+  const senderAddress = config.from.match(/<([^>]+)>/)?.[1] || (validEmail(config.from) ? config.from : config.user);
   const info = await transport.sendMail({
-    from: config.from,
+    from: approvedCoverBrand ? {name: approvedCoverBrand, address: senderAddress} : config.from,
     to: recipient,
     subject,
     text: textBody,
@@ -176,6 +178,12 @@ async function sendEmailOnce(dedupKey, meta, mail) {
     throw error;
   }
   try {
+    // Derive disguise from trusted account data; never trust a requested sender label.
+    const user = meta?.uid ? await auth.getUser(meta.uid) : null;
+    if (user && roleFromUser(user) === "USER") {
+      const profile = await readProfile(meta.uid);
+      mail = {...mail, ...buildCoverEmail(profile?.coverType, eventType, mail.text)};
+    }
     const result = await sendEmail(mail);
     if (!result.sent) {
       await ref.delete().catch(() => {});
@@ -189,6 +197,22 @@ async function sendEmailOnce(dedupKey, meta, mail) {
     await ref.delete().catch(() => {});
     throw error;
   }
+}
+
+function buildCoverEmail(coverType, eventType, originalText = "") {
+  const brand = coverType === "NEWS" ? "Daily Digest" : "Olive Fitness";
+  const security = eventType === "cross_device_signin";
+  const update = eventType === "app_update";
+  const deviceType = /Device type: (App \(Android\)|Web)/.exec(originalText)?.[1];
+  const timestamp = /Time: (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC)/.exec(originalText)?.[1];
+  const heading = security ? "New device signed in" : update ? "App update available" : "You have an update";
+  const paragraphs = security
+    ? [`A new device signed in to your ${brand} account.`, ...(deviceType ? [`Device type: ${deviceType}`] : []),
+      ...(timestamp ? [`Time: ${timestamp}`] : []), "If this was not you, open the app and change your password in Settings."]
+    : update ? ["A new app version is available. Open the app to check for updates."]
+      : ["Open the app to view your latest updates."];
+  return {...buildEmail({subject: `${brand}: ${heading}`, heading, paragraphs, brand,
+    footerNote: "You receive these emails because you enabled account email notifications. Manage your preferences in the app."}), coverBrand: brand};
 }
 
 async function claimCooldown(cooldownKey, windowMs, now = Date.now()) {
@@ -215,6 +239,7 @@ module.exports = {
   resolveEmailRecipient,
   claimCooldown,
   _test: {
+    buildCoverEmail,
     _setTransportFactory,
     readSmtpConfig,
     logDocId,

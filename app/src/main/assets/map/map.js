@@ -1,6 +1,12 @@
 // Safe-app users and safe contacts: Google-Maps-style native 60fps Mapbox GL v3 map engine.
 const mapEl = document.getElementById('map');
-const token = new URLSearchParams(location.hash.slice(1)).get('mapbox');
+const hashParams = new URLSearchParams(location.hash.slice(1));
+const token = hashParams.get('mapbox');
+const LIGHT_STYLE = 'mapbox://styles/tanmaymalik/cmwn3afx4002m01sr80u4bzdl';
+const DARK_STYLE = 'mapbox://styles/tanmaymalik/cmx5fcbnq000f01ss1qnz3jbn';
+let darkTheme = hashParams.get('theme') === 'dark';
+document.documentElement.dataset.theme = darkTheme ? 'dark' : 'light';
+function currentStyleUrl() { return darkTheme ? DARK_STYLE : LIGHT_STYLE; }
 const EARTH_RADIUS_M = 6371000;
 
 let mbMap = null;
@@ -36,6 +42,18 @@ let pendingServicesCall = null;
 let pendingRouteCall = null;
 let pendingSelectionCall = null;
 let pendingFollowCall = null;
+let activeRouteCoords = [];
+let routeInitialBearing = null;
+
+function computeBearingDegrees(fromLat, fromLng, toLat, toLng) {
+  const rad = Math.PI / 180;
+  const lat1 = fromLat * rad;
+  const lat2 = toLat * rad;
+  const dLng = (toLng - fromLng) * rad;
+  const y = Math.sin(dLng) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+  return normalizeDeg(Math.atan2(y, x) * (180 / Math.PI));
+}
 
 function reportError() {
   document.title = 'olive-map-error';
@@ -115,7 +133,9 @@ function updateHeadingCameraLoop() {
     return;
   }
   const curBearing = mbMap.getBearing();
-  const targetBearing = userHeadingDeg !== null && Number.isFinite(userHeadingDeg) ? userHeadingDeg : curBearing;
+  const targetBearing = (userHeadingDeg !== null && Number.isFinite(userHeadingDeg))
+    ? userHeadingDeg
+    : ((navigatingActive && routeInitialBearing !== null) ? routeInitialBearing : curBearing);
   const bDelta = shortestDelta(curBearing, targetBearing);
   const bearingMoving = Math.abs(bDelta) >= 0.15;
   const nextBearing = bearingMoving ? curBearing + bDelta * 0.2 : targetBearing;
@@ -127,12 +147,18 @@ function updateHeadingCameraLoop() {
 
   let centerMoved = false;
   let nextCenter = null;
-  if (followEnabled && followUid && markerCoords[followUid]) {
-    const pos = markerCoords[followUid];
-    const c = mbMap.getCenter();
-    if (haversineMeters(c.lat, c.lng, pos.lat, pos.lng) >= 0.4) {
-      nextCenter = [pos.lng, pos.lat];
-      centerMoved = true;
+  if (followEnabled) {
+    const trackedPos = (followUid && markerCoords[followUid])
+      ? markerCoords[followUid]
+      : (navigatingActive && activeRouteCoords.length
+          ? { lat: activeRouteCoords[0][0], lng: activeRouteCoords[0][1] }
+          : null);
+    if (trackedPos) {
+      const c = mbMap.getCenter();
+      if (haversineMeters(c.lat, c.lng, trackedPos.lat, trackedPos.lng) >= 0.4) {
+        nextCenter = [trackedPos.lng, trackedPos.lat];
+        centerMoved = true;
+      }
     }
   }
 
@@ -299,6 +325,19 @@ window.oliveResizeTo = function (height) {
   if (mbMap) mbMap.resize();
 };
 
+window.oliveSetTheme = function (isDark) {
+  const nextDark = Boolean(isDark);
+  document.documentElement.dataset.theme = nextDark ? 'dark' : 'light';
+  if (nextDark === darkTheme) return;
+  darkTheme = nextDark;
+  if (!mbMap) return;
+  if (pendingPointsCall) pendingPointsCall = [pendingPointsCall[0], false, pendingPointsCall[2]];
+  if (pendingServicesCall) pendingServicesCall = [pendingServicesCall[0], false];
+  if (pendingRouteCall) pendingRouteCall = [pendingRouteCall[0], false];
+  styleLoaded = false;
+  mbMap.setStyle(currentStyleUrl());
+};
+
 window.oliveReportMapCenter = function () {
   if (!window.OliveMapViewport || !mbMap) return;
   const c = mbMap.getCenter();
@@ -314,6 +353,10 @@ window.oliveSetHeading = function (degrees, enabled, navigating) {
   const modeChanged = headingUp !== nextHeadingUp;
   headingUp = nextHeadingUp;
   if (nextHeadingUp) {
+    if (navigatingActive && modeChanged) {
+      followEnabled = true;
+      followFocusPending = true;
+    }
     if (modeChanged || !cameraLoopFrame) startHeadingCameraLoop();
   } else {
     stopHeadingCameraLoop();
@@ -343,14 +386,37 @@ window.oliveZoomOut = function () {
   if (mbMap) mbMap.zoomOut({ duration: 220 });
 };
 
-window.oliveRecenter = function () {
-  if (!mbMap || !points.length) return;
-  const target = points[0];
-  mbMap.easeTo({
-    center: [target.longitude, target.latitude],
-    zoom: Math.max(mbMap.getZoom(), 14.5),
-    duration: 450
-  });
+window.oliveRecenter = function (resumeNavigation) {
+  if (!mbMap) return;
+  const ownPoint = points.find(point => point.own) ||
+    (followUid && points.find(point => (point.uid || point.name) === followUid)) ||
+    points[0] ||
+    (activeRouteCoords.length
+      ? { latitude: activeRouteCoords[0][0], longitude: activeRouteCoords[0][1] }
+      : null);
+  if (!ownPoint) return;
+  if (resumeNavigation || navigatingActive) {
+    followEnabled = true;
+    headingUp = true;
+    followFocusPending = true;
+    const targetBearing = (userHeadingDeg !== null && Number.isFinite(userHeadingDeg))
+      ? userHeadingDeg
+      : (routeInitialBearing !== null ? routeInitialBearing : mbMap.getBearing());
+    mbMap.easeTo({
+      center: [ownPoint.longitude, ownPoint.latitude],
+      zoom: Math.max(mbMap.getZoom(), 16.5),
+      pitch: 42,
+      bearing: targetBearing,
+      duration: 450
+    });
+    startHeadingCameraLoop();
+  } else {
+    mbMap.easeTo({
+      center: [ownPoint.longitude, ownPoint.latitude],
+      zoom: Math.max(mbMap.getZoom(), 15),
+      duration: 450
+    });
+  }
 };
 
 window.oliveSetFollow = function (enabled, uid, focusClose, fromPointsSync) {
@@ -573,8 +639,18 @@ window.oliveSetServices = function (services, fit) {
 
 window.oliveSetRoute = function (coordinates, fitRoute) {
   pendingRouteCall = [coordinates, !!fitRoute];
-  if (!mbMap || !styleLoaded) return;
   const line = coordinates || [];
+  activeRouteCoords = line;
+  routeInitialBearing = null;
+  if (line.length > 1) {
+    for (let i = 1; i < line.length; i++) {
+      if (haversineMeters(line[0][0], line[0][1], line[i][0], line[i][1]) >= 5) {
+        routeInitialBearing = computeBearingDegrees(line[0][0], line[0][1], line[i][0], line[i][1]);
+        break;
+      }
+    }
+  }
+  if (!mbMap || !styleLoaded) return;
   const source = mbMap.getSource('olive-route-source');
   if (!source) return;
   if (line.length > 1) {
@@ -590,7 +666,12 @@ window.oliveSetRoute = function (coordinates, fitRoute) {
       }]
     });
     if (fitRoute) {
-      if (headingUp && followEnabled) {
+      if (navigatingActive) {
+        headingUp = true;
+        followEnabled = true;
+        followFocusPending = true;
+        window.oliveRecenter(true);
+      } else if (headingUp && followEnabled) {
         followFocusPending = true;
         startHeadingCameraLoop();
       } else {
@@ -637,7 +718,7 @@ function startMap() {
     mbMap = new mapboxgl.Map({
       container: 'map',
       accessToken: token,
-      style: 'mapbox://styles/tanmaymalik/cmwn3afx4002m01sr80u4bzdl',
+      style: currentStyleUrl(),
       center: [-113.4938, 53.5461],
       zoom: 12,
       minZoom: 1,
@@ -707,42 +788,77 @@ function startMap() {
   mbMap.on('style.load', function () {
     styleLoaded = true;
     const empty = { type: 'FeatureCollection', features: [] };
-    mbMap.addSource('olive-accuracy-source', { type: 'geojson', data: empty });
-    mbMap.addLayer({
-      id: 'olive-accuracy-fill',
-      type: 'fill',
-      source: 'olive-accuracy-source',
-      paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.1 }
-    });
-    mbMap.addLayer({
-      id: 'olive-accuracy-stroke',
-      type: 'line',
-      source: 'olive-accuracy-source',
-      paint: { 'line-color': ['get', 'color'], 'line-width': 1.2, 'line-opacity': 0.45 }
-    });
-    mbMap.addSource('olive-trails-source', { type: 'geojson', data: empty });
-    mbMap.addLayer({
-      id: 'olive-trails-layer',
-      type: 'line',
-      source: 'olive-trails-source',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-opacity': 0.78 }
-    });
-    mbMap.addSource('olive-route-source', { type: 'geojson', data: empty });
-    mbMap.addLayer({
-      id: 'olive-route-casing',
-      type: 'line',
-      source: 'olive-route-source',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#0d47a1', 'line-width': 9, 'line-opacity': 0.9 }
-    });
-    mbMap.addLayer({
-      id: 'olive-route-line',
-      type: 'line',
-      source: 'olive-route-source',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#1a73e8', 'line-width': 5.5, 'line-opacity': 0.95 }
-    });
+    if (!mbMap.getSource('olive-accuracy-source')) {
+      mbMap.addSource('olive-accuracy-source', { type: 'geojson', data: empty });
+      mbMap.addLayer({
+        id: 'olive-accuracy-fill',
+        type: 'fill',
+        source: 'olive-accuracy-source',
+        paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.1 }
+      });
+      mbMap.addLayer({
+        id: 'olive-accuracy-stroke',
+        type: 'line',
+        source: 'olive-accuracy-source',
+        paint: { 'line-color': ['get', 'color'], 'line-width': 1.2, 'line-opacity': 0.45 }
+      });
+    }
+    if (!mbMap.getSource('olive-trails-source')) {
+      mbMap.addSource('olive-trails-source', { type: 'geojson', data: empty });
+      mbMap.addLayer({
+        id: 'olive-trails-layer',
+        type: 'line',
+        source: 'olive-trails-source',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ['get', 'color'],
+          'line-width': 4,
+          'line-opacity': 0.78,
+          'line-emissive-strength': darkTheme ? 1 : 0
+        }
+      });
+    }
+    if (!mbMap.getSource('olive-route-source')) {
+      mbMap.addSource('olive-route-source', { type: 'geojson', data: empty });
+      if (darkTheme) {
+        mbMap.addLayer({
+          id: 'olive-route-glow',
+          type: 'line',
+          source: 'olive-route-source',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#7DD3FC',
+            'line-width': 16,
+            'line-opacity': 0.32,
+            'line-emissive-strength': 1
+          }
+        });
+      }
+      mbMap.addLayer({
+        id: 'olive-route-casing',
+        type: 'line',
+        source: 'olive-route-source',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': darkTheme ? '#0C4A6E' : '#0d47a1',
+          'line-width': darkTheme ? 10.5 : 9,
+          'line-opacity': darkTheme ? 0.95 : 0.9,
+          'line-emissive-strength': darkTheme ? 0.9 : 0
+        }
+      });
+      mbMap.addLayer({
+        id: 'olive-route-line',
+        type: 'line',
+        source: 'olive-route-source',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': darkTheme ? '#7DD3FC' : '#1a73e8',
+          'line-width': darkTheme ? 7 : 5.5,
+          'line-opacity': darkTheme ? 1.0 : 0.95,
+          'line-emissive-strength': darkTheme ? 1 : 0
+        }
+      });
+    }
 
     if (pendingPointsCall) window.oliveSetPoints(...pendingPointsCall);
     if (pendingServicesCall) window.oliveSetServices(...pendingServicesCall);

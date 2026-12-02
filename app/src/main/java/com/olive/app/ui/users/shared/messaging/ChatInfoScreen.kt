@@ -191,7 +191,9 @@ internal fun ChatInfoDialog(
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {
                 Row(
-                    Modifier.fillMaxWidth().background(Color.White)
+                    Modifier.fillMaxWidth().background(
+                        if (LocalOliveDark.current) MaterialTheme.colorScheme.surfaceContainerLow else Paper
+                    )
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -286,7 +288,7 @@ internal fun ChatInfoDialog(
                             Surface(
                                 modifier = Modifier.size(72.dp),
                                 shape = RoundedCornerShape(22.dp),
-                                color = OliveGreen,
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                                 shadowElevation = 5.dp,
                             ) {
                                 Icon(
@@ -296,7 +298,7 @@ internal fun ChatInfoDialog(
                                         else -> Icons.Outlined.PersonOutline
                                     },
                                     null,
-                                    tint = Color.White,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.padding(20.dp),
                                 )
                             }
@@ -336,7 +338,7 @@ internal fun ChatInfoDialog(
                             else -> conversation.participantUsernames[uid].orEmpty().ifBlank { stringResource(R.string.account) }
                         }
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            colors = CardDefaults.cardColors(containerColor = ElevatedPaper),
                             border = BorderStroke(1.dp, ChatBorder),
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth().testTag("chat_member_$uid"),
@@ -351,11 +353,11 @@ internal fun ChatInfoDialog(
                                     Surface(
                                         modifier = Modifier.fillMaxSize(),
                                         shape = CircleShape,
-                                        color = OliveGreen.copy(alpha = .14f),
+                                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = .14f),
                                     ) {}
                                     Text(
                                         name.firstOrNull()?.uppercase().orEmpty(),
-                                        color = OliveGreen,
+                                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                                         style = MaterialTheme.typography.titleMedium,
                                     )
                                 }
@@ -434,7 +436,7 @@ internal fun ChatInfoDialog(
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = ChatDangerRed,
                                 ),
-                                border = BorderStroke(1.dp, ChatDangerRed.copy(alpha = .45f)),
+                                border = BorderStroke(1.dp, ChatDangerRed),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth().height(52.dp)
                                     .testTag("chat_request_staff"),

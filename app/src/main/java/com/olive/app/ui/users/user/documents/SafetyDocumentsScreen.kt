@@ -205,7 +205,7 @@ internal fun SafetyDocumentsScreen(session: SessionViewModel) {
                 Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(Icons.Outlined.FolderOpen, null, Modifier.size(36.dp), tint = OliveGreen)
+                Icon(Icons.Outlined.FolderOpen, null, Modifier.size(36.dp), tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                 Text(
                     stringResource(R.string.documents_empty),
                     style = MaterialTheme.typography.titleMedium
@@ -553,7 +553,7 @@ internal fun PendingUploadCard(
                 Icon(
                     Icons.Outlined.CloudUpload,
                     null,
-                    tint = if (retryable) MaterialTheme.colorScheme.error else OliveGreen
+                    tint = if (retryable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
                 Column(Modifier.weight(1f)) {
                     Text(upload.name, style = MaterialTheme.typography.titleMedium, maxLines = 2)
@@ -757,7 +757,7 @@ internal fun SafetyDocumentCard(
                     OfflineMediaAvailability.AVAILABLE -> Text(
                         stringResource(R.string.documents_available_offline),
                         style = MaterialTheme.typography.labelSmall,
-                        color = OliveGreen,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     )
                     OfflineMediaAvailability.RECENT_AVAILABLE -> Text(
                         stringResource(R.string.documents_recently_cached),

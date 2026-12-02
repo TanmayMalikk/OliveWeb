@@ -1,6 +1,7 @@
 // All safe-app roles: opens the safe-app entry page from a private link.
 import { useState } from "react";
 import { Copy, Check, ArrowRight } from "lucide-react";
+import { ThemeToggle } from "../../../components/AppearanceSettings";
 import { Button, Logo, Branch } from "../../../components/SharedComponents";
 import { useSession } from "../../../session/SessionProvider";
 export default function EntryLink() {
@@ -8,8 +9,14 @@ export default function EntryLink() {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   return (
-    <main id="main" className="link-page">
-      <Logo />
+    <div className="access-page">
+      <header className="access-header">
+        <Logo small />
+        <div className="access-header-actions">
+          <ThemeToggle />
+        </div>
+      </header>
+      <main id="main" className="link-page">
       <div className="panel personal-link-panel">
         <Branch />
         <span className="eyebrow">KEEP THIS SOMEWHERE YOU TRUST</span>
@@ -54,6 +61,7 @@ export default function EntryLink() {
           Continue to my cover <ArrowRight size={17} />
         </Button>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }

@@ -24,9 +24,13 @@ import com.google.android.gms.location.Priority
 import com.google.firebase.database.DatabaseReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.olive.app.R
+import com.olive.app.data.location.DeviceCoordinates
 import com.olive.app.data.location.LocationDatabase
+import com.olive.app.data.location.LocationFilterOutcome
+import com.olive.app.data.location.LocationStabilityFilter
 import com.olive.app.data.location.LocationTrailPoint
 import com.olive.app.data.location.MapLocationPoint
+import com.olive.app.data.location.toDeviceCoordinates
 import com.olive.app.notification.OliveNotificationManager
 import com.olive.app.security.EncryptedVault
 import com.olive.app.security.EncryptionUtils
@@ -48,7 +52,7 @@ class LiveLocationService : Service() {
     private var rootReference: DatabaseReference? = null
     private var liveReference: DatabaseReference? = null
     private var trailReference: DatabaseReference? = null
-    private var lastUploaded: Location? = null
+    private val stabilityFilter = LocationStabilityFilter()
     private var lastUploadAt = 0L
     private var lastMotionAt = 0L
     private var lastTrailPruneAt = 0L
@@ -130,6 +134,9 @@ class LiveLocationService : Service() {
         if (intent?.getBooleanExtra(RESET_TRAIL, false) == true) {
             trailReference?.removeValue()
             LiveLocationState.update(null)
+            stabilityFilter.reset()
+            lastUploadAt = 0L
+            lastMotionAt = 0L
         }
         liveReference?.onDisconnect()?.updateChildren(mapOf("active" to false))
         startForeground(NOTIFICATION_ID, notification())
@@ -138,8 +145,9 @@ class LiveLocationService : Service() {
             return START_NOT_STICKY
         }
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, MOVING_SAMPLE_MILLIS)
-            .setMinUpdateIntervalMillis(1_000L).setMaxUpdateDelayMillis(3_000L)
-            .setMinUpdateDistanceMeters(1f)
+            .setMinUpdateIntervalMillis(1_000L).setMaxUpdateDelayMillis(MAX_DELAY_MILLIS)
+            .setMinUpdateDistanceMeters(0f)
+            .setGranularity(Granularity.GRANULARITY_FINE)
             .setWaitForAccurateLocation(true).build()
         fused.removeLocationUpdates(callback)
         // Use the fallback when on start command is unavailable.
@@ -161,50 +169,75 @@ class LiveLocationService : Service() {
      */
     private fun handleLocation(location: Location) {
         val now = System.currentTimeMillis()
-        val moved = lastUploaded?.distanceTo(location)?.let { it >= 3f } ?: true
         if (expiresAt <= now) {
             stopSharing()
             return
         }
-        if (moved || location.speed >= .7f) lastMotionAt = now
-        if (lastMotionAt == 0L) lastMotionAt = now
-        val stationary = now - lastMotionAt >= 120_000L
-        val interval = if (stationary) STATIONARY_UPLOAD_MILLIS else MOVING_UPLOAD_MILLIS
-        if (lastUploaded != null && !moved && now - lastUploadAt < interval) return
-        lastUploaded = location
+        val outcome = stabilityFilter.evaluate(location.toDeviceCoordinates(now), now)
+        val (coords, appendTrail) = when (outcome) {
+            LocationFilterOutcome.Rejected -> return
+            is LocationFilterOutcome.Initial -> {
+                lastMotionAt = now
+                outcome.coordinates to true
+            }
+            is LocationFilterOutcome.AnchorRefined -> outcome.coordinates to false
+            is LocationFilterOutcome.Stationary -> {
+                if (lastMotionAt == 0L) lastMotionAt = now
+                val stationary = now - lastMotionAt >= 120_000L
+                val interval = if (stationary) STATIONARY_UPLOAD_MILLIS else MOVING_UPLOAD_MILLIS
+                if (lastUploadAt > 0L && now - lastUploadAt < interval) return
+                outcome.anchor to false
+            }
+            is LocationFilterOutcome.Moving -> {
+                lastMotionAt = now
+                if (lastUploadAt > 0L && outcome.distanceMeters < IMMEDIATE_UPLOAD_DISTANCE_METERS &&
+                    now - lastUploadAt < MOVING_UPLOAD_MILLIS
+                ) {
+                    return
+                }
+                outcome.coordinates to true
+            }
+        }
+        uploadLocationFix(coords, appendTrail, now)
+    }
+
+    private fun uploadLocationFix(coords: DeviceCoordinates, appendTrail: Boolean, now: Long) {
         lastUploadAt = now
+        val accuracy = coords.accuracy ?: 0f
         val point = MapLocationPoint(
             ownerUid,
             displayName,
-            location.latitude,
-            location.longitude,
+            coords.latitude,
+            coords.longitude,
             now,
             true,
-            location.accuracy
+            coords.accuracy
         )
         val key = sessionKey ?: return
         val locationPayload =
-            JSONObject().put("name", displayName).put("latitude", location.latitude)
-                .put("longitude", location.longitude).put("accuracy", location.accuracy.toDouble())
+            JSONObject().put("name", displayName).put("latitude", coords.latitude)
+                .put("longitude", coords.longitude).put("accuracy", accuracy.toDouble())
                 .toString()
-        val trailPayload =
-            JSONObject().put("latitude", location.latitude).put("longitude", location.longitude)
-                .toString()
-        rootReference?.updateChildren(
-            mapOf(
-                "liveLocations/$ownerUid" to mapOf(
-                    "ciphertext" to EncryptionUtils.encryptText(locationPayload, key),
-                    "updatedAt" to now,
-                    "active" to true,
-                    "authorized" to authorized.associateWith { true }),
-                "liveLocationTrails/$ownerUid/$now" to mapOf(
-                    "ciphertext" to EncryptionUtils.encryptText(trailPayload, key),
-                    "updatedAt" to now
-                )
+        val updates = mutableMapOf<String, Any>(
+            "liveLocations/$ownerUid" to mapOf(
+                "ciphertext" to EncryptionUtils.encryptText(locationPayload, key),
+                "updatedAt" to now,
+                "active" to true,
+                "authorized" to authorized.associateWith { true }
             )
         )
-            ?.addOnSuccessListener { LiveLocationState.update(point) }
-        pruneExpiredTrail(now)
+        if (appendTrail) {
+            val trailPayload =
+                JSONObject().put("latitude", coords.latitude).put("longitude", coords.longitude)
+                    .toString()
+            updates["liveLocationTrails/$ownerUid/$now"] = mapOf(
+                "ciphertext" to EncryptionUtils.encryptText(trailPayload, key),
+                "updatedAt" to now
+            )
+        }
+        rootReference?.updateChildren(updates)
+            ?.addOnSuccessListener { LiveLocationState.update(point, appendTrail = appendTrail) }
+        if (appendTrail) pruneExpiredTrail(now)
     }
 
     /**
@@ -227,6 +260,9 @@ class LiveLocationService : Service() {
      */
     private fun stopSharing() {
         expiryHandler.removeCallbacks(expireSharing)
+        stabilityFilter.reset()
+        lastUploadAt = 0L
+        lastMotionAt = 0L
         if (::fused.isInitialized) fused.removeLocationUpdates(callback)
         if (ownerUid.isNotBlank()) {
             val reference = liveReference
@@ -291,7 +327,7 @@ class LiveLocationService : Service() {
     private fun notification(): Notification {
         return NotificationCompat.Builder(this, OliveNotificationManager.CHANNEL_LOCATION)
             .setSmallIcon(R.drawable.ic_notification_olive_branch)
-            .setContentTitle(getString(R.string.location_notification_title))
+            .setContentTitle(if (com.olive.app.notification.CoverNotificationIdentity.isDisguised(this)) com.olive.app.notification.CoverNotificationIdentity.title(this) else getString(R.string.location_notification_title))
             .setContentText(getString(R.string.location_notification_sharing_text))
             .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -307,8 +343,10 @@ class LiveLocationService : Service() {
         const val PING = "ping"
         const val RESET_TRAIL = "reset_trail"
         private const val NOTIFICATION_ID = 4102
-        private const val MOVING_SAMPLE_MILLIS = 2_000L
-        private const val MOVING_UPLOAD_MILLIS = 2_000L
+        private const val MOVING_SAMPLE_MILLIS = 1_000L
+        private const val MOVING_UPLOAD_MILLIS = 1_000L
+        private const val MAX_DELAY_MILLIS = 1_500L
+        private const val IMMEDIATE_UPLOAD_DISTANCE_METERS = 15f
         private const val STATIONARY_UPLOAD_MILLIS = 180_000L
         private const val TRAIL_WINDOW_MILLIS = 30 * 60_000L
         private const val TRAIL_PRUNE_INTERVAL_MILLIS = 60_000L
@@ -324,7 +362,7 @@ class AdminLocationService : Service() {
     private var ownerUid = ""
     private var displayName = ""
     private var reference: DatabaseReference? = null
-    private var lastUploaded: Location? = null
+    private val stabilityFilter = LocationStabilityFilter()
     private var lastUploadAt = 0L
     private val callback = object : LocationCallback() {
         /**
@@ -388,7 +426,8 @@ class AdminLocationService : Service() {
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, SAMPLE_MILLIS)
             .setMinUpdateIntervalMillis(MIN_SAMPLE_MILLIS)
             .setMaxUpdateDelayMillis(MAX_DELAY_MILLIS)
-            .setMinUpdateDistanceMeters(1f)
+            .setMinUpdateDistanceMeters(0f)
+            .setGranularity(Granularity.GRANULARITY_FINE)
             .setWaitForAccurateLocation(true)
             .build()
         fused.removeLocationUpdates(callback)
@@ -408,16 +447,30 @@ class AdminLocationService : Service() {
      */
     private fun publish(location: Location) {
         val now = System.currentTimeMillis()
-        val moved = lastUploaded?.distanceTo(location)?.let { it >= MIN_DISTANCE_METRES } ?: true
-        if (!moved && now - lastUploadAt < STATIONARY_UPLOAD_MILLIS) return
-        lastUploaded = location
+        val coords = when (val outcome = stabilityFilter.evaluate(location.toDeviceCoordinates(now), now)) {
+            LocationFilterOutcome.Rejected -> return
+            is LocationFilterOutcome.Initial -> outcome.coordinates
+            is LocationFilterOutcome.AnchorRefined -> outcome.coordinates
+            is LocationFilterOutcome.Stationary -> {
+                if (lastUploadAt > 0L && now - lastUploadAt < STATIONARY_UPLOAD_MILLIS) return
+                outcome.anchor
+            }
+            is LocationFilterOutcome.Moving -> {
+                if (lastUploadAt > 0L && outcome.distanceMeters < IMMEDIATE_UPLOAD_DISTANCE_METERS &&
+                    now - lastUploadAt < MOVING_UPLOAD_MILLIS
+                ) {
+                    return
+                }
+                outcome.coordinates
+            }
+        }
         lastUploadAt = now
         reference?.setValue(
             mapOf(
                 "name" to displayName.ifBlank { ownerUid },
-                "latitude" to location.latitude,
-                "longitude" to location.longitude,
-                "accuracy" to location.accuracy.toDouble(),
+                "latitude" to coords.latitude,
+                "longitude" to coords.longitude,
+                "accuracy" to (coords.accuracy ?: location.accuracy).toDouble(),
                 "updatedAt" to now,
                 "active" to true,
             )
@@ -428,6 +481,8 @@ class AdminLocationService : Service() {
      * Marks the last point offline, removes GPS callbacks, and clears the saved session.
      */
     private fun stopTracking() {
+        stabilityFilter.reset()
+        lastUploadAt = 0L
         if (fusedDelegate.isInitialized()) fused.removeLocationUpdates(callback)
         reference?.onDisconnect()?.cancel()
         reference?.updateChildren(mapOf("active" to false, "updatedAt" to System.currentTimeMillis()))
@@ -466,8 +521,8 @@ class AdminLocationService : Service() {
      */
     private fun notification(): Notification = NotificationCompat.Builder(this, OliveNotificationManager.CHANNEL_LOCATION)
         .setSmallIcon(R.drawable.ic_notification_olive_branch)
-        .setContentTitle(getString(R.string.location_notification_title))
-        .setContentText(getString(R.string.location_notification_text))
+        .setContentTitle(if (com.olive.app.notification.CoverNotificationIdentity.isDisguised(this)) com.olive.app.notification.CoverNotificationIdentity.title(this) else getString(R.string.location_notification_title))
+        .setContentText(getString(R.string.location_notification_sharing_text))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setSilent(true)
@@ -485,10 +540,11 @@ class AdminLocationService : Service() {
         private const val ACTION_STOP = "com.olive.app.location.STOP_ADMIN_LOCATION"
         private const val ADMIN_LOCATION_PATH = "adminLiveLocations"
         private const val NOTIFICATION_ID = 4103
-        private const val SAMPLE_MILLIS = 2_000L
+        private const val SAMPLE_MILLIS = 1_000L
         private const val MIN_SAMPLE_MILLIS = 1_000L
-        private const val MAX_DELAY_MILLIS = 3_000L
-        private const val MIN_DISTANCE_METRES = 3f
+        private const val MAX_DELAY_MILLIS = 1_500L
+        private const val MOVING_UPLOAD_MILLIS = 1_000L
+        private const val IMMEDIATE_UPLOAD_DISTANCE_METERS = 15f
         private const val STATIONARY_UPLOAD_MILLIS = 60_000L
 
         /**
@@ -592,7 +648,7 @@ internal object LiveLocationState {
      *
      * @param value Input value to store, parse, or format, or null when not provided.
      */
-    internal fun update(value: MapLocationPoint?) {
+    internal fun update(value: MapLocationPoint?, appendTrail: Boolean = true) {
         if (value == null) {
             mutable.value = null
             return
@@ -600,9 +656,13 @@ internal object LiveLocationState {
         val cutoff = value.updatedAt - TRAIL_WINDOW_MILLIS
         val prior = mutable.value?.takeIf { it.uid == value.uid }?.trail.orEmpty()
             .filter { it.updatedAt >= cutoff }
-        val next = LocationTrailPoint(value.latitude, value.longitude, value.updatedAt)
-        mutable.value = value.copy(trail = (prior + next).distinctBy { it.updatedAt }
-            .takeLast(MAX_TRAIL_POINTS))
+        val nextTrail = if (!appendTrail && prior.isNotEmpty()) {
+            prior.takeLast(MAX_TRAIL_POINTS)
+        } else {
+            val next = LocationTrailPoint(value.latitude, value.longitude, value.updatedAt)
+            (prior + next).distinctBy { it.updatedAt }.takeLast(MAX_TRAIL_POINTS)
+        }
+        mutable.value = value.copy(trail = nextTrail)
     }
 
     private const val TRAIL_WINDOW_MILLIS = 30 * 60_000L

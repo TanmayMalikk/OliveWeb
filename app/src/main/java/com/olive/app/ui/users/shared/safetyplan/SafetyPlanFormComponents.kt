@@ -90,7 +90,7 @@ internal fun SafetyChecklistProgress(prepared: Int, total: Int, summary: Boolean
             progress = { fraction },
             modifier = Modifier.fillMaxWidth().height(if (summary) 10.dp else 6.dp)
                 .border(1.dp, OliveDivider, CircleShape),
-            color = OliveGreen,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
             trackColor = SageGreen,
             strokeCap = StrokeCap.Round,
             drawStopIndicator = {},
@@ -269,7 +269,7 @@ private fun ChecklistRow(
                     color = if (item.checked) Muted else Ink,
                     textDecoration = if (item.checked) TextDecoration.LineThrough else null
                 ),
-                cursorBrush = SolidColor(OliveGreen),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 12.dp)
                     .testTag(if (index == 0) "safety_$sectionKey" else "safety_${sectionKey}_${item.id}")

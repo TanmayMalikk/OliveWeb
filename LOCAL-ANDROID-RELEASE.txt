@@ -1,6 +1,6 @@
 & {
-    $version = 'v4.1.2.97'
-    $releaseNotes = @('Polishing')
+    $version = 'v4.1.2.101'
+    $releaseNotes = @('Improve light and charcoal dark mode contrast across screens, forms, controls and walkthroughs')
     $mandatory = $true
 
     Set-Location -LiteralPath 'C:/Users/Tanma/StudioProjects/FinalPres'

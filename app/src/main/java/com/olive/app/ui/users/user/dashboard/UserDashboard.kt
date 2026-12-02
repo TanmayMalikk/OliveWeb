@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.olive.app.R
@@ -264,8 +265,9 @@ internal fun SafeSupportControls(
             enter = fadeIn(tween(180)),
             exit = fadeOut(tween(140))
         ) {
+            val scrimAlpha = if (LocalOliveDark.current) .68f else .28f
             Box(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = .22f))
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrimAlpha))
                     .clickable(enabled = expanded) { onExpanded(false) }.clearAndSetSemantics {})
         }
         // Grow from the trigger, then reveal the nearest option first. Compose respects the system animation scale.
@@ -335,7 +337,8 @@ internal fun SafeSupportControls(
                     Icons.Outlined.WarningAmber,
                     "support_emergency",
                     true,
-                    60
+                    60,
+                    emergency = true,
                 ) {
                     if (expanded && !emergencyExportBusy) {
                         onExpanded(false)
@@ -376,13 +379,14 @@ internal fun SafeSupportControls(
                 val label = stringResource(if (expanded) R.string.support_close_menu else R.string.support_open_menu)
                 val state = stringResource(if (expanded) R.string.support_expanded else R.string.support_collapsed)
                 val shape = MaterialTheme.shapes.large
+                val dark = LocalOliveDark.current
                 FloatingActionButton(
                     onClick = { onExpanded(!expanded) },
                     shape = shape,
-                    containerColor = OliveGreen,
+                    containerColor = if (dark) Color(0xFF2B4224) else OliveGreen,
                     contentColor = Paper,
                     modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(12.dp)
-                        .border(1.dp, SageGreen, shape)
+                        .border(1.dp, if (dark) MaterialTheme.colorScheme.outline else SageGreen, shape)
                         .testTag("support_menu_toggle").semantics {
                             contentDescription = label
                             stateDescription = state
@@ -420,10 +424,30 @@ internal fun SafeSupportControls(
 @Composable
 private fun AnimatedVisibilityScope.SupportAction(
     labelId: Int, icon: ImageVector, tag: String, enabled: Boolean,
-    delayMillis: Int, modifier: Modifier = Modifier, onClick: () -> Unit
+    delayMillis: Int, modifier: Modifier = Modifier, emergency: Boolean = false, onClick: () -> Unit
 ) {
     val label = stringResource(labelId)
     val title = if (enabled) label else stringResource(R.string.support_coming_soon, label)
+    val dark = LocalOliveDark.current
+    val colors = MaterialTheme.colorScheme
+    val container = when {
+        emergency -> colors.errorContainer
+        dark -> Color(0xFF242D23)
+        else -> Paper
+    }
+    val content = if (emergency) colors.onErrorContainer else colors.onSurface
+    val iconContainer = when {
+        emergency && dark -> Color(0xFF642925)
+        emergency -> Color(0xFFFAD3CE)
+        dark -> Color(0xFF313E2E)
+        else -> OliveLight.PaleOlive
+    }
+    val iconTint = if (emergency) colors.onErrorContainer else colors.primary
+    val borderColor = when {
+        emergency -> colors.error
+        dark -> colors.outline
+        else -> colors.outlineVariant
+    }
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -439,17 +463,31 @@ private fun AnimatedVisibilityScope.SupportAction(
                 exit = fadeOut(tween(90))
             ),
         shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(16.dp),
+        border = BorderStroke(1.dp, borderColor),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            disabledContainerColor = LightSage,
-            disabledContentColor = Ink
+            containerColor = container,
+            contentColor = content,
+            disabledContainerColor = colors.surfaceVariant,
+            disabledContentColor = colors.onSurfaceVariant,
         )
     ) {
-        Icon(icon, null, Modifier.size(24.dp))
+        Surface(
+            shape = CircleShape,
+            color = iconContainer,
+            contentColor = iconTint,
+        ) {
+            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(20.dp))
+            }
+        }
         Spacer(Modifier.width(12.dp))
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+        Text(
+            title,
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -518,10 +556,22 @@ private fun SafeHomeScreen(session: SessionViewModel, profile: UserProfile) {
                             )
                             SafeFeatureGrid(session)
                         }
+                        val dark = LocalOliveDark.current
+                        val colors = MaterialTheme.colorScheme
+                        val secondaryColors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (dark) colors.surfaceContainer else Color.Transparent,
+                            contentColor = colors.onSurface,
+                        )
+                        val secondaryBorder = BorderStroke(1.dp, colors.outline)
                         if (session.pendingSync) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(stringResource(R.string.profile_changes_are_saved_on_this_device_and_awaiting_cloud_sync))
-                                OutlinedButton(onClick = session::sync, enabled = !session.busy) {
+                                OutlinedButton(
+                                    onClick = session::sync,
+                                    enabled = !session.busy,
+                                    colors = secondaryColors,
+                                    border = secondaryBorder,
+                                ) {
                                     Text(stringResource(R.string.sync_changes))
                                 }
                             }
@@ -532,12 +582,14 @@ private fun SafeHomeScreen(session: SessionViewModel, profile: UserProfile) {
                                     uiText(R.string.ui_leaving_the_app_locks_olive_branch)
                                 else uiText(R.string.leaving_the_app_locks_this_area_a_cover_app_does_not_make_olive_branch_impossible_to_discover),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = colors.onSurfaceVariant
                             )
                             Status(session)
                             OutlinedButton(
                                 onClick = session::signOut,
                                 enabled = !session.busy,
+                                colors = secondaryColors,
+                                border = secondaryBorder,
                                 modifier = Modifier.testTag("sign_out")
                                     .fillMaxWidth()
                             ) { Text(stringResource(R.string.sign_out_on_this_device)) }
@@ -585,7 +637,7 @@ private fun SafeHomeBar(session: SessionViewModel, title: String, compact: Boole
                     modifier = Modifier.walkthroughTarget("home_camera_settings"),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    SafeAppUpdateReminder()
+                    SafeAppUpdateReminder(tonal = true)
                     FilledTonalIconButton(
                         onClick = { session.navigation.openSafePage(SafePage.Camera) },
                         enabled = !session.localMode,
@@ -663,6 +715,7 @@ private fun SafeFeatureCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val dark = LocalOliveDark.current
     val colors = MaterialTheme.colorScheme
     OliveActionSurface(
         onClick = onClick,
@@ -671,7 +724,7 @@ private fun SafeFeatureCard(
         shape = MaterialTheme.shapes.extraLarge,
         color = if (enabled) PaleOlive else colors.surfaceContainer,
         contentColor = if (enabled) colors.onSurface else colors.onSurfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant)
+        border = BorderStroke(1.dp, if (dark) colors.outlineVariant.copy(alpha = .55f) else colors.outlineVariant)
     ) {
         Column(
             Modifier.heightIn(min = 124.dp).padding(16.dp),
@@ -681,8 +734,8 @@ private fun SafeFeatureCard(
             val icon: @Composable () -> Unit = {
                 Surface(
                     shape = CircleShape,
-                    color = if (enabled) SageGreen else colors.surfaceVariant,
-                    contentColor = if (enabled) DarkOlive else colors.onSurfaceVariant
+                    color = if (enabled) (if (dark) Color(0xFF2F3E2C) else SageGreen) else colors.surfaceVariant,
+                    contentColor = if (enabled) (if (dark) Color(0xFFB7DC9F) else DarkOlive) else colors.onSurfaceVariant
                 ) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                         Icon(feature.icon, null, Modifier.size(26.dp))
@@ -752,17 +805,20 @@ private fun SafeHomeShortcut(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
+    val dark = LocalOliveDark.current
+    val colors = MaterialTheme.colorScheme
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 50.dp),
         shape = MaterialTheme.shapes.large,
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            containerColor = if (dark) colors.surfaceContainerHigh else colors.surfaceContainer,
+            contentColor = colors.onSurface,
         ),
+        border = BorderStroke(1.dp, if (dark) colors.outline else colors.outlineVariant),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.primary)
         Spacer(Modifier.width(8.dp))
         Text(label, textAlign = TextAlign.Center)
     }

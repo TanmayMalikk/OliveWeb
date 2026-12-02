@@ -50,11 +50,16 @@ import kotlin.time.Duration.Companion.milliseconds
  * @param enabled Whether this feature or control is currently enabled.
  */
 @Composable
-internal fun FitnessOutdoorWorkoutCard(accountId: String, enabled: Boolean) {
+internal fun FitnessOutdoorWorkoutCard(
+    accountId: String,
+    enabled: Boolean,
+    workoutStore: FitnessWorkoutStore? = null,
+    initialState: Pair<OutdoorWorkoutSnapshot, List<OutdoorWorkoutSnapshot>>? = null,
+) {
     val context = LocalContext.current
-    val store = remember(context, accountId) { FitnessWorkoutStore(context, accountId) }
-    var workout by remember(store) { mutableStateOf(store.snapshot()) }
-    var recentWorkouts by remember(store) { mutableStateOf(store.history()) }
+    val store = workoutStore ?: remember(context, accountId) { FitnessWorkoutStore(context, accountId) }
+    var workout by remember(store) { mutableStateOf(initialState?.first ?: store.snapshot()) }
+    var recentWorkouts by remember(store) { mutableStateOf(initialState?.second ?: store.history()) }
     var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var selectedType by remember { mutableStateOf(OutdoorWorkoutType.WALK) }
     var pendingType by remember { mutableStateOf<OutdoorWorkoutType?>(null) }
@@ -74,14 +79,25 @@ internal fun FitnessOutdoorWorkoutCard(accountId: String, enabled: Boolean) {
         }
     }
 
-    // Refreshes the active workout and recent history once each second.
-    LaunchedEffect(store) {
-        // Live workout values change outside Compose, so poll the small local store.
-        while (true) {
+    DisposableEffect(store) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
             workout = store.snapshot()
             recentWorkouts = store.history()
             currentTime = System.currentTimeMillis()
+        }
+        store.preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { store.preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    // Refreshes the elapsed workout timer and route once per second only while a workout is active.
+    LaunchedEffect(store, workout.active) {
+        if (!workout.active) return@LaunchedEffect
+        while (true) {
             delay(1_000L.milliseconds)
+            val refreshed = store.snapshot()
+            workout = refreshed
+            if (!refreshed.active) recentWorkouts = store.history()
+            currentTime = System.currentTimeMillis()
         }
     }
     // Keep focus in the workout card when starting or finishing changes its controls.
@@ -119,7 +135,7 @@ internal fun FitnessOutdoorWorkoutCard(accountId: String, enabled: Boolean) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = Paper),
+        colors = CardDefaults.cardColors(containerColor = FitnessSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(
@@ -157,7 +173,7 @@ internal fun FitnessOutdoorWorkoutCard(accountId: String, enabled: Boolean) {
                     Modifier.size(44.dp).clip(CircleShape).background(PaleOlive),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.Terrain, null, tint = OliveGreen)
+                    Icon(Icons.Outlined.Terrain, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                 }
             }
 
@@ -177,7 +193,7 @@ internal fun FitnessOutdoorWorkoutCard(accountId: String, enabled: Boolean) {
                     onClick = { startWorkout(selectedType) },
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth().height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
+                    colors = ButtonDefaults.buttonColors(containerColor = OliveGreen, contentColor = Paper),
                 ) {
                     Icon(Icons.Outlined.PlayArrow, null)
                     Spacer(Modifier.size(6.dp))
@@ -273,7 +289,7 @@ private fun ActiveWorkoutContent(
     val pace = FitnessWorkoutMath.paceMinutesPerKilometre(workout.distanceMeters, elapsed)
     Text(
         text = workoutTypeLabel(workout.type),
-        color = OliveGreen,
+        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
     )
@@ -301,7 +317,7 @@ private fun ActiveWorkoutContent(
             onClick = onFinish,
             enabled = enabled,
             modifier = Modifier.weight(1f).height(48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = FitnessStopRed),
+            colors = ButtonDefaults.buttonColors(containerColor = FitnessStopRed, contentColor = Paper),
         ) {
             Icon(Icons.Outlined.Stop, null)
             Spacer(Modifier.size(4.dp))

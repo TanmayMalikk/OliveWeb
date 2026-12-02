@@ -114,9 +114,17 @@ class UserSettingsAndSecurityDeepActionsUiTest {
             }
             compose.waitForIdle()
 
+            fun waitUntilNotBusy() {
+                compose.waitUntil(5_000) {
+                    org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                    !session.busy
+                }
+                compose.waitForIdle()
+            }
+
             // Toggle safe_to_stay switch
             compose.onNodeWithTag("safe_to_stay_c-1").performScrollTo().performClick()
-            compose.waitForIdle()
+            waitUntilNotBusy()
 
             // Validation failure on empty form
             compose.onNodeWithTag("save_contact").performScrollTo().performClick()
@@ -127,7 +135,7 @@ class UserSettingsAndSecurityDeepActionsUiTest {
             compose.onNodeWithTag("contact_details").performScrollTo().performTextReplacement("pat@example.com")
             compose.onNodeWithTag("contact_relationship").performScrollTo().performTextReplacement("Friend")
             compose.onNodeWithTag("save_contact").performScrollTo().performClick()
-            compose.waitForIdle()
+            waitUntilNotBusy()
 
             // Edit and cancel edit, then remove
             compose.onAllNodesWithText(context.getString(R.string.edit))[0].performScrollTo().performClick()
@@ -135,7 +143,7 @@ class UserSettingsAndSecurityDeepActionsUiTest {
             compose.onNodeWithText(context.getString(R.string.cancel_edit)).performScrollTo().performClick()
             compose.waitForIdle()
             compose.onAllNodesWithText(context.getString(R.string.remove))[0].performScrollTo().performClick()
-            compose.waitForIdle()
+            waitUntilNotBusy()
         }
     }
 

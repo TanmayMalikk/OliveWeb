@@ -11,9 +11,9 @@ import {
   toLocationFeatureCollection,
   type LocationStatusFilter,
 } from "./OrganizationLiveMapModel";
+import { mapboxStyleForTheme, useIsDarkTheme } from "./mapTheme";
 
 const DEFAULT_CENTER: [number, number] = [-113.4938, 53.5461];
-const STYLE = "mapbox://styles/tanmaymalik/cmwn3afx4002m01sr80u4bzdl";
 const SOURCE_ID = "org-locations";
 const LAYER_LAST_KNOWN = "org-locations-last-known";
 const LAYER_LIVE = "org-locations-live";
@@ -45,6 +45,10 @@ export function OrganizationLiveMap({
   const hoverPopupRef = useRef<Popup | null>(null);
   const fittedOnceRef = useRef(false);
   const lastFollowedRef = useRef<{ uid: string; lat: number; lng: number } | null>(null);
+  const dark = useIsDarkTheme();
+  const darkRef = useRef(dark);
+  darkRef.current = dark;
+  const appliedDarkRef = useRef<boolean | null>(null);
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<LocationStatusFilter>("all");
@@ -106,6 +110,7 @@ export function OrganizationLiveMap({
       instance?.remove();
       mapRef.current = null;
       mapboxRef.current = null;
+      appliedDarkRef.current = null;
       instance = undefined;
     };
     const unavailable = () => {
@@ -115,7 +120,7 @@ export function OrganizationLiveMap({
     };
     const timeout = window.setTimeout(unavailable, 15000);
 
-    const ensureLayers = (map: MapboxMap, mapbox: typeof import("mapbox-gl").default) => {
+    const ensureLayers = (map: MapboxMap) => {
       if (map.getSource(SOURCE_ID)) return;
       map.addSource(SOURCE_ID, {
         type: "geojson",
@@ -169,7 +174,9 @@ export function OrganizationLiveMap({
           "circle-stroke-width": 2.5,
         },
       });
+    };
 
+    const attachInteractions = (map: MapboxMap, mapbox: typeof import("mapbox-gl").default) => {
       const popup = new mapbox.Popup({
         closeButton: false,
         closeOnClick: false,
@@ -224,10 +231,12 @@ export function OrganizationLiveMap({
         if (!mapbox.supported()) return unavailable();
         mapboxRef.current = mapbox;
         const firstPoint = selectedUid ? locations[selectedUid] : allPoints[0];
+        const initialDark = darkRef.current;
+        appliedDarkRef.current = initialDark;
         const map = (instance = new mapbox.Map({
           container,
           accessToken: token,
-          style: STYLE,
+          style: mapboxStyleForTheme(initialDark),
           center: firstPoint ? [firstPoint.longitude, firstPoint.latitude] : DEFAULT_CENTER,
           zoom: firstPoint ? 13 : 9,
           maxZoom: 18,
@@ -237,13 +246,17 @@ export function OrganizationLiveMap({
           performanceMetricsCollection: false,
         }));
         mapRef.current = map;
+        attachInteractions(map, mapbox);
         map.addControl(new mapbox.NavigationControl({ showCompass: false }), "top-right");
         const markReady = () => {
           if (!active) return;
-          ensureLayers(map, mapbox);
+          ensureLayers(map);
           window.clearTimeout(timeout);
           setMapStatus("ready");
         };
+        map.on("style.load", () => {
+          if (active) ensureLayers(map);
+        });
         map.once("load", markReady);
         map.once("idle", markReady);
         map.on("dragstart", () => setFollowing(false));
@@ -263,6 +276,13 @@ export function OrganizationLiveMap({
       dispose();
     };
   }, [attempt]);
+
+  useEffect(() => {
+    const map = mapRef.current as (MapboxMap & { setStyle?: (style: string) => void }) | null;
+    if (!map || appliedDarkRef.current === dark) return;
+    appliedDarkRef.current = dark;
+    map.setStyle?.(mapboxStyleForTheme(dark));
+  }, [dark]);
 
   useEffect(() => {
     const map = mapRef.current;

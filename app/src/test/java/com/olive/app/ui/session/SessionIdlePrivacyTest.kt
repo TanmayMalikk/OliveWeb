@@ -96,5 +96,38 @@ class SessionIdlePrivacyTest {
         }
     }
 
+    @Test
+    fun screenshotInUserSafeAppQuickExitsToCoverWithoutBlackout() {
+        SessionRuntimeFixture(AccountRole.USER, dispatcher = Dispatchers.Main.immediate).use { fixture ->
+            val runtime = fixture.runtime
+            val state = runtime.state
+            val uid = runtime.enrollment?.uid ?: "user-1"
+            if (runtime.enrollment == null) {
+                runtime.enrollment = com.olive.app.security.DeviceEnrollment(uid, "", AccountRole.USER)
+            }
+            runtime.pinAuthorizedUid = uid
+            runtime.pinAuthorizedEpoch = runtime.epoch
+            state.screen = SessionScreen.Safe
+            state.profile = com.olive.app.data.account.UserProfile(
+                username = "alex_u",
+                fullName = "Alex User",
+                dob = "1995-05-05",
+                role = AccountRole.USER,
+            )
+            assertEquals(SessionScreen.Safe, state.screen)
+
+            runtime.privacy.captureDetected("Screenshot")
+            assertEquals(SessionScreen.Cover, state.screen)
+            assertFalse(state.privacyBlackout)
+            assertNull(state.profile)
+
+            val resetCountOnCover = state.coverReset
+            runtime.privacy.captureDetected("Screenshot")
+            assertEquals(SessionScreen.Cover, state.screen)
+            assertFalse(state.privacyBlackout)
+            assertEquals(resetCountOnCover, state.coverReset)
+        }
+    }
+
     private fun advance(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
 }

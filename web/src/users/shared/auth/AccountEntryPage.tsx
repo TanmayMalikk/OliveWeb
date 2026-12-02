@@ -1,5 +1,6 @@
 // All safe-app roles: handles web account sign-in and registration.
 import { useState } from "react";
+import { ThemeToggle } from "../../../components/AppearanceSettings";
 import { BirthdayField } from "../../../components/BirthdayField";
 import { siteHref } from "../../../sites/SiteRouting";
 import { ArrowLeft, ArrowRight, Building2, Leaf, UserRound, UserRoundPlus } from "lucide-react";
@@ -210,11 +211,14 @@ export function AuthPage({
     <div className="access-page">
       <header className="access-header">
         <Logo small />
-        {!organizationOnly && (
-          <a className="text-link" href={siteHref("/get")}>
-            Get the app <ArrowRight size={16} aria-hidden="true" />
-          </a>
-        )}
+        <div className="access-header-actions">
+          <ThemeToggle />
+          {!organizationOnly && (
+            <a className="text-link" href={siteHref("/get")}>
+              Get the app <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
+        </div>
       </header>
       <main className={create ? "access-sign-in access-sign-up" : "access-sign-in"} id="main">
         <section className="access-context" aria-labelledby="account-context">
@@ -306,12 +310,15 @@ export function Setup() {
       <header className="site-header">
         <Logo />
         <span className="eyebrow">MAKE IT YOURS</span>
-        <button
-          className="text-link"
-          onClick={() => void session.perform(session.signOut)}
-        >
-          Sign out
-        </button>
+        <div className="access-header-actions">
+          <ThemeToggle />
+          <button
+            className="text-link"
+            onClick={() => void session.perform(session.signOut)}
+          >
+            Sign out
+          </button>
+        </div>
       </header>
       <main id="main">
         <StepProgress step={step - 1} steps={steps} />

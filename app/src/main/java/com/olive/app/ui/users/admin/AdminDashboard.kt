@@ -195,7 +195,7 @@ private fun AdminDashboard(
                     stringResource(R.string.olive_tree),
                     fontFamily = FontFamily.Serif,
                     fontSize = 30.sp,
-                    color = OliveGreen,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 )
                 Text(
                     uiText(R.string.admin_panel),
@@ -303,7 +303,7 @@ private fun TicketCountGrid(counts: AccountCounts) {
 private fun TicketCountCard(label: String, count: Int, modifier: Modifier = Modifier) {
     ElevatedCard(modifier.clearAndSetSemantics { contentDescription = "$count $label" }) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
-            Text(count.toString(), style = MaterialTheme.typography.headlineSmall, color = OliveGreen)
+            Text(count.toString(), style = MaterialTheme.typography.headlineSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
             Text(label, style = MaterialTheme.typography.bodyMedium, color = Muted)
         }
     }
@@ -402,6 +402,6 @@ private fun StaffWorkloadCard(account: AdminAccountSummary) {
 private fun WorkloadRow(label: String, total: Int, finished: Int, finishedLabel: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.titleMedium)
-        Text("$total ($finished $finishedLabel)", color = OliveGreen)
+        Text("$total ($finished $finishedLabel)", color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
     }
 }

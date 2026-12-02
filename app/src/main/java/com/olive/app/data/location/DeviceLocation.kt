@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.Granularity
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
@@ -129,7 +130,10 @@ internal object DeviceLocation {
         else Priority.PRIORITY_BALANCED_POWER_ACCURACY
         val request = LocationRequest.Builder(priority, intervalMillis)
             .setMinUpdateIntervalMillis((intervalMillis / 2L).coerceAtLeast(1_000L))
+            .setMaxUpdateDelayMillis(intervalMillis)
             .setMinUpdateDistanceMeters(minimumDistanceMeters)
+            .setGranularity(if (fineGranted) Granularity.GRANULARITY_FINE else Granularity.GRANULARITY_PERMISSION_LEVEL)
+            .setWaitForAccurateLocation(fineGranted)
             .build()
         fusedLocation.requestLocationUpdates(request, callback, context.mainLooper)
         return DeviceLocationUpdates(fusedLocation, callback)

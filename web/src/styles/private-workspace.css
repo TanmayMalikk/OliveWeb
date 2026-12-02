@@ -1,14 +1,6 @@
 /* Private web workspace. The cover and organization portals use their own layouts. */
 .safe-shell {
-  --paper: #f4f5ef;
-  --white: #fff;
-  --ink: #202c25;
-  --muted: #526057;
-  --olive: #284b3c;
-  --soft: #e9efe6;
-  --line: #d9e1d9;
   --radius: 1rem;
-  --workspace-rail: #223e32;
   --workspace-header-height: 4.75rem;
   background: var(--paper);
   color: var(--ink);
@@ -19,7 +11,7 @@
   padding: 1.2rem 0.85rem 1rem;
   background: var(--workspace-rail);
   border: 0;
-  color: #f2f6ee;
+  color: var(--tone-f2f6ee, #f2f6ee);
 }
 .safe-brand {
   gap: 0.7rem;
@@ -37,12 +29,12 @@
   width: 2.45rem;
   height: 2.45rem;
   border-radius: 0.75rem;
-  background: #dceacb;
+  background: var(--tone-dceacb, #dceacb);
   color: var(--workspace-rail);
   flex-shrink: 0;
 }
 .safe-brand small {
-  color: #c8d9ce;
+  color: var(--tone-c8d9ce, #c8d9ce);
   font: 0.7rem/1.25 system-ui, sans-serif;
   margin-top: 0.18rem;
 }
@@ -58,7 +50,7 @@
   min-width: 0;
 }
 .safe-nav-group > p {
-  color: #bfcec3;
+  color: var(--tone-bfcec3, #bfcec3);
   padding: 0 0.65rem;
   margin-bottom: 0.2rem;
   font: 600 0.69rem/1.4 system-ui, sans-serif;
@@ -77,18 +69,18 @@
   font-size: 0.86rem;
 }
 .safe-nav-group > button > svg { flex-shrink: 0; }
-.safe-nav-group > button:hover { background: #335647; }
+.safe-nav-group > button:hover { background: var(--tone-335647, #335647); }
 .safe-nav-group > button[aria-current="page"] {
-  background: #dceacb;
-  color: #223e32;
+  background: var(--tone-dceacb, #dceacb);
+  color: var(--tone-223e32, #223e32);
   font-weight: 700;
 }
-.safe-sidebar :focus-visible { outline-color: #f0e1aa; }
+.safe-sidebar :focus-visible { outline-color: var(--tone-f0e1aa, #f0e1aa); }
 .safe-sidebar-bottom {
   padding: 0.7rem 0.6rem 0.1rem;
-  border-top: 1px solid #587165;
+  border-top: 1px solid var(--tone-587165, #587165);
 }
-.safe-sidebar-bottom small { color: #c8d9ce; }
+.safe-sidebar-bottom small { color: var(--tone-c8d9ce, #c8d9ce); }
 .safe-main {
   width: min(100%, 80rem);
   max-width: none;
@@ -127,7 +119,7 @@
 }
 .safe-icon-button { display: inline-grid; }
 .safe-icon-button:hover { background: var(--soft); }
-.safe-menu-toggle:hover { background: #335647; }
+.safe-menu-toggle:hover { background: var(--tone-335647, #335647); }
 .safe-shell .button {
   border-radius: 0.65rem;
   min-height: 2.75rem;
@@ -136,11 +128,11 @@
 }
 .safe-shell .button:hover:not(:disabled) { transform: none; }
 .safe-shell .button.exit {
-  background: #f6e6de;
-  border-color: #dfc0b2;
-  color: #663527;
+  background: var(--tone-f6e6de, #f6e6de);
+  border-color: var(--tone-dfc0b2, #dfc0b2);
+  color: var(--tone-663527, #663527);
 }
-.safe-shell .button.exit:hover { background: #eed5ca; }
+.safe-shell .button.exit:hover { background: var(--tone-eed5ca, #eed5ca); }
 .safe-main > main { padding-top: clamp(1rem, 2.6vw, 2rem); }
 .safe-shell .safe-footer { padding-block: 0.85rem 1.5rem; }
 .safe-shell .safe-footer .text-link { font-size: 0.85rem; }
@@ -156,29 +148,29 @@
   gap: 1.5rem;
   padding: clamp(1.25rem, 4vw, 2.75rem);
   border-radius: 1.2rem;
-  background: #284b3c;
-  color: #f6faf3;
+  background: var(--workspace-rail);
+  color: var(--tone-f6faf3, #f6faf3);
 }
 .safe-plan-feature h2 {
   font: clamp(1.85rem, 4vw, 3rem)/1.07 var(--serif);
   letter-spacing: -0.035em;
 }
-.safe-plan-feature p { color: #e1ebe0; max-width: 38ch; margin: 0.7rem 0 1.15rem; }
+.safe-plan-feature p { color: var(--tone-e1ebe0, #e1ebe0); max-width: 38ch; margin: 0.7rem 0 1.15rem; }
 .safe-plan-feature .button {
-  background: #e4eed8;
-  color: #233c2e;
+  background: var(--tone-e4eed8, #e4eed8);
+  color: var(--tone-233c2e, #233c2e);
 }
-.safe-plan-feature .button:hover:not(:disabled) { background: #f4f8ef; }
-.safe-plan-feature .button:focus-visible { outline-color: #f0e1aa; }
+.safe-plan-feature .button:hover:not(:disabled) { background: var(--tone-f4f8ef, #f4f8ef); }
+.safe-plan-feature .button:focus-visible { outline-color: var(--tone-f0e1aa, #f0e1aa); }
 .safe-plan-feature-mark {
   display: grid;
   place-items: center;
   width: clamp(6rem, 13vw, 10rem);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #345848;
-  border: 1px solid #739480;
-  color: #e1ebd4;
+  background: var(--tone-345848, #345848);
+  border: 1px solid var(--tone-739480, #739480);
+  color: var(--tone-e1ebd4, #e1ebd4);
 }
 .safe-plan-feature-mark svg { width: 48%; height: 48%; }
 .safe-dashboard-section h2 {
@@ -203,7 +195,7 @@
   background: var(--white);
   color: var(--ink);
 }
-.safe-task:hover { background: #f7faf4; border-color: #8ca392; }
+.safe-task:hover { background: var(--tone-f7faf4, #f7faf4); border-color: var(--tone-8ca392, #8ca392); }
 .safe-task-icon {
   display: grid;
   place-items: center;
@@ -227,14 +219,14 @@
   letter-spacing: -0.02em;
 }
 .safe-shell :is(.profile-form, .conversation-sidebar, .settings-grid) h2 { margin-bottom: 0.85rem; }
-.safe-shell .empty { border-radius: var(--radius); background: #edf1e9; }
+.safe-shell .empty { border-radius: var(--radius); background: var(--tone-edf1e9, #edf1e9); }
 .safe-shell .chat-panel > .empty { background: transparent; }
-.safe-shell .empty-icon { border-radius: 0.85rem; background: #dfe8dc; }
+.safe-shell .empty-icon { border-radius: 0.85rem; background: var(--tone-dfe8dc, #dfe8dc); }
 .safe-shell :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"]) {
   border-radius: 0.6rem;
   font-size: 1rem;
 }
-.safe-shell .status-banner { border: 1px solid #ccdacb; }
+.safe-shell .status-banner { border: 1px solid var(--tone-ccdacb, #ccdacb); }
 .safe-shell .page-toolbar {
   flex-wrap: wrap;
   gap: 0.75rem;
@@ -254,9 +246,9 @@
   letter-spacing: 0.05em;
 }
 .safe-shell .friend-row { padding-inline: 0.65rem; min-height: 2.75rem; }
-.safe-shell .chat-messages { background: #fafbf8; }
-.safe-shell .chat-bubble { background: #e9ede8; }
-.safe-shell .chat-bubble.own { background: #d9e8d5; }
+.safe-shell .chat-messages { background: var(--tone-fafbf8, #fafbf8); }
+.safe-shell .chat-bubble { background: var(--tone-e9ede8, #e9ede8); }
+.safe-shell .chat-bubble.own { background: var(--tone-d9e8d5, #d9e8d5); }
 .safe-shell .chat-bubble p { font-size: 0.94rem; }
 .safe-shell .chat-compose > .button { min-width: 2.75rem; padding: 0.55rem; }
 
@@ -293,7 +285,7 @@
   text-align: left;
   font-size: 0.85rem;
 }
-.safety-section-links button:hover { background: #dce8d9; }
+.safety-section-links button:hover { background: var(--tone-dce8d9, #dce8d9); }
 .safe-shell .safety-checklist {
   scroll-margin-top: calc(var(--workspace-header-height) + 0.75rem);
   padding: clamp(0.65rem, 2vw, 1.25rem);

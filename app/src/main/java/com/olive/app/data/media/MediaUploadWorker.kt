@@ -270,7 +270,9 @@ class MediaUploadWorker(context:Context,parameters:WorkerParameters):CoroutineWo
         }
         val notification = NotificationCompat.Builder(applicationContext, channelId)
             .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("Uploading encrypted file")
+            .setContentTitle(com.olive.app.notification.CoverNotificationIdentity.title(applicationContext))
+            .setContentText(applicationContext.getString(com.olive.app.R.string.notification_upload_title))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .build()

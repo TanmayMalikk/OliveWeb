@@ -10,8 +10,6 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +25,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,6 +44,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.collectAsState
@@ -133,6 +134,16 @@ internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true
     var promptVersion by remember(store) { mutableIntStateOf(0) }
     var foodSection by rememberSaveable(accountId) { mutableStateOf(FoodLibrarySection.Search) }
     var foodMeal by rememberSaveable(accountId) { mutableStateOf<MealType?>(null) }
+    val homeListState = rememberSaveable(accountId, saver = LazyListState.Saver) { LazyListState() }
+    val activityListState = rememberSaveable(accountId, saver = LazyListState.Saver) { LazyListState() }
+    val vitalsListState = rememberSaveable(accountId, saver = LazyListState.Saver) { LazyListState() }
+    val nutritionListState = rememberSaveable(accountId, saver = LazyListState.Saver) { LazyListState() }
+    var savedFoods by remember(foodLibrary) { mutableStateOf<List<SavedFood>?>(null) }
+    var workoutStore by remember(context, accountId) { mutableStateOf<FitnessWorkoutStore?>(null) }
+    var cachedWorkoutState by remember(context, accountId) {
+        mutableStateOf<Pair<OutdoorWorkoutSnapshot, List<OutdoorWorkoutSnapshot>>?>(null)
+    }
+    var cachedCoachTurns by remember(accountId) { mutableStateOf<List<CoachTurn>?>(null) }
     val snackbars = remember(store) { SnackbarHostState() }
     var removedFood by remember(store) { mutableStateOf<Pair<LocalDate, FoodLogEntry>?>(null) }
     val removedMessage = stringResource(R.string.fitness_diary_food_removed)
@@ -168,27 +179,56 @@ internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true
     if (session.localMode || accountId == "guest" || ready) FitnessStepSensor(
         store, interactive, onPermissionSettled = { sensorPermissionSettled = true },
     ) { pendingSnapshot = it }
+    var storeRevision by remember(store) { mutableIntStateOf(0) }
     DisposableEffect(store, interactive) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (interactive && key?.startsWith("coach_membership_") != true) {
-                pendingSnapshot = store.snapshot()
-                loaded = pendingSnapshot!! to store.history(days = 14)
+                storeRevision++
             }
         }
         store.preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { store.preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    LaunchedEffect(store) {
-        var date = java.time.LocalDate.now()
-        while (true) {
-            if (java.time.LocalDate.now() != date) {
-                pendingSnapshot = null
-                date = java.time.LocalDate.now()
-            }
-            loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.snapshot() to store.history(days = 14) }
-            val nextDay = java.time.LocalDate.now().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
-            delay(java.time.Duration.between(java.time.Instant.now(), nextDay).toMillis().coerceAtLeast(1000L).milliseconds)
+    LaunchedEffect(store, storeRevision) {
+        val refreshed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            store.snapshot() to store.history(days = 14)
         }
+        loaded = refreshed
+        pendingSnapshot = null
+    }
+    LaunchedEffect(store) {
+        var date = LocalDate.now()
+        while (true) {
+            val nextDay = date.plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+            delay(java.time.Duration.between(java.time.Instant.now(), nextDay).toMillis().coerceAtLeast(1000L).milliseconds)
+            val today = LocalDate.now()
+            if (today != date) {
+                date = today
+                pendingSnapshot = null
+                storeRevision++
+            }
+        }
+    }
+    LaunchedEffect(context, accountId, foodLibrary) {
+        val (preloadedFoods, preloadedWorkout) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val activeWorkoutStore = FitnessWorkoutStore(context, accountId)
+            foodLibrary.savedFoods() to (activeWorkoutStore to (activeWorkoutStore.snapshot() to activeWorkoutStore.history()))
+        }
+        savedFoods = preloadedFoods
+        workoutStore = preloadedWorkout.first
+        cachedWorkoutState = preloadedWorkout.second
+    }
+    DisposableEffect(foodLibrary) {
+        val observer = foodLibrary.observeSavedFoods(emitInitial = false) { savedFoods = it }
+        onDispose { observer.close() }
+    }
+    DisposableEffect(workoutStore) {
+        val activeWorkoutStore = workoutStore ?: return@DisposableEffect onDispose { }
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            cachedWorkoutState = activeWorkoutStore.snapshot() to activeWorkoutStore.history()
+        }
+        activeWorkoutStore.preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { activeWorkoutStore.preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     LaunchedEffect(accountId, lifecycleOwner) {
@@ -253,10 +293,14 @@ internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true
     }
 
     OliveTheme {
-        Box(
-            Modifier.fillMaxSize().background(FitnessBackground)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = FitnessBackground,
+            contentColor = FitnessText,
         ) {
+            Box(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            ) {
             Column(
                 Modifier.fillMaxSize().graphicsLayer {
                     scaleX = 1f - backProgress * 0.045f
@@ -283,7 +327,12 @@ internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true
                 if (page == FitnessPage.COACH) {
                     if (interactive) androidx.compose.runtime.key(accountId) {
                         FitnessCoachPage(
-                            accountId, !session.localMode && accountId != "guest", store, dataLoading,
+                            accountId = accountId,
+                            cloudAvailable = !session.localMode && accountId != "guest",
+                            store = store,
+                            dataLoading = dataLoading,
+                            initialTurns = cachedCoachTurns,
+                            onTurnsChanged = { cachedCoachTurns = it },
                         ) {
                             pendingSnapshot = it
                         }
@@ -298,11 +347,9 @@ internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true
                         FitnessPage.GOALS, FitnessPage.GOAL_QUESTIONNAIRE, FitnessPage.ACCOUNT, FitnessPage.COACH -> SkeletonLayout.Form
                     }
                     LoadingSkeleton(skeleton, Modifier.fillMaxWidth().padding(16.dp))
-                } else Crossfade(
-                    targetState = page, animationSpec = tween(180), label = "Fitness view",
-                ) { visiblePage ->
-                    val pageEnabled = interactive && page == visiblePage
-                    when (visiblePage) {
+                } else {
+                    val pageEnabled = interactive
+                    when (page) {
                         FitnessPage.HOME -> FitnessHomePage(
                             snapshot = snapshot,
                             onGoals = { page = FitnessPage.GOALS },
@@ -315,14 +362,18 @@ internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true
                                 store.dismissGoalQuestionnaire()
                                 promptVersion++
                             },
+                            listState = homeListState,
                         )
                         FitnessPage.ACTIVITY -> FitnessActivityPage(
                             snapshot = snapshot,
                             history = history,
                             accountId = accountId,
                             enabled = pageEnabled,
+                            listState = activityListState,
+                            workoutStore = workoutStore,
+                            initialWorkoutState = cachedWorkoutState,
                         )
-                        FitnessPage.VITALS -> FitnessVitalsPage(snapshot)
+                        FitnessPage.VITALS -> FitnessVitalsPage(snapshot, listState = vitalsListState)
                         FitnessPage.NUTRITION -> TodayPage(
                             snapshot = snapshot,
                             enabled = pageEnabled,
@@ -349,6 +400,8 @@ internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true
                                 foodSection = FoodLibrarySection.Search
                                 page = FitnessPage.FOOD_SEARCH
                             },
+                            listState = nutritionListState,
+                            preloadedSavedFoods = savedFoods,
                         )
                         FitnessPage.FOOD_SEARCH -> FoodSearchPage(
                             enabled = pageEnabled,
@@ -357,6 +410,7 @@ internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true
                             initialSection = foodSection,
                             initialMeal = foodMeal,
                             recentFoods = store.recentFoods(),
+                            preloadedSavedFoods = savedFoods,
                             onFoodAdded = { food, servings, meal, logId ->
                                 pendingSnapshot = store.addFood(food, servings, meal, logId = logId)
                                 page = FitnessPage.NUTRITION
@@ -378,7 +432,7 @@ internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true
                             },
                         )
                         FitnessPage.GOAL_QUESTIONNAIRE -> FitnessGoalQuestionnairePage(
-                            initialInput = remember(store, visiblePage) { store.savedQuestionnaireInput() },
+                            initialInput = remember(store, page) { store.savedQuestionnaireInput() },
                             enabled = pageEnabled,
                             padding = PaddingValues(0.dp),
                             onSaveGoals = { input, profile ->
@@ -399,6 +453,7 @@ internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true
             }
             if (interactive && page == FitnessPage.NUTRITION) {
                 SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(12.dp))
+            }
             }
         }
     }
@@ -443,19 +498,26 @@ private fun FitnessHeader(
                 },
             )
             Box(
-                Modifier.size(44.dp).clip(CircleShape).background(PaleOlive),
+                Modifier.size(44.dp).clip(CircleShape)
+                    .background(if (LocalOliveDark.current) IconBadgeEnabled else PaleOlive),
                 contentAlignment = Alignment.Center,
             ) {
                 IconButton(
                     onClick = onSettings,
                     enabled = enabled,
                     modifier = Modifier.testTag("fitness_account_settings"),
-                ) { Icon(Icons.Outlined.Settings, stringResource(R.string.settings)) }
+                ) { Icon(Icons.Outlined.Settings, stringResource(R.string.settings), tint = Ink) }
             }
         }
+        val dark = LocalOliveDark.current
         Row(
             Modifier.fillMaxWidth().clip(FitnessTabBarShape)
-                .background(LightSage).padding(4.dp),
+                .background(if (dark) MaterialTheme.colorScheme.surfaceContainerLow else LightSage)
+                .then(
+                    if (dark) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), FitnessTabBarShape)
+                    else Modifier
+                )
+                .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             FitnessTab(
@@ -518,10 +580,14 @@ private fun FitnessTab(
 ) {
     val source = rememberOliveInteraction()
     Column(
-        modifier.olivePress(source, enabled)
+        modifier
             .shadow(if (selected && enabled) 2.dp else 0.dp, FitnessTabShape)
             .clip(FitnessTabShape)
-            .background(if (selected) Paper else Color.Transparent)
+            .background(
+                if (selected) {
+                    if (LocalOliveDark.current) MaterialTheme.colorScheme.surfaceContainerHighest else Paper
+                } else Color.Transparent
+            )
             .selectable(
                 selected = selected,
                 interactionSource = source,
@@ -626,8 +692,10 @@ private fun FitnessActivityPage(
     history: List<FitnessHistoryDay>,
     accountId: String,
     enabled: Boolean,
+    listState: LazyListState,
+    workoutStore: FitnessWorkoutStore?,
+    initialWorkoutState: Pair<OutdoorWorkoutSnapshot, List<OutdoorWorkoutSnapshot>>?,
 ) {
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(
         Modifier.fillMaxSize().oliveScrollbar(listState).testTag("fitness_activity"),
         state = listState,
@@ -650,8 +718,8 @@ private fun FitnessActivityPage(
             }
         }
         item { FitnessActivityDashboard(snapshot) }
-        item { FitnessOutdoorWorkoutCard(accountId, enabled) }
-        item { FitnessHistoryCharts(history) }
+        item { FitnessOutdoorWorkoutCard(accountId, enabled, workoutStore = workoutStore, initialState = initialWorkoutState) }
+        fitnessHistoryCharts(history)
     }
 }
 

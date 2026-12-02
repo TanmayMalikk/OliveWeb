@@ -141,7 +141,7 @@ internal fun ActiveCallDialog(
         Spacer(Modifier.weight(1f))
         Button(
             onClick = onMinimize,
-            colors = ButtonDefaults.buttonColors(containerColor = CallControlBackground),
+            colors = ButtonDefaults.buttonColors(containerColor = CallControlBackground, contentColor = Color.White),
             modifier = Modifier.size(48.dp).testTag("minimize_voice_call"),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
         ) {
@@ -522,7 +522,7 @@ internal fun CallHistoryRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LocalizedIcon(Icons.Outlined.Call, null, tint = OliveGreen)
+            LocalizedIcon(Icons.Outlined.Call, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.titleSmall)
                 val timestamp = call.endedAt.takeIf { it > 0 } ?: call.createdAt

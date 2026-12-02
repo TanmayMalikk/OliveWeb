@@ -33,7 +33,7 @@
   height: 1px;
   left: 1rem;
   right: 1rem;
-  background: #cbd3be;
+  background: var(--tone-cbd3be, #cbd3be);
   z-index: -1;
 }
 .step-progress li {
@@ -42,7 +42,7 @@
   gap: 0.7rem;
 }
 .step-progress li > span {
-  border: 1px solid #cbd3be;
+  border: 1px solid var(--tone-cbd3be, #cbd3be);
   background: var(--paper);
   color: var(--muted);
   border-radius: 50%;
@@ -54,7 +54,7 @@
 }
 .step-progress li.active > span {
   background: var(--olive);
-  color: white;
+  color: var(--tone-ffffff, #ffffff);
 }
 .step-progress small {
   font-size: 0.7rem;
@@ -80,7 +80,7 @@
   padding: 0.8rem;
   border: 1px solid var(--line);
   border-radius: 1.2rem;
-  background: #eceee4;
+  background: var(--tone-eceee4, #eceee4);
   text-align: left;
 }
 .setup-cover.selected {
@@ -134,7 +134,7 @@
   width: 9rem;
   display: block;
   margin-left: auto;
-  color: #a1af84;
+  color: var(--tone-a1af84, #a1af84);
   height: 4rem;
 }
 .personal-link-panel h1 {

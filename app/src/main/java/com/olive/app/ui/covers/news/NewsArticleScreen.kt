@@ -103,13 +103,17 @@ internal fun NewsArticleCard(
         }
     )
     var imageFailed by remember(displayed.imageUrl) { mutableStateOf(false) }
+    val dark = LocalOliveDark.current
     Card(
         onClick = onOpen,
         modifier = Modifier.animateContentSize().fillMaxWidth().testTag("news_article_card")
             .semantics(mergeDescendants = true) {},
-        colors = CardDefaults.cardColors(containerColor = Cream),
+        colors = CardDefaults.cardColors(containerColor = if (dark) MaterialTheme.colorScheme.surfaceContainer else Cream),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        border = BorderStroke(.7.dp, SoftGray),
+        border = BorderStroke(
+            if (dark) 1.dp else .7.dp,
+            if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f) else SoftGray,
+        ),
         shape = RoundedCornerShape(20.dp)
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -137,7 +141,7 @@ internal fun NewsArticleCard(
                     )
                 }
             }
-            HorizontalDivider(thickness = 2.dp, color = OliveGreen)
+            HorizontalDivider(thickness = 2.dp, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -172,7 +176,7 @@ internal fun NewsArticleCard(
                             else -> topic
                         },
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        color = DarkOlive,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -233,7 +237,7 @@ internal fun NewsArticleCard(
             ) {
                 Text(
                     stringResource(R.string.read_full_story),
-                    color = OliveGreen,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium
                 )
                 Spacer(Modifier.width(6.dp))
@@ -241,7 +245,7 @@ internal fun NewsArticleCard(
                     Icons.AutoMirrored.Outlined.ArrowForward,
                     null,
                     Modifier.size(18.dp),
-                    tint = OliveGreen
+                    tint = androidx.compose.material3.MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -347,7 +351,7 @@ internal fun NewsArticleReader(
                 Icon(
                     if (saved) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
                     if (saved) uiText(R.string.a11y_remove_bookmark) else uiText(R.string.a11y_save_article),
-                    tint = OliveGreen
+                    tint = androidx.compose.material3.MaterialTheme.colorScheme.primary
                 )
             }
             IconButton(
@@ -361,7 +365,7 @@ internal fun NewsArticleReader(
                 },
                 enabled = browser != null || failed
             ) {
-                Icon(Icons.Outlined.FormatSize, uiText(R.string.news_text_size), tint = OliveGreen)
+                Icon(Icons.Outlined.FormatSize, uiText(R.string.news_text_size), tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
             }
             IconButton(
                 onClick = {
@@ -376,7 +380,7 @@ internal fun NewsArticleReader(
                     context.startActivity(android.content.Intent.createChooser(shareIntent, shareTitle))
                 }
             ) {
-                Icon(Icons.Outlined.Share, shareTitle, tint = OliveGreen)
+                Icon(Icons.Outlined.Share, shareTitle, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
             }
             IconButton(onClick = { browser?.reload() }, enabled = browser != null && !failed) {
                 Icon(Icons.Outlined.Refresh, uiText(R.string.a11y_refresh_article))
@@ -393,7 +397,7 @@ internal fun NewsArticleReader(
             LinearProgressIndicator(
                 progress = { progress / 100f },
                 modifier = Modifier.fillMaxWidth().height(2.5.dp),
-                color = OliveGreen,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 trackColor = PaleOlive
             )
         } else {
@@ -568,65 +572,75 @@ internal fun NewsArticleReader(
             if (progress < 100 && !failed) LoadingSkeleton(
                 SkeletonLayout.NewsArticle, Modifier.fillMaxWidth().padding(16.dp), rows = 1,
             )
-            if (failed) Column(
-                Modifier.fillMaxSize().background(Cream).padding(20.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            if (failed) Surface(
+                Modifier.fillMaxSize(),
+                color = Cream,
+                contentColor = Ink,
             ) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Paper),
-                    border = BorderStroke(1.dp, SoftGray),
-                    shape = RoundedCornerShape(18.dp)
+                Column(
+                    Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Surface(
-                            color = PaleOlive,
-                            shape = RoundedCornerShape(6.dp)
-                        ) {
+                    val dark = LocalOliveDark.current
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = ElevatedPaper),
+                        border = BorderStroke(
+                            1.dp,
+                            if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f) else SoftGray,
+                        ),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Surface(
+                                color = PaleOlive,
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    uiText(R.string.news_offline_reader),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                             Text(
-                                uiText(R.string.news_offline_reader),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = DarkOlive
-                            )
-                        }
-                        Text(
-                            article.title,
-                            fontFamily = FontFamily.Serif,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp * (textZoom / 100f),
-                            lineHeight = 26.sp * (textZoom / 100f),
-                            color = Ink
-                        )
-                        if (article.summary.isNotBlank()) {
-                            Text(
-                                article.summary,
+                                article.title,
                                 fontFamily = FontFamily.Serif,
-                                fontSize = 15.sp * (textZoom / 100f),
-                                lineHeight = 22.sp * (textZoom / 100f),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp * (textZoom / 100f),
+                                lineHeight = 26.sp * (textZoom / 100f),
                                 color = Ink
                             )
+                            if (article.summary.isNotBlank()) {
+                                Text(
+                                    article.summary,
+                                    fontFamily = FontFamily.Serif,
+                                    fontSize = 15.sp * (textZoom / 100f),
+                                    lineHeight = 22.sp * (textZoom / 100f),
+                                    color = Ink
+                                )
+                            }
                         }
                     }
+                    Text(
+                        uiText(R.string.ui_this_article_could_not_be_loaded_check_your_connection_and_try_ag),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted
+                    )
+                    Button(
+                        onClick = {
+                            if (isNewsReaderUrlAllowed(readerUrl)) {
+                                failed = false
+                                progress = 0
+                                browser?.loadUrl(readerUrl)
+                            }
+                        },
+                        enabled = isNewsReaderUrlAllowed(readerUrl),
+                        modifier = Modifier.testTag("news_reader_retry")
+                    ) { Text(stringResource(R.string.retry)) }
                 }
-                Text(
-                    uiText(R.string.ui_this_article_could_not_be_loaded_check_your_connection_and_try_ag),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted
-                )
-                Button(
-                    onClick = {
-                        if (isNewsReaderUrlAllowed(readerUrl)) {
-                            failed = false
-                            progress = 0
-                            browser?.loadUrl(readerUrl)
-                        }
-                    },
-                    enabled = isNewsReaderUrlAllowed(readerUrl),
-                    modifier = Modifier.testTag("news_reader_retry")
-                ) { Text(stringResource(R.string.retry)) }
             }
         }
     }
