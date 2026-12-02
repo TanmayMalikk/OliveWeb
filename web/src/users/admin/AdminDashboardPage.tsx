@@ -41,6 +41,7 @@ import {
   type AdminLiveLocation,
   type EmergencyReport,
 } from "../../services/EmergencyResponseService";
+import { AdminEmergencyAlertModal } from "./AdminEmergencyAlertModal";
 import { AdminEmergencyResponsePanel } from "./AdminEmergencyResponsePanel";
 import { OrganizationLiveMap } from "../shared/OrganizationLiveMap";
 import { OrganizationSettingsPanel } from "../shared/OrganizationSettingsPanel";
@@ -142,8 +143,23 @@ const roleGroupLabels: Record<Role, string> = {
   SAFE_CONTACT: "Safe contacts",
 };
 
+function readAcknowledgedEmergencyIds(storageKey: string): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((value): value is string => typeof value === "string" && value.length > 0));
+  } catch {
+    return new Set();
+  }
+}
+
 export default function AdminPortal() {
   const session = useSession();
+  const ackStorageKey = `olive_admin_ack_emergencies_${session.profile?.username || "admin"}`;
+  const [acknowledgedIds, setAcknowledgedIds] = useState<Set<string>>(() =>
+    readAcknowledgedEmergencyIds(ackStorageKey),
+  );
   const [accounts, setAccounts] = useState<ManagedAccount[]>([]);
   const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
   const [staffWorkloads, setStaffWorkloads] = useState<ManagedAccount[]>([]);
@@ -267,7 +283,30 @@ export default function AdminPortal() {
     };
   }, []);
 
-  const activeEmergencyCount = emergencies.filter((item) => item.resolvedAt <= 0).length;
+  useEffect(() => {
+    setAcknowledgedIds(readAcknowledgedEmergencyIds(ackStorageKey));
+  }, [ackStorageKey]);
+
+  const acknowledgeEmergencies = (ids: string[]) => {
+    if (ids.length === 0) return;
+    setAcknowledgedIds((previous) => {
+      const next = new Set(previous);
+      ids.forEach((id) => next.add(id));
+      try {
+        window.localStorage.setItem(ackStorageKey, JSON.stringify([...next]));
+      } catch {
+        // Ignore storage errors (e.g. private browsing restrictions).
+      }
+      return next;
+    });
+  };
+
+  const activeEmergencies = emergencies.filter((item) => item.resolvedAt <= 0);
+  const activeEmergencyCount = activeEmergencies.length;
+  const popupAlert =
+    !creating && !removing && view !== "emergencies"
+      ? (activeEmergencies.find((item) => !acknowledgedIds.has(item.id)) ?? null)
+      : null;
 
   const matchingAccounts = accounts.filter(
     (account) =>
@@ -763,33 +802,51 @@ export default function AdminPortal() {
           {session.message && (
             <p role="alert" className="form-error">{session.message}</p>
           )}
-          <div className="modal-actions">
-            <Button
-              disabled={deleting || session.busy}
-              onClick={() =>
-                void session.perform(async () => {
-                  setDeleting(true);
-                  try {
-                    await deleteAccount(removing.uid);
-                    setRemoving(null);
-                    await refresh();
-                  } finally {
-                    setDeleting(false);
-                  }
-                })
-              }
-            >
-              {deleting ? `Deleting @${removing.username}…` : `Delete @${removing.username}`}
-            </Button>
-            <Button
-              variant="quiet"
-              disabled={deleting}
-              onClick={() => setRemoving(null)}
-            >
-              Cancel
-            </Button>
-          </div>
-        </Modal>
+            <div className="modal-actions">
+              <Button
+                disabled={deleting || session.busy}
+                onClick={() =>
+                  void session.perform(async () => {
+                    setDeleting(true);
+                    try {
+                      await deleteAccount(removing.uid);
+                      setRemoving(null);
+                      await refresh();
+                    } finally {
+                      setDeleting(false);
+                    }
+                  })
+                }
+              >
+                {deleting ? `Deleting @${removing.username}…` : `Delete @${removing.username}`}
+              </Button>
+              <Button
+                variant="quiet"
+                disabled={deleting}
+                onClick={() => setRemoving(null)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </Modal>
+        )}
+
+      {popupAlert && (
+        <AdminEmergencyAlertModal
+          alert={popupAlert}
+          livePoint={liveLocations[popupAlert.ownerUid] ?? null}
+          activeCount={activeEmergencyCount}
+          onDismiss={() => acknowledgeEmergencies([popupAlert.id])}
+          onTrack={() => {
+            acknowledgeEmergencies([popupAlert.id]);
+            setMapFollowUid(popupAlert.ownerUid);
+            setView("map");
+          }}
+          onOpenResponse={() => {
+            acknowledgeEmergencies(activeEmergencies.map((item) => item.id));
+            setView("emergencies");
+          }}
+        />
       )}
     </OrganizationWorkspace>
   );

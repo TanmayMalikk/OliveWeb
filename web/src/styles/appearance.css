@@ -540,3 +540,12 @@
   outline: none;
   box-shadow: none;
 }
+:root[data-theme="dark"] .emergency-alert-modal-banner {
+  background: #2b1f1e;
+  border-color: #c96a5d;
+  color: #f6e7e5;
+}
+:root[data-theme="dark"] .emergency-alert-modal-badge {
+  background: #c52b25;
+  color: #ffffff;
+}

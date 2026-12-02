@@ -738,7 +738,10 @@ internal fun EmergencyLocationPreview(session: SessionViewModel, ownerUid: Strin
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(if (point.live && !point.lastKnown) CallRed else Muted),
+                                .background(
+                                    if (point.live && !point.lastKnown) Color(0xFFE53935)
+                                    else Color(0xFFC52B25),
+                                ),
                         )
                         Text(
                             stringResource(if (point.live && !point.lastKnown) R.string.organization_map_live else R.string.location_last_known),

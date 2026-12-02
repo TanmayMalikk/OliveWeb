@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyProfile } from "../../domain/DomainModels";
 import type { ManagedAccount, AdminDashboardSummary } from "./AdminAccountApi";
@@ -143,6 +143,7 @@ const locationsFixture: Record<string, AdminLiveLocation> = {
 describe("AdminDashboardPage, AdminEmergencyResponsePanel, OrganizationSettingsPanel, and OrganizationWorkspace", () => {
   beforeEach(() => {
     installDomMocks();
+    window.localStorage.clear();
     vi.clearAllMocks();
     mocks.cloudMode = true;
     mocks.listAccounts.mockResolvedValue(sampleAccounts);
@@ -254,6 +255,9 @@ describe("AdminDashboardPage, AdminEmergencyResponsePanel, OrganizationSettingsP
 
     renderWithSession(<AdminPortal />, { profile, signOut, message: "Portal notice" });
     await waitFor(() => expect(screen.getByText("Open tickets")).toBeTruthy());
+    expect(screen.getByTestId("admin-emergency-alert-modal")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByTestId("admin-emergency-alert-modal")).toBeNull();
     expect(screen.getByText(/1 active emergency alert awaiting review/i)).toBeTruthy();
 
     // Navigate Emergencies -> Track on map -> live map follows user-1.
@@ -321,5 +325,71 @@ describe("AdminDashboardPage, AdminEmergencyResponsePanel, OrganizationSettingsP
     mocks.cloudMode = false;
     renderWithSession(<AdminPortal />, { profile });
     await waitFor(() => expect(screen.getByText("Open tickets")).toBeTruthy());
+  });
+
+  it("opens the admin emergency popup for unacknowledged alerts and supports Dismiss, Track, and Review actions", async () => {
+    const profile = { ...emptyProfile("admin_one", "ADMIN"), fullName: "Admin One", dob: "1990-01-01", email: "a@b.ca" };
+    let emitAlerts: ((r: EmergencyReport[]) => void) | null = null;
+    mocks.observeEmergencyReports.mockImplementation(async (onData) => {
+      emitAlerts = onData as (r: EmergencyReport[]) => void;
+      emitAlerts(alertsFixture);
+      return () => {};
+    });
+
+    renderWithSession(<AdminPortal />, { profile });
+    await waitFor(() => expect(screen.getByTestId("admin-emergency-alert-modal")).toBeTruthy());
+    const modal = screen.getByTestId("admin-emergency-alert-modal");
+    expect(modal.textContent).toContain("Alex Rivera");
+    expect(modal.textContent).toContain("53.54000, -113.49000");
+
+    // Dismiss persists acknowledgement across remounts.
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(screen.queryByTestId("admin-emergency-alert-modal")).toBeNull());
+    cleanup();
+
+    renderWithSession(<AdminPortal />, { profile });
+    await waitFor(() => expect(screen.getByText("Open tickets")).toBeTruthy());
+    expect(screen.queryByTestId("admin-emergency-alert-modal")).toBeNull();
+
+    // New unacknowledged alert opens popup again; Track navigates to map following that user.
+    const alert3: EmergencyReport = {
+      id: "e3",
+      ownerUid: "user-1",
+      ownerName: "Alex Rivera",
+      mediaId: "pdf-3",
+      status: "ACTIVE",
+      resolvedBy: "",
+      createdAt: 1700010000000,
+      resolvedAt: 0,
+    };
+    act(() => {
+      emitAlerts?.([alert3, ...alertsFixture]);
+    });
+    await waitFor(() => expect(screen.getByTestId("admin-emergency-alert-modal")).toBeTruthy());
+    fireEvent.click(
+      within(screen.getByTestId("admin-emergency-alert-modal")).getByText(/Track live location/i).closest("button")!,
+    );
+    await waitFor(() => expect(screen.getByTestId("org-live-map-stub").textContent).toBe("Follow:user-1"));
+
+    // Another new alert pops up on map view; Review emergency response acknowledges active alerts and opens Emergencies.
+    const alert4: EmergencyReport = {
+      id: "e4",
+      ownerUid: "user-2",
+      ownerName: "Sam Lee",
+      mediaId: "pdf-4",
+      status: "ACTIVE",
+      resolvedBy: "",
+      createdAt: 1700020000000,
+      resolvedAt: 0,
+    };
+    act(() => {
+      emitAlerts?.([alert4, alert3, ...alertsFixture]);
+    });
+    await waitFor(() => expect(screen.getByTestId("admin-emergency-alert-modal")).toBeTruthy());
+    fireEvent.click(
+      within(screen.getByTestId("admin-emergency-alert-modal")).getByText(/Review emergency response/i).closest("button")!,
+    );
+    await waitFor(() => expect(screen.getByText("Emergency alerts")).toBeTruthy());
+    expect(screen.queryByTestId("admin-emergency-alert-modal")).toBeNull();
   });
 });

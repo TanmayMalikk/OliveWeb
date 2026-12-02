@@ -224,7 +224,7 @@ function styleDotElement(dot, point) {
   dot.className = markerDotClass(point);
   dot.style.width = size + 'px';
   dot.style.height = size + 'px';
-  dot.style.border = border + 'px solid #fff';
+  dot.style.border = border + 'px solid #ffffff';
 }
 
 function createMarkerElement(point) {
@@ -263,7 +263,7 @@ function buildAccuracyGeoJson(tracked) {
     const theta = (i / steps) * 2 * Math.PI;
     coords.push([lng + dLng * Math.cos(theta), lat + dLat * Math.sin(theta)]);
   }
-  const color = tracked.blue ? '#1a73e8' : '#c52b25';
+  const color = tracked.blue ? '#1a73e8' : (darkTheme ? '#e53935' : '#c52b25');
   return {
     type: 'FeatureCollection',
     features: [{
@@ -555,7 +555,7 @@ window.oliveSetPoints = function (next, moveCamera, hideUnselectedDetails, skipF
       };
       trailFeatures.push({
         type: 'Feature',
-        properties: { color: point.blue ? '#1a73e8' : '#c52b25' },
+        properties: { color: point.blue ? '#1a73e8' : (darkTheme ? '#e53935' : '#c52b25') },
         geometry: {
           type: 'LineString',
           coordinates: trailPoints.map(pair => [pair[1], pair[0]])
@@ -794,13 +794,22 @@ function startMap() {
         id: 'olive-accuracy-fill',
         type: 'fill',
         source: 'olive-accuracy-source',
-        paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.1 }
+        paint: {
+          'fill-color': ['get', 'color'],
+          'fill-opacity': 0.14,
+          'fill-emissive-strength': darkTheme ? 1 : 0
+        }
       });
       mbMap.addLayer({
         id: 'olive-accuracy-stroke',
         type: 'line',
         source: 'olive-accuracy-source',
-        paint: { 'line-color': ['get', 'color'], 'line-width': 1.2, 'line-opacity': 0.45 }
+        paint: {
+          'line-color': ['get', 'color'],
+          'line-width': 1.5,
+          'line-opacity': 0.6,
+          'line-emissive-strength': darkTheme ? 1 : 0
+        }
       });
     }
     if (!mbMap.getSource('olive-trails-source')) {

@@ -68,18 +68,16 @@ export default function Home() {
   return (
     <div className="safe-dashboard">
       <section className="safe-plan-feature" aria-labelledby="home-plan-heading">
-        <div className="safe-plan-feature-head">
-          <div className="safe-plan-feature-mark" aria-hidden="true"><ShieldCheck strokeWidth={1.5} /></div>
-          <div className="safe-plan-feature-copy">
-            <h2 id="home-plan-heading">{isUser ? "Your safety plan" : "Shared safety plans"}</h2>
-            <p>{isUser
-              ? "Keep your next steps, important documents, and backup plan in one place."
-              : "Review the plans people have shared with you so you know how to help."}</p>
-          </div>
+        <div className="safe-plan-feature-copy">
+          <h2 id="home-plan-heading">{isUser ? "Your safety plan" : "Shared safety plans"}</h2>
+          <p>{isUser
+            ? "Keep your next steps, important documents, and backup plan in one place."
+            : "Review the plans people have shared with you so you know how to help."}</p>
+          <Button onClick={() => session.setPage("SafetyPlan")}>
+            {isUser ? "Open safety plan" : "View shared plans"} <ArrowRight size={17} aria-hidden="true" />
+          </Button>
         </div>
-        <Button onClick={() => session.setPage("SafetyPlan")}>
-          {isUser ? "Open safety plan" : "View shared plans"} <ArrowRight size={17} aria-hidden="true" />
-        </Button>
+        <div className="safe-plan-feature-mark" aria-hidden="true"><ShieldCheck strokeWidth={1.5} /></div>
       </section>
       {isUser ? (
         <>

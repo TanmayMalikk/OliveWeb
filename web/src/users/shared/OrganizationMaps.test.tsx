@@ -11,6 +11,7 @@ const mapMocks = vi.hoisted(() => {
     onceListeners: Array<{ event: string; cb: (e?: unknown) => void }>;
     sources: Record<string, { setData: ReturnType<typeof vi.fn> }>;
     layers: Set<string>;
+    layerDefs: Record<string, { paint?: Record<string, unknown> }>;
     flyTo: ReturnType<typeof vi.fn>;
     easeTo: ReturnType<typeof vi.fn>;
     fitBounds: ReturnType<typeof vi.fn>;
@@ -57,6 +58,7 @@ vi.mock("mapbox-gl", () => {
     onceListeners: Array<{ event: string; cb: (e?: unknown) => void }> = [];
     sources: Record<string, { setData: ReturnType<typeof vi.fn> }> = {};
     layers = new Set<string>();
+    layerDefs: Record<string, { paint?: Record<string, unknown> }> = {};
     canvas = { style: { cursor: "" } };
     options?: { style?: string };
     flyTo = vi.fn();
@@ -74,8 +76,9 @@ vi.mock("mapbox-gl", () => {
       this.sources[id] = { setData: vi.fn() };
     });
     getSource = (id: string) => this.sources[id];
-    addLayer = vi.fn((layer: { id: string }) => {
+    addLayer = vi.fn((layer: { id: string; paint?: Record<string, unknown> }) => {
       this.layers.add(layer.id);
+      this.layerDefs[layer.id] = layer;
     });
     on = (event: string, layerOrCb: unknown, maybeCb?: (e?: unknown) => void) => {
       if (typeof layerOrCb === "function") {
@@ -355,6 +358,21 @@ describe("FadedMap and OrganizationLiveMap", () => {
       orgMap.onceListeners.find((l) => l.event === "load")?.cb();
     });
     expect(orgMap.layers.size).toBe(4);
+    expect(orgMap.layerDefs["org-locations-live"]?.paint).toMatchObject({
+      "circle-color": "#e53935",
+      "circle-emissive-strength": 1,
+    });
+    expect(orgMap.layerDefs["org-locations-last-known"]?.paint).toMatchObject({
+      "circle-color": "#c52b25",
+      "circle-emissive-strength": 1,
+    });
+    expect(orgMap.layerDefs["org-locations-selected-halo"]?.paint).toMatchObject({
+      "circle-stroke-color": "#ef4444",
+      "circle-emissive-strength": 1,
+    });
+    expect(orgMap.layerDefs["org-locations-selected"]?.paint).toMatchObject({
+      "circle-emissive-strength": 1,
+    });
 
     await act(async () => {
       document.documentElement.dataset.theme = "light";
