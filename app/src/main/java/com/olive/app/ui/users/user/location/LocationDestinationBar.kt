@@ -34,11 +34,11 @@ import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material3.FilledIconButton
+import com.olive.app.ui.shared.OliveFilledIconButton as FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.olive.app.ui.shared.OliveIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -84,7 +84,7 @@ import com.olive.app.data.location.parseCoordinates
 import com.olive.app.data.safety.HotlineResource
 import com.olive.app.ui.shared.AccessibleMessage
 import com.olive.app.ui.shared.Muted
-import com.olive.app.ui.shared.OliveGreen
+import com.olive.app.ui.shared.RaisedPaper
 import com.olive.app.ui.shared.walkthroughTarget
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
@@ -257,7 +257,7 @@ internal fun FreeUseGpsDestinationCard(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = RaisedPaper,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             shadowElevation = 2.dp,
         ) {
@@ -297,8 +297,8 @@ internal fun FreeUseGpsDestinationCard(
                                 onClick = { submitFreeText() },
                                 enabled = !state.routeWorking && routeLookup?.isActive != true,
                                 colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = OliveGreen,
-                                    contentColor = Color.White,
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
                                 ),
                                 modifier = Modifier.size(36.dp).testTag("map_gps_start_route"),
                             ) {
@@ -372,7 +372,7 @@ internal fun FreeUseGpsDestinationCard(
         if (suggestions.isNotEmpty()) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
+                color = RaisedPaper,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shadowElevation = 4.dp,
             ) {
@@ -399,7 +399,7 @@ internal fun FreeUseGpsDestinationCard(
                                     DestinationSuggestionKind.Address -> Icons.Outlined.Navigation
                                 },
                                 contentDescription = null,
-                                tint = if (item.kind == DestinationSuggestionKind.DirectoryPlace) OliveGreen
+                                tint = if (item.kind == DestinationSuggestionKind.DirectoryPlace) androidx.compose.material3.MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp),
                             )

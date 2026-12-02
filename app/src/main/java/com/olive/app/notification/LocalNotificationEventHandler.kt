@@ -428,7 +428,7 @@ object OliveNotificationManager {
             listOf(
                 NotificationChannel(CHANNEL_CALL_INVITES, context.getString(R.string.ui_call_invitation_notifications), NotificationManager.IMPORTANCE_HIGH),
                 NotificationChannel(CHANNEL_ACTIVE_CALLS, context.getString(R.string.notification_active_voice_calls), NotificationManager.IMPORTANCE_LOW),
-                NotificationChannel(CHANNEL_SAFE_UPDATES, context.getString(R.string.notification_safe_app_updates), NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_SAFE_UPDATES, context.getString(R.string.notification_account_updates), NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(CHANNEL_LOCATION, context.getString(R.string.location_notification_channel), NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(CHANNEL_APP_UPDATES, context.getString(R.string.notification_new_app_update), NotificationManager.IMPORTANCE_DEFAULT),
             )
@@ -464,8 +464,9 @@ object OliveNotificationManager {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_CALL_INVITES)
             .setSmallIcon(R.drawable.ic_notification_olive)
-            .setContentTitle(context.getString(R.string.ui_incoming_call))
-            .setContentText(context.getString(R.string.ui_open_olive_to_respond_to_this_call))
+            .setContentTitle(if (CoverNotificationIdentity.isDisguised(context)) CoverNotificationIdentity.title(context) else context.getString(R.string.ui_incoming_call))
+            .setContentText(context.getString(if (CoverNotificationIdentity.isDisguised(context)) R.string.notification_neutral_update else R.string.ui_open_olive_to_respond_to_this_call))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setContentIntent(pendingIntent)
@@ -497,8 +498,9 @@ object OliveNotificationManager {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_SAFE_UPDATES)
             .setSmallIcon(R.drawable.ic_notification_olive_branch)
-            .setContentTitle(context.getString(R.string.notification_safe_app_updates))
-            .setContentText(context.getString(body))
+            .setContentTitle(if (CoverNotificationIdentity.isDisguised(context)) CoverNotificationIdentity.title(context) else context.getString(R.string.notification_safe_app_updates))
+            .setContentText(context.getString(if (CoverNotificationIdentity.isDisguised(context)) R.string.notification_neutral_update else body))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)

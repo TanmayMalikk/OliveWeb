@@ -1,6 +1,7 @@
 // The public cover owns no private session; private entry opens a fresh document.
 import { useRef, useState } from "react";
 import { Leaf } from "lucide-react";
+import { ThemeToggle } from "../components/AppearanceSettings";
 import Game from "./covers/OliveGamesCover";
 
 export default function PublicCoverPage({ onPrivateEntry }: { onPrivateEntry: () => void }) {
@@ -20,30 +21,33 @@ export default function PublicCoverPage({ onPrivateEntry }: { onPrivateEntry: ()
       id="main"
       className="cover-container game-cover"
     >
-      <nav
-        className="cover-account-tabs"
-        role="tablist"
-        aria-label="Little Grove pages"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!accountOpen}
-          aria-controls="cover-display-panel"
-          onClick={() => setAccountOpen(false)}
+      <div className="cover-top-bar">
+        <nav
+          className="cover-account-tabs"
+          role="tablist"
+          aria-label="Little Grove pages"
         >
-          Game
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={accountOpen}
-          aria-controls="cover-account-panel"
-          onClick={() => setAccountOpen(true)}
-        >
-          Account
-        </button>
-      </nav>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!accountOpen}
+            aria-controls="cover-display-panel"
+            onClick={() => setAccountOpen(false)}
+          >
+            Game
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={accountOpen}
+            aria-controls="cover-account-panel"
+            onClick={() => setAccountOpen(true)}
+          >
+            Account
+          </button>
+        </nav>
+        <ThemeToggle />
+      </div>
       <div
         id="cover-display-panel"
         className="cover-tab-panel"

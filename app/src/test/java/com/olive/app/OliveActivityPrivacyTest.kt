@@ -24,4 +24,47 @@ class OliveActivityPrivacyTest {
         assertTrue(shouldApplyTaskIdentity(applied, CoverType.FITNESS, AccountRole.USER))
         assertTrue(shouldApplyTaskIdentity(applied, CoverType.NEWS, AccountRole.ADMIN))
     }
+
+    @Test
+    fun secureWindowFlagAppliesToPrivateUiCoverOrQuickExitOnly() {
+        assertFalse(
+            shouldApplySecureWindowFlag(
+                protectionEnabled = true,
+                sensitive = false,
+                closingForQuickExit = false,
+                privacyCoverVisible = false,
+            )
+        )
+        assertTrue(
+            shouldApplySecureWindowFlag(
+                protectionEnabled = true,
+                sensitive = true,
+                closingForQuickExit = false,
+                privacyCoverVisible = false,
+            )
+        )
+        assertTrue(
+            shouldApplySecureWindowFlag(
+                protectionEnabled = true,
+                sensitive = false,
+                closingForQuickExit = false,
+                privacyCoverVisible = true,
+            )
+        )
+        assertTrue(
+            shouldApplySecureWindowFlag(
+                protectionEnabled = false,
+                sensitive = false,
+                closingForQuickExit = true,
+                privacyCoverVisible = false,
+            )
+        )
+    }
+
+    @Test
+    fun captureCallbacksRegisterWheneverStartedAndProtectionEnabled() {
+        assertFalse(shouldRegisterScreenCaptureCallbacks(activityStarted = false, protectionEnabled = true))
+        assertFalse(shouldRegisterScreenCaptureCallbacks(activityStarted = true, protectionEnabled = false))
+        assertTrue(shouldRegisterScreenCaptureCallbacks(activityStarted = true, protectionEnabled = true))
+    }
 }

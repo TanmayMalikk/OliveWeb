@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_account_updates">Account updates</string>
+    <string name="notification_neutral_update">Open the app to view your updates.</string>
+    <string name="notification_upload_title">Upload in progress</string>
+</resources>

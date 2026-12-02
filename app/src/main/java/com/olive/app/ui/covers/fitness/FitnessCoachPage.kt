@@ -60,10 +60,12 @@ internal fun FitnessCoachPage(
     cloudAvailable: Boolean,
     store: FitnessStore,
     dataLoading: Boolean,
+    initialTurns: List<CoachTurn>? = null,
+    onTurnsChanged: (List<CoachTurn>) -> Unit = {},
     onGoalsSaved: (FitnessSnapshot) -> Unit,
 ) {
     val coachClient = remember(accountId) { FitnessCoachClient(accountId) }
-    FitnessCoachPage(accountId, cloudAvailable, store, dataLoading, coachClient, onGoalsSaved)
+    FitnessCoachPage(accountId, cloudAvailable, store, dataLoading, coachClient, initialTurns, onTurnsChanged, onGoalsSaved)
 }
 
 /**
@@ -74,6 +76,8 @@ internal fun FitnessCoachPage(
  * @param store Store supplied to [FitnessCoachPage].
  * @param dataLoading Whether to apply data loading.
  * @param client Client supplied to [FitnessCoachPage].
+ * @param initialTurns Preloaded chat history turns across tab switches, if any.
+ * @param onTurnsChanged Notifies the parent when chat turns change.
  * @param onGoalsSaved Callback invoked when goals saved changes or occurs.
  */
 @Composable
@@ -83,6 +87,8 @@ internal fun FitnessCoachPage(
     store: FitnessStore,
     dataLoading: Boolean,
     client: FitnessCoachService,
+    initialTurns: List<CoachTurn>? = null,
+    onTurnsChanged: (List<CoachTurn>) -> Unit = {},
     onGoalsSaved: (FitnessSnapshot) -> Unit,
 ) {
     val context = LocalContext.current
@@ -96,13 +102,14 @@ internal fun FitnessCoachPage(
     var billingBusy by remember { mutableStateOf(false) }
     var paymentOpen by remember { mutableStateOf(false) }
     var paymentResult by remember { mutableStateOf<PaymentSheetResult?>(null) }
-    val paymentSheet = remember {
-        PaymentSheet.Builder { result -> paymentResult = result }
-    }.build()
+    val paymentSheet = if (cloudAvailable && (membership?.active != true || paymentOpen)) {
+        remember { PaymentSheet.Builder { result -> paymentResult = result } }.build()
+    } else null
     var pendingMessage by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<Int?>(null) }
     var draft by remember { mutableStateOf("") }
-    var turns by remember { mutableStateOf<List<CoachTurn>?>(null) }
+    var turns by remember(accountId) { mutableStateOf(initialTurns) }
+    LaunchedEffect(turns) { turns?.let(onTurnsChanged) }
     var historyFailed by remember { mutableStateOf(false) }
     var historyAttempt by remember { mutableIntStateOf(0) }
     var proposed by remember { mutableStateOf(emptyMap<String, Int>()) }
@@ -142,10 +149,11 @@ internal fun FitnessCoachPage(
                         showSettings = false
                     }
                 } else if (action == "paymentSheet") {
+                    val sheet = paymentSheet ?: return@launch
                     val payment = client.paymentSheet()
                     PaymentConfiguration.init(context, payment.publishableKey)
                     paymentOpen = true
-                    paymentSheet.presentWithPaymentIntent(
+                    sheet.presentWithPaymentIntent(
                         payment.clientSecret,
                         PaymentSheet.Configuration.Builder(coachTitle).build(),
                     )

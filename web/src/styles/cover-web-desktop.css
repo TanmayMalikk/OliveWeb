@@ -28,36 +28,43 @@
   overflow-y: auto;
 }
 
-.cover-account-tabs {
+.cover-top-bar {
   width: 100%;
   padding: 0.35rem clamp(0.75rem, 3vw, 2.5rem);
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 0.55rem;
+  border-bottom: 1px solid var(--tone-d9e1d9, #d9e1d9);
+  background: var(--tone-f4f5ef, #f4f5ef);
+}
+.cover-account-tabs {
+  display: flex;
+  align-items: center;
   gap: 0.35rem;
-  border-bottom: 1px solid #d9e1d9;
-  background: #f4f5ef;
 }
 .cover-account-tabs button {
   min-height: 2.5rem;
   padding: 0.4rem 0.95rem;
   border: 1px solid transparent;
   border-radius: 0.6rem;
-  color: #526057;
+  color: var(--tone-526057, #526057);
   background: transparent;
   font-size: 0.84rem;
   font-weight: 600;
 }
 .cover-account-tabs button:hover {
-  background: #e9efe6;
+  background: var(--tone-e9efe6, #e9efe6);
 }
 .cover-account-tabs button[aria-selected="true"] {
-  color: #223e32;
-  background: #dceacb;
-  border-color: #cbd9bc;
+  color: var(--tone-223e32, #223e32);
+  background: var(--tone-dceacb, #dceacb);
+  border-color: var(--tone-cbd9bc, #cbd9bc);
 }
 @media (max-width: 48rem), (max-height: 46rem) {
-  .cover-account-tabs {
+  .cover-top-bar {
     padding: 0.22rem 0.75rem;
+    gap: 0.4rem;
   }
   .cover-account-tabs button {
     min-height: 2.2rem;
@@ -74,10 +81,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 1px solid #d9e1d9;
+  border: 1px solid var(--tone-d9e1d9, #d9e1d9);
   border-radius: 1rem;
-  background: #ffffff;
-  color: #202c25;
+  background: var(--tone-ffffff, #ffffff);
+  color: var(--tone-202c25, #202c25);
   text-align: center;
 }
 .cover-account-panel h1 {
@@ -85,21 +92,21 @@
   font: 650 clamp(1.8rem, 4vw, 2.6rem)/1.12 system-ui, sans-serif;
   letter-spacing: -0.03em;
 }
-.cover-account-panel p { color: #526057; }
+.cover-account-panel p { color: var(--tone-526057, #526057); }
 .cover-hidden-olive {
   width: 3rem;
   height: 3rem;
   margin-top: 1.75rem;
   display: grid;
   place-items: center;
-  border: 1px solid #d9e1d9;
+  border: 1px solid var(--tone-d9e1d9, #d9e1d9);
   border-radius: 0.75rem;
-  color: #284b3c;
-  background: #e9efe6;
+  color: var(--tone-284b3c, #284b3c);
+  background: var(--tone-e9efe6, #e9efe6);
 }
-.cover-hidden-olive:hover { background: #dce8d9; }
+.cover-hidden-olive:hover { background: var(--tone-dce8d9, #dce8d9); }
 .cover-hidden-olive svg { width: 1.35rem; height: 1.35rem; }
-.cover-hidden-olive:focus-visible { outline: 2px solid #284b3c; outline-offset: 3px; }
+.cover-hidden-olive:focus-visible { outline: 2px solid var(--tone-284b3c, #284b3c); outline-offset: 3px; }
 
 @media (max-width: 78rem) {
   .newspaper-card { grid-column: span 6; }

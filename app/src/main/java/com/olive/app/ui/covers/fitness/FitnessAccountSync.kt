@@ -453,15 +453,16 @@ internal class FitnessFoodLibrary(private val preferences: SharedPreferences) {
     /**
      * Starts observing saved foods.
      *
+     * @param emitInitial Whether to emit the current list immediately upon registration.
      * @param onChange Callback invoked when the value or observed state changes.
      * @return The resulting [AutoCloseable] for observe saved foods.
      */
-    fun observeSavedFoods(onChange: (List<SavedFood>) -> Unit): AutoCloseable {
+    fun observeSavedFoods(emitInitial: Boolean = true, onChange: (List<SavedFood>) -> Unit): AutoCloseable {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || savedFoodKeyPattern.matches(key)) onChange(savedFoods())
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
-        onChange(savedFoods())
+        if (emitInitial) onChange(savedFoods())
         return AutoCloseable { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 

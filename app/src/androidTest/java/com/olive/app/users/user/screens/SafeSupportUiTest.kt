@@ -34,6 +34,26 @@ import org.junit.Test
 
 class SafeSupportUiTest : OliveUiTestBase() {
     @Test
+    fun charcoalHomeAndWalkthroughRenderWithReadableThemeColors() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val preferences = context.getSharedPreferences("olive_appearance", android.content.Context.MODE_PRIVATE)
+        val previous = preferences.getString("appearance", null)
+        preferences.edit().putString("appearance", "DARK").commit()
+        try {
+            setup(showInitialWalkthrough = true)
+            waitFor("walkthrough_active_feature")
+            compose.onNodeWithTag("walkthrough_tour_skip").assertIsDisplayed()
+            capture("contrast-charcoal-walkthrough.png")
+            compose.onNodeWithTag("walkthrough_tour_skip").performClick()
+            compose.onNodeWithTag("walkthrough_active_feature").assertDoesNotExist()
+            compose.onNodeWithTag("safe_notes").assertExists()
+            capture("contrast-charcoal-home.png")
+        } finally {
+            preferences.edit().apply { if (previous == null) remove("appearance") else putString("appearance", previous) }.commit()
+        }
+    }
+
+    @Test
     fun notesBoardSortsAndFiltersEntries() {
         val session = setup()
         val note = "Earlier sample note"

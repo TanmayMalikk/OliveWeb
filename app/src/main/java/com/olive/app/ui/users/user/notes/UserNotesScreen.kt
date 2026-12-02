@@ -334,14 +334,14 @@ internal fun PrivateNotes(session: SessionViewModel) {
                         modifier = Modifier.size(48.dp).testTag("private_share_editor"),
                     ) {
                         val sharedCount = session.sharedEntryRecipients[entry.id].orEmpty().size
-                        Icon(Icons.Outlined.Share, uiText(R.string.notes_manage_sharing), tint = if (sharedCount > 0) OliveGreen else Muted)
+                        Icon(Icons.Outlined.Share, uiText(R.string.notes_manage_sharing), tint = if (sharedCount > 0) androidx.compose.material3.MaterialTheme.colorScheme.primary else Muted)
                     }
                     if (entry != null) IconButton(
                         onClick = { session.togglePrivateEntryPin(entry.id) },
                         enabled = !session.busy,
                         modifier = Modifier.size(48.dp).testTag("private_pin_editor"),
                     ) {
-                        Icon(Icons.Outlined.PushPin, if (entry.pinned) uiText(R.string.ui_unpin_entry) else uiText(R.string.ui_pin_entry), tint = if (entry.pinned) OliveGreen else Muted)
+                        Icon(Icons.Outlined.PushPin, if (entry.pinned) uiText(R.string.ui_unpin_entry) else uiText(R.string.ui_pin_entry), tint = if (entry.pinned) androidx.compose.material3.MaterialTheme.colorScheme.primary else Muted)
                     }
                     if (entry != null) IconButton(
                         onClick = {
@@ -484,6 +484,7 @@ internal fun PrivateNotes(session: SessionViewModel) {
                     onValueChange = { body = it.take(10_000) },
                     label = { Text(stringResource(if (kind == PrivateEntryKind.Incident) R.string.incident_body_required else R.string.note_content_required)) },
                     isError = bodyMissing,
+                    colors = oliveTextFieldColors(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp).testTag("private_entry_body")
                         .oliveErrorShake(if (bodyMissing) noteShake else 0).keepVisibleWhileTyping(),
                     enabled = !session.busy
@@ -671,7 +672,7 @@ internal fun PrivateNotes(session: SessionViewModel) {
         }
         // Put the pinned heading across the full note grid.
         if (pinned.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-            Text(stringResource(R.string.pinned), style = MaterialTheme.typography.titleMedium, color = OliveGreen)
+            Text(stringResource(R.string.pinned), style = MaterialTheme.typography.titleMedium, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
         }
         gridItems(pinned, key = { it.id }) { entry ->
             PrivateNoteCard(
@@ -697,7 +698,7 @@ internal fun PrivateNotes(session: SessionViewModel) {
             Text(
                 stringResource(R.string.notes_shared_with_you),
                 style = MaterialTheme.typography.titleMedium,
-                color = OliveGreen,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 modifier = Modifier.semantics { heading() }
             )
         }

@@ -77,6 +77,24 @@ internal fun shouldBlankRecentPreview(protectionEnabled: Boolean, sensitive: Boo
     protectionEnabled && sensitive
 
 /**
+ * Keeps FLAG_SECURE active whenever protected private UI, quick exit, or a recent-apps cover is displayed.
+ */
+internal fun shouldApplySecureWindowFlag(
+    protectionEnabled: Boolean,
+    sensitive: Boolean,
+    closingForQuickExit: Boolean,
+    privacyCoverVisible: Boolean,
+) = (protectionEnabled && (sensitive || privacyCoverVisible)) || closingForQuickExit
+
+/**
+ * Registers system screen-capture callbacks only while the activity is started and protection is enabled.
+ */
+internal fun shouldRegisterScreenCaptureCallbacks(
+    activityStarted: Boolean,
+    protectionEnabled: Boolean,
+) = activityStarted && protectionEnabled
+
+/**
  * Gives the task a discreet label and colour in Android recents.
  *
  * @param applied Optional applied supplied to [shouldApplyTaskIdentity].
@@ -102,6 +120,7 @@ class OliveActivity : FragmentActivity() {
         com.olive.app.security.ScreenCapturePreferences.enabled(this, session.coverAccountId)
     private val capturePreferencesListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         applyScreenCaptureProtection()
+        syncScreenCaptureCallbacks()
     }
     private val session: SessionViewModel by viewModels()
     private val callActionReceiver = object : BroadcastReceiver() {
@@ -134,6 +153,7 @@ class OliveActivity : FragmentActivity() {
     private var recentPrivacyCover: View? = null
     private var privacyCoverEpoch = 0
     private var appliedTaskIdentity: Pair<CoverType, AccountRole>? = null
+    private var activityStarted = false
     private var activityStopped = false
     private lateinit var accessibilityContent: ViewGroup
     // Counts changes to location permission.
@@ -168,6 +188,8 @@ class OliveActivity : FragmentActivity() {
             combine(session.accountState, session.navigationState) { account, navigation ->
                 Triple(account.coverType, account.accountRole, navigation.screen)
             }.distinctUntilChanged().collect { (cover, role, screen) ->
+                applyScreenCaptureProtection()
+                syncScreenCaptureCallbacks()
                 applyStoppedCoverLauncher(cover, role, screen)
             }
         }
@@ -194,11 +216,15 @@ class OliveActivity : FragmentActivity() {
                 selectedRole,
                 session.screen,
                 session.page,
-            ) { applySystemBarContrast() }
+            ) {
+                applySystemBarContrast()
+                applyScreenCaptureProtection()
+            }
             // Keep the current activity available to privacy and permission callbacks.
             LaunchedEffect(notificationAccountId, selectedCover, selectedRole) {
                 // Update the open task now; the Home-screen alias changes after the user leaves the app.
                 applyScreenCaptureProtection()
+                syncScreenCaptureCallbacks()
                 updateRecentAppIdentity(selectedCover, selectedRole)
                 if (notificationAccountId != null) permissions.afterOnboarding()
                 session.syncLocalNotificationHandler()
@@ -227,6 +253,13 @@ class OliveActivity : FragmentActivity() {
                 LocalBackgroundLocationPermissionRequest provides backgroundLocationRequest,
             ) {
                 OliveTheme {
+                    val darkAppearance = com.olive.app.ui.shared.LocalOliveDark.current
+                    androidx.compose.runtime.SideEffect {
+                        if (appearanceDark != darkAppearance) {
+                            appearanceDark = darkAppearance
+                            applySystemBarContrast()
+                        }
+                    }
                     OliveRoot(session, locationPermissionVersion, closeApp = ::closeAfterQuickExit)
                     PasswordRecoveryUnlockDialog(session)
                 }
@@ -330,40 +363,21 @@ class OliveActivity : FragmentActivity() {
     }
 
     /**
-     * FLAG_SECURE blacks out captures; these callbacks log only attempts Android actually reports.
+     * FLAG_SECURE blocks private captures; these callbacks auto-exit private screens when Android reports one.
      */
     override fun onStart() {
+        activityStarted = true
         activityStopped = false
         super.onStart()
-        if (!screenCaptureProtectionEnabled) return
-        // Skip the next action unless the Android version is at least 34.
-        if (Build.VERSION.SDK_INT >= 34) runCatching {
-            ScreenCaptureCallback { session.captureDetected("Screenshot") }.also {
-                registerScreenCaptureCallback(mainExecutor, it)
-                screenshotCallback = it
-            }
-        }
-        // Android 15 and newer need this extra screen-capture protection.
-        if (Build.VERSION.SDK_INT >= 35) runCatching {
-            Consumer<Int> { state ->
-                if (state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE) session.captureDetected("Screen recording")
-                else session.recordingStopped()
-            }.also {
-                recordingCallback = it
-                if (windowManager.addScreenRecordingCallback(
-                        mainExecutor,
-                        it
-                    ) == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
-                )
-                    session.captureDetected("Screen recording")
-            }
-        }
+        applyScreenCaptureProtection()
+        syncScreenCaptureCallbacks()
     }
 
     /**
      * Applies the privacy policy when the app is no longer visible.
      */
     override fun onStop() {
+        activityStarted = false
         if (!systemHandoffActive() && (session.deviceLockRequest != null ||
                     session.screen in setOf(
                 SessionScreen.Pin,
@@ -374,28 +388,68 @@ class OliveActivity : FragmentActivity() {
             deviceLock.cancel()
             session.navigation.background()
         }
-        // Skip the next action unless the Android version is at least 34.
-        if (Build.VERSION.SDK_INT >= 34) screenshotCallback?.let {
-            runCatching {
-                unregisterScreenCaptureCallback(
-                    it
-                )
+        syncScreenCaptureCallbacks()
+        super.onStop()
+        activityStopped = true
+        applyStoppedCoverLauncher(session.coverType, session.accountRole, session.screen)
+    }
+
+    /**
+     * Keeps system screenshot and screen-recording listeners synchronized with the user's capture protection setting.
+     */
+    private fun syncScreenCaptureCallbacks() {
+        if (shouldRegisterScreenCaptureCallbacks(activityStarted, screenCaptureProtectionEnabled)) {
+            if (Build.VERSION.SDK_INT >= 34 && screenshotCallback == null) runCatching {
+                ScreenCaptureCallback { handleScreenCaptureDetected("Screenshot") }.also {
+                    registerScreenCaptureCallback(mainExecutor, it)
+                    screenshotCallback = it
+                }
             }
+            if (Build.VERSION.SDK_INT >= 35 && recordingCallback == null) runCatching {
+                Consumer<Int> { state ->
+                    if (state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE) {
+                        handleScreenCaptureDetected("Screen recording")
+                    } else {
+                        session.recordingStopped()
+                    }
+                }.also {
+                    recordingCallback = it
+                    if (windowManager.addScreenRecordingCallback(mainExecutor, it) ==
+                        WindowManager.SCREEN_RECORDING_STATE_VISIBLE
+                    ) {
+                        handleScreenCaptureDetected("Screen recording")
+                    }
+                }
+            }
+            return
         }
-        // Android 15 and newer require an explicit screen-capture callback registration.
+        if (Build.VERSION.SDK_INT >= 34) screenshotCallback?.let {
+            runCatching { unregisterScreenCaptureCallback(it) }
+        }
         if (Build.VERSION.SDK_INT >= 35) recordingCallback?.let {
-            runCatching {
-                windowManager.removeScreenRecordingCallback(
-                    it
-                )
-            }
+            runCatching { windowManager.removeScreenRecordingCallback(it) }
         }
         screenshotCallback = null
         recordingCallback = null
         session.recordingStopped()
-        super.onStop()
-        activityStopped = true
-        applyStoppedCoverLauncher(session.coverType, session.accountRole, session.screen)
+    }
+
+    private fun handleScreenCaptureDetected(kind: String) {
+        if (!screenCaptureProtectionEnabled) return
+        val wasSensitive = session.sensitive
+        if (kind.equals("Screenshot", ignoreCase = true) && !wasSensitive) return
+        if (wasSensitive) {
+            currentFocus?.let { focused ->
+                getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    ?.hideSoftInputFromWindow(focused.windowToken, 0)
+                focused.clearFocus()
+            }
+        }
+        session.captureDetected(kind)
+        applyScreenCaptureProtection()
+        if (kind.equals("Screenshot", ignoreCase = true) && wasSensitive && !session.usesCover) {
+            closeAfterQuickExit()
+        }
     }
 
     private fun applyStoppedCoverLauncher(cover: CoverType, role: AccountRole, screen: SessionScreen) {
@@ -434,7 +488,12 @@ class OliveActivity : FragmentActivity() {
      * Lifecycle methods register the capture callbacks separately.
      */
     private fun applyScreenCaptureProtection() {
-        val protect = screenCaptureProtectionEnabled || closingForQuickExit
+        val protect = shouldApplySecureWindowFlag(
+            protectionEnabled = screenCaptureProtectionEnabled,
+            sensitive = session.sensitive,
+            closingForQuickExit = closingForQuickExit,
+            privacyCoverVisible = recentPrivacyCover != null,
+        )
         if (protect) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!protect)
@@ -479,6 +538,7 @@ class OliveActivity : FragmentActivity() {
                     val cover = recentPrivacyCover ?: return@postOnAnimation
                     (cover.parent as? ViewGroup)?.removeView(cover)
                     recentPrivacyCover = null
+                    applyScreenCaptureProtection()
                     accessibilityContent.importantForAccessibility =
                         View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 }
@@ -489,10 +549,12 @@ class OliveActivity : FragmentActivity() {
     /**
      * Applies system bar contrast.
      */
+    private var appearanceDark = false
+
     private fun applySystemBarContrast() {
         val transparent = Color.TRANSPARENT
         val camera = session.screen == SessionScreen.Safe && session.page == SafePage.Camera
-        val barStyle = if (camera) SystemBarStyle.dark(transparent)
+        val barStyle = if (camera || appearanceDark) SystemBarStyle.dark(transparent)
             else SystemBarStyle.light(transparent, transparent)
         enableEdgeToEdge(
             statusBarStyle = barStyle,

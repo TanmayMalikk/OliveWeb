@@ -25,9 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -65,11 +66,13 @@ import com.olive.app.ui.shared.FitnessSurface
 import com.olive.app.ui.shared.FitnessText
 import com.olive.app.ui.shared.FitnessWarmCard
 import com.olive.app.ui.shared.Ink
+import com.olive.app.ui.shared.LocalOliveDark
 import com.olive.app.ui.shared.LocalizedIcon as Icon
 import com.olive.app.ui.shared.OliveDivider
 import com.olive.app.ui.shared.OliveOutline
 import com.olive.app.ui.shared.PaleOlive
 import com.olive.app.ui.shared.oliveScrollbar
+import com.olive.app.ui.shared.oliveTextFieldColors
 import kotlin.math.roundToInt
 
 /**
@@ -595,7 +598,7 @@ private fun ReviewMetricRow(label: String, value: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.titleMedium.tabularDigits, fontWeight = FontWeight.Bold, color = DarkOlive)
+        Text(value, style = MaterialTheme.typography.titleMedium.tabularDigits, fontWeight = FontWeight.Bold, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -618,13 +621,16 @@ private fun QuestionnaireOptionCard(
     tag: String,
     onClick: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val dark = LocalOliveDark.current
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) PaleOlive else FitnessSurface,
-            contentColor = FitnessText,
+            containerColor = if (selected) colors.primary else FitnessSurface,
+            contentColor = if (selected) colors.onPrimary else FitnessText,
         ),
-        border = if (selected) BorderStroke(1.5.dp, FitnessAccent) else BorderStroke(1.dp, OliveOutline.copy(alpha = 0.25f)),
+        border = if (selected) BorderStroke(2.dp, colors.primary)
+        else BorderStroke(1.dp, if (dark) colors.outlineVariant.copy(alpha = 0.45f) else OliveOutline),
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).selectable(
             selected = selected,
             enabled = enabled,
@@ -639,9 +645,17 @@ private fun QuestionnaireOptionCard(
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = FitnessSubtle)
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (selected) colors.onPrimary.copy(alpha = 0.88f) else FitnessSubtle,
+                )
             }
-            if (selected) Icon(Icons.Outlined.CheckCircle, null, tint = FitnessAccent)
+            if (selected) {
+                Icon(Icons.Filled.CheckCircle, null, tint = colors.onPrimary)
+            } else {
+                Icon(Icons.Outlined.RadioButtonUnchecked, null, tint = colors.outline)
+            }
         }
     }
 }
@@ -731,6 +745,7 @@ private fun GoalField(
         enabled = enabled,
         isError = isError,
         supportingText = supportingText?.let { message -> { Text(message) } },
+        colors = oliveTextFieldColors(),
         modifier = modifier.oliveErrorShake(effectiveShake),
     )
 }

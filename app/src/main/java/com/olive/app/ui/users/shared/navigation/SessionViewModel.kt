@@ -348,6 +348,17 @@ internal class SessionViewModel @JvmOverloads constructor(
         return hangup
     }
 
+    override fun captureDetected(kind: String) {
+        if (accountRole == AccountRole.USER) {
+            if (screen == SessionScreen.Cover && kind.equals("Screenshot", ignoreCase = true)) return
+            if (screen != SessionScreen.Cover) {
+                calls.finish(coverAccountId.orEmpty(), null)
+                pendingCameraUploadTags = emptySet()
+            }
+        }
+        runtime.privacy.captureDetected(kind)
+    }
+
     /**
      * Closing this session also clears document and map data held by their screen controllers.
      */

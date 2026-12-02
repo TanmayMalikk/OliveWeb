@@ -180,7 +180,7 @@ internal fun LazyListScope.friendLists(
                     Text(
                         session.messages.friends.size.toString(),
                         Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        color = OliveGreen,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
@@ -333,16 +333,17 @@ internal fun ChatMessageBody(
                     .format(Instant.ofEpochMilli(expiresAt)),
             )
         } else stringResource(R.string.shared_location_ended)
+        val dark = LocalOliveDark.current
         Surface(
             onClick = { session.navigation.openSafePage(SafePage.Location) }, shape = MaterialTheme.shapes.medium,
-            color = if (mine) Color.White.copy(alpha = .2f) else Color.Black.copy(alpha = .05f),
+            color = if (mine) Color.White.copy(alpha = .2f) else if (dark) Color.White.copy(alpha = .08f) else Color.Black.copy(alpha = .05f),
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                 .testTag("shared_live_location")
                 .semantics { stateDescription = senderDescription }
         ) {
             Column {
                 Surface(
-                    color = OliveGreen.copy(alpha = if (mine) .55f else .16f),
+                    color = if (mine) Color.Black.copy(alpha = .22f) else MaterialTheme.colorScheme.primary.copy(alpha = .16f),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -374,9 +375,10 @@ internal fun ChatMessageBody(
     }
     // An unsent safety-plan card can still be removed before it reaches the chat.
     if (!chat.unsent && parts.firstOrNull() == "SHARED_SAFETY_PLAN") {
+        val dark = LocalOliveDark.current
         Surface(
             shape = MaterialTheme.shapes.medium,
-            color = if (mine) Color.White.copy(alpha = .2f) else Color.Black.copy(alpha = .05f),
+            color = if (mine) Color.White.copy(alpha = .2f) else if (dark) Color.White.copy(alpha = .08f) else Color.Black.copy(alpha = .05f),
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         ) {
             Row(
@@ -405,9 +407,10 @@ internal fun ChatMessageBody(
     val title = parts.getOrNull(2).orEmpty().ifBlank { stringResource(R.string.encrypted_document) }
     val matchingEntry = session.privateEntries.firstOrNull { it.id == parts[1] }
         ?: session.sharedPrivateEntries.firstOrNull { it.entry.id == parts[1] }?.entry
+    val dark = LocalOliveDark.current
     Surface(
         onClick = { session.messages.openSharedPrivateEntry(parts[1]) }, shape = MaterialTheme.shapes.medium,
-        color = if (mine) Color.White.copy(alpha = .2f) else Color.Black.copy(alpha = .05f),
+        color = if (mine) Color.White.copy(alpha = .2f) else if (dark) Color.White.copy(alpha = .08f) else Color.Black.copy(alpha = .05f),
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
             .semantics { stateDescription = senderDescription }
     ) {
@@ -516,7 +519,7 @@ internal fun SharedMediaMessage(
                 onClick = openMedia,
                 enabled = !opening,
                 shape = MaterialTheme.shapes.medium,
-                color = Color.White,
+                color = ElevatedPaper,
                 contentColor = Ink,
                 border = androidx.compose.foundation.BorderStroke(1.dp, ChatBorder),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("shared_media_$id")
@@ -554,7 +557,7 @@ internal fun SharedMediaMessage(
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
                 colors = if (mine && !onLightSurface) ButtonDefaults.textButtonColors(
                     contentColor = Paper,
-                    disabledContentColor = PaleOlive,
+                    disabledContentColor = OliveLight.PaleOlive,
                 ) else ButtonDefaults.textButtonColors(),
                 modifier = Modifier.defaultMinSize(minHeight = 32.dp).testTag("shared_media_offline_$id"),
             ) {
@@ -693,6 +696,7 @@ internal fun InviteCodeEntry(
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
                     enabled = enabled && !busy,
                     isError = error != null,
+                    colors = oliveTextFieldColors(),
                     modifier = Modifier.weight(1f).testTag("friend_invite_code").oliveErrorShake(effectiveShake)
                 )
                 val codeRequiredText = stringResource(R.string.friend_invite_code)

@@ -115,7 +115,7 @@ private fun StaffDashboard(
                     stringResource(R.string.olive_tree),
                     fontFamily = FontFamily.Serif,
                     fontSize = 30.sp,
-                    color = OliveGreen,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 )
                 Text(
                     uiText(R.string.staff_panel),
@@ -342,7 +342,7 @@ private fun ConsultationGroup(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(ticketLabel, style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.support_filter_plan_consults), color = OliveGreen)
+                            Text(stringResource(R.string.support_filter_plan_consults), color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                             if (showStaffName && consultation.staffName.isNotBlank()) {
                                 Text(
                                     stringResource(R.string.safety_assigned_staff_value, consultation.staffName),

@@ -7,12 +7,18 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.mapbox.com https://*.tiles.mapbox.com; connect-src https://api.mapbox.com https://*.tiles.mapbox.com https://events.mapbox.com; worker-src blob:">
   <link rel="stylesheet" href="mapbox-gl.css">
   <style>
-    html,body{height:100%;width:100%;margin:0;overflow:hidden;background:#f1ede4}
-    #map{position:fixed;inset:0;width:100%;height:100%;margin:0;visibility:hidden;background:#f1ede4}
+    html,body{height:100%;width:100%;margin:0;overflow:hidden;background:transparent}
+    #map{position:fixed;inset:0;width:100%;height:100%;margin:0;visibility:hidden;background:transparent}
     .mapboxgl-ctrl-attrib{font:12px/1.4 sans-serif;background:rgba(255,255,255,.85);color:#253322}
     .mapboxgl-ctrl-attrib a{color:#314b28;text-decoration:underline}
     .mapboxgl-popup-content{background:#fff;color:#253322;border:1px solid #5d6952;font-size:14px;
       padding:8px 12px;border-radius:10px}
+    html[data-theme="light"],html[data-theme="light"] body,html[data-theme="light"] #map{background:#f1ede4}
+    html[data-theme="dark"],html[data-theme="dark"] body,html[data-theme="dark"] #map{background:#0f120f}
+    html[data-theme="dark"] .mapboxgl-ctrl-attrib{background:rgba(15,18,15,.86);color:#edf1eb}
+    html[data-theme="dark"] .mapboxgl-ctrl-attrib a{color:#add499}
+    html[data-theme="dark"] .mapboxgl-popup-content{background:#1e241e;color:#edf1eb;border-color:#859380}
+    html[data-theme="dark"] .mapboxgl-popup-tip{border-top-color:#1e241e;border-bottom-color:#1e241e}
     .olive-live-marker{position:absolute;top:0;left:0;margin:0;padding:0;display:grid;place-items:center;background:transparent;border:0;cursor:pointer}
     .olive-live-dot,.olive-last-known-dot,.olive-own-live-dot,.olive-contact-dot{position:relative;z-index:2;
       box-sizing:border-box}

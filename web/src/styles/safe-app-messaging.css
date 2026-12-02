@@ -158,7 +158,7 @@
   min-width: 6rem;
 }
 .chat-bubble.own {
-  background: #dce8ce;
+  background: var(--tone-dce8ce, #dce8ce);
   align-self: flex-end;
   border-radius: 1rem 1rem 0.2rem 1rem;
 }

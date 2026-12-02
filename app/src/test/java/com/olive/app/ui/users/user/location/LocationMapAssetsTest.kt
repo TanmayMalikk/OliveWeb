@@ -40,4 +40,27 @@ class LocationMapAssetsTest {
         assertTrue(js.contains("mbMap.on('zoomend'"))
         assertFalse(js.contains("mbMap.on('zoom'"))
     }
+
+    @Test
+    fun mapUsesConfiguredLightAndDarkStylesAndSupportsLiveThemeSwitch() {
+        val html = readMapAsset("map.html")
+        val js = readMapAsset("map.js")
+        assertTrue(html.contains("""html[data-theme="dark"]"""))
+        assertTrue(js.contains("mapbox://styles/tanmaymalik/cmwn3afx4002m01sr80u4bzdl"))
+        assertTrue(js.contains("mapbox://styles/tanmaymalik/cmx5fcbnq000f01ss1qnz3jbn"))
+        assertTrue(js.contains("window.oliveSetTheme"))
+        assertTrue(js.contains("mbMap.setStyle(currentStyleUrl())"))
+    }
+
+    @Test
+    fun mapUsesTransparentLoadSurfaceBrightDarkRouteAndNavigationRecenter() {
+        val html = readMapAsset("map.html")
+        val js = readMapAsset("map.js")
+        assertTrue(html.contains("html,body{height:100%;width:100%;margin:0;overflow:hidden;background:transparent}"))
+        assertTrue(html.contains("""html[data-theme="light"],html[data-theme="light"] body,html[data-theme="light"] #map{background:#f1ede4}"""))
+        assertTrue(js.contains("'#7DD3FC'"))
+        assertTrue(js.contains("'line-emissive-strength'"))
+        assertTrue(js.contains("window.oliveRecenter = function (resumeNavigation)"))
+        assertTrue(js.contains("window.oliveRecenter(true)"))
+    }
 }

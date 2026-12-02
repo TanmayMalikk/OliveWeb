@@ -230,7 +230,7 @@ internal fun AccountCountGrid(counts: AccountCounts) {
                         Text(
                             count.toString(),
                             style = MaterialTheme.typography.titleLarge,
-                            color = OliveGreen,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         )
                         Text(label, style = MaterialTheme.typography.bodyMedium)
                     }
@@ -338,17 +338,11 @@ internal fun CreateAccountDialog(session: SessionViewModel, onDismiss: () -> Uni
     val emailError = if (showErrors && orgRole && email.isNotBlank() && !InputPolicy.validEmail(email.trim())) {
         uiText(R.string.email_invalid_message)
     } else null
-    val dialogColors = MaterialTheme.colorScheme.copy(
-        surface = androidx.compose.ui.graphics.Color.White,
-        surfaceContainer = androidx.compose.ui.graphics.Color.White,
-        surfaceContainerHigh = androidx.compose.ui.graphics.Color.White,
-        onSurface = androidx.compose.ui.graphics.Color(0xFF20281E),
-        onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF465141),
-    )
+    val dialogColors = MaterialTheme.colorScheme
     MaterialTheme(colorScheme = dialogColors) {
         AlertDialog(
             onDismissRequest = onDismiss,
-            containerColor = androidx.compose.ui.graphics.Color.White,
+            containerColor = RaisedPaper,
             title = { Text(stringResource(R.string.create_account)) },
             text = {
                 Column(

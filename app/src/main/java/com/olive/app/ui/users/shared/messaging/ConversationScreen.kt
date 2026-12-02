@@ -301,12 +301,15 @@ internal fun ChatPane(
                     dismissOnClickOutside = true
                 )
             ) {
+                val hintColors = com.olive.app.ui.users.shared.walkthrough.walkthroughCoachmarkColors(
+                    MaterialTheme.colorScheme, com.olive.app.ui.shared.LocalOliveDark.current,
+                )
                 Surface(
                     shape = MaterialTheme.shapes.large,
-                    color = OliveGreen,
-                    contentColor = Color.White,
+                    color = hintColors.container,
+                    contentColor = hintColors.content,
                     shadowElevation = 14.dp,
-                    border = BorderStroke(2.dp, Color.White.copy(alpha = .9f)),
+                    border = BorderStroke(1.dp, hintColors.outline),
                     modifier = Modifier.widthIn(min = 280.dp, max = 340.dp)
                         .testTag("chat_quick_exit_hint").semantics {
                             paneTitle = uiText(R.string.ui_quick_exit_moved_here)
@@ -324,25 +327,25 @@ internal fun ChatPane(
                                 fontSize = 20.sp,
                                 lineHeight = 25.sp,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                color = Color.White,
+                                color = hintColors.content,
                                 modifier = Modifier.weight(1f)
                             )
                             Icon(
                                 Icons.Outlined.NorthEast,
                                 null,
-                                tint = Color.White,
+                                tint = hintColors.content,
                                 modifier = Modifier.size(30.dp)
                             )
                         }
                         Text(
                             uiText(R.string.ui_while_you_are_in_a_chat_use_exit_in_the_top_right_corner),
-                            fontSize = 16.sp, lineHeight = 22.sp, color = Color.White
+                            fontSize = 16.sp, lineHeight = 22.sp, color = hintColors.content
                         )
                         Button(
                             onClick = session.messages::dismissChatQuickExitHint,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.White,
-                                contentColor = OliveGreen
+                                containerColor = hintColors.action,
+                                contentColor = hintColors.onAction
                             ),
                             modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)
                                 .testTag("dismiss_chat_quick_exit_hint")
@@ -400,7 +403,7 @@ private fun ConversationHeader(
     val uiText = rememberResourceText()
     Row(
         Modifier.fillMaxWidth().heightIn(min = 78.dp)
-            .background(Color.White)
+            .background(if (LocalOliveDark.current) MaterialTheme.colorScheme.surfaceContainerLow else Paper)
             .padding(start = 12.dp, end = if (showQuickExit) 76.dp else 12.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -470,7 +473,7 @@ private fun ConversationHeader(
                     }
                 ),
                 style = MaterialTheme.typography.labelMedium,
-                color = OliveGreen,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
             )
         }
         if (showCall) IconButton(
@@ -729,7 +732,7 @@ private fun ConversationComposer(
     onDraftChange: (String) -> Unit, onAttach: () -> Unit,
 ) {
     Surface(
-        color = Color.White,
+        color = ElevatedPaper,
         shadowElevation = 8.dp,
         border = BorderStroke(1.dp, ChatBorder),
     ) {

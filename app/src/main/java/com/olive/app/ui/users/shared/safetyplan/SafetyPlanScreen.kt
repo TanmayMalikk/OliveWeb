@@ -607,7 +607,7 @@ internal fun SharedSafetyPlanList(
                     Modifier.padding(16.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Outlined.HealthAndSafety, null, tint = OliveGreen)
+                    Icon(Icons.Outlined.HealthAndSafety, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -680,7 +680,7 @@ private fun SafetyContactSharingControls(session: SessionViewModel, plan: Safety
         if (inlineError != null) {
             AccessibleMessage(inlineError)
         } else if (uiState.sharingSaved && selected == plan.safeContactUids.toSet()) {
-            Text(stringResource(R.string.safety_sharing_saved), style = MaterialTheme.typography.bodySmall, color = OliveGreen)
+            Text(stringResource(R.string.safety_sharing_saved), style = MaterialTheme.typography.bodySmall, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
         }
         Button(
             onClick = { controller.shareWithContacts(session.messages.friends.filter { it.uid in selected }) },

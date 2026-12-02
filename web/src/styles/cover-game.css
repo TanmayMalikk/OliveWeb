@@ -1,13 +1,5 @@
 /* Styles the Little Grove game cover to match the Safe App design language. */
 .grove {
-  --paper: #f4f5ef;
-  --white: #ffffff;
-  --ink: #202c25;
-  --muted: #526057;
-  --olive: #284b3c;
-  --soft: #e9efe6;
-  --line: #d9e1d9;
-  --workspace-rail: #223e32;
   --radius: 1rem;
   background: var(--paper);
   height: 100%;
@@ -53,7 +45,7 @@
   width: 2.2rem;
   height: 2.2rem;
   border-radius: 0.7rem;
-  background: #dceacb;
+  background: var(--tone-dceacb, #dceacb);
   color: var(--workspace-rail);
   flex-shrink: 0;
 }
@@ -97,7 +89,7 @@
 }
 .grove-sound-btn:hover {
   background: var(--soft);
-  border-color: #9bb09f;
+  border-color: var(--tone-9bb09f, #9bb09f);
 }
 .grove-main {
   width: 100%;
@@ -110,7 +102,7 @@
 }
 .grove-intro {
   background: var(--workspace-rail);
-  color: #f2f6ee;
+  color: var(--tone-f2f6ee, #f2f6ee);
   border-radius: var(--radius);
   padding: 1.15rem;
   display: flex;
@@ -123,7 +115,7 @@
   gap: 0.35rem;
 }
 .grove-intro-head .eyebrow {
-  color: #c8d9ce;
+  color: var(--tone-c8d9ce, #c8d9ce);
   font-size: 0.65rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -131,31 +123,31 @@
 .grove-intro h1 {
   font: 650 clamp(1.35rem, 2vw, 1.75rem)/1.16 system-ui, sans-serif;
   letter-spacing: -0.03em;
-  color: #f6faf3;
+  color: var(--tone-f6faf3, #f6faf3);
 }
 .grove-intro p {
   font-size: 0.8rem;
   line-height: 1.5;
-  color: #d6e4da;
+  color: var(--tone-d6e4da, #d6e4da);
 }
 .grove-rail-section {
   display: grid;
   gap: 0.35rem;
 }
 .grove-rail-heading {
-  color: #bfcec3;
+  color: var(--tone-bfcec3, #bfcec3);
   padding-inline: 0.55rem;
   font: 600 0.69rem/1.4 system-ui, sans-serif;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .grove-intro :focus-visible {
-  outline-color: #f0e1aa;
+  outline-color: var(--tone-f0e1aa, #f0e1aa);
 }
 .grove-sidebar-bottom {
   margin-top: auto;
   padding-top: 0.75rem;
-  border-top: 1px solid #486858;
+  border-top: 1px solid var(--tone-486858, #486858);
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -166,19 +158,19 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #dceacb;
+  background: var(--tone-dceacb, #dceacb);
   color: var(--workspace-rail);
   flex-shrink: 0;
 }
 .grove-sidebar-bottom strong {
   display: block;
   font-size: 0.78rem;
-  color: #f2f6ee;
+  color: var(--tone-f2f6ee, #f2f6ee);
 }
 .grove-sidebar-bottom small {
   display: block;
   font-size: 0.68rem;
-  color: #c8d9ce;
+  color: var(--tone-c8d9ce, #c8d9ce);
 }
 .grove-game {
   container-type: inline-size;
@@ -222,10 +214,10 @@
   color: var(--muted);
 }
 .heart-active {
-  color: #b44335;
+  color: var(--tone-b44335, #b44335);
 }
 .heart-empty {
-  color: #cbd5cb;
+  color: var(--tone-cbd5cb, #cbd5cb);
 }
 .memory-arena {
   position: relative;
@@ -268,17 +260,17 @@
   font: 700 0.78rem/1 var(--serif);
 }
 .memory-card.memory-free {
-  background: #f4f5ef;
+  background: var(--tone-f4f5ef, #f4f5ef);
   border-style: dashed;
-  border-color: #93ad96;
+  border-color: var(--tone-93ad96, #93ad96);
   color: var(--muted);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
 .memory-card:hover:not(.matched) {
-  background: #dce7d8;
-  border-color: #93aa98;
+  background: var(--tone-dce7d8, #dce7d8);
+  border-color: var(--tone-93aa98, #93aa98);
   transform: translateY(-1px);
 }
 .memory-card:active:not(.matched) {
@@ -286,13 +278,13 @@
 }
 .memory-card.turned {
   background: var(--white);
-  border-color: #486858;
+  border-color: var(--tone-486858, #486858);
   box-shadow: 0 2px 6px rgba(34, 62, 50, 0.08);
   color: var(--olive);
 }
 .memory-card.matched {
   background: var(--olive);
-  color: #ffffff;
+  color: var(--tone-ffffff, #ffffff);
   border-color: var(--olive);
 }
 .game-bottom {

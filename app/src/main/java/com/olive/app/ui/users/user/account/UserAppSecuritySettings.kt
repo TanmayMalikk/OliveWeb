@@ -25,11 +25,13 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -54,6 +56,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.olive.app.R
 import com.olive.app.data.account.AccountRole
@@ -61,6 +64,7 @@ import com.olive.app.data.account.SafeContact
 import com.olive.app.data.account.UserProfile
 import com.olive.app.security.InputPolicy
 import com.olive.app.security.SafeEntryMethod
+import com.olive.app.ui.shared.ElevatedPaper
 import com.olive.app.ui.shared.LightSage
 import com.olive.app.ui.shared.Muted
 import com.olive.app.ui.shared.OliveGreen
@@ -110,13 +114,15 @@ internal fun SafeEntrySetup(session: SessionViewModel) {
             )
             // Use the same full-width outlined controls as the other onboarding choices.
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val colors = MaterialTheme.colorScheme
                 listOf(true, false).forEach { answer ->
                     val chosen = knowsPin == answer
                     // The entire answer is one radio item; the painted radio has no separate spoken node.
                     Surface(
                         shape = ButtonDefaults.outlinedShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        color = if (chosen) colors.primary else ElevatedPaper,
+                        contentColor = if (chosen) colors.onPrimary else colors.onSurface,
+                        border = BorderStroke(if (chosen) 2.dp else 1.dp, if (chosen) colors.primary else colors.outline)
                     ) {
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -134,11 +140,20 @@ internal fun SafeEntrySetup(session: SessionViewModel) {
                                 selected = chosen,
                                 onClick = null,
                                 enabled = !session.busy,
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = colors.onPrimary,
+                                    unselectedColor = colors.outline,
+                                ),
                                 modifier = Modifier.clearAndSetSemantics {})
                             Text(
                                 stringResource(if (answer) R.string.entry_yes else R.string.entry_no),
-                                style = MaterialTheme.typography.bodyLarge
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+                                modifier = Modifier.weight(1f),
                             )
+                            if (chosen) {
+                                Icon(Icons.Outlined.Check, contentDescription = null, tint = colors.onPrimary)
+                            }
                         }
                     }
                 }
@@ -560,7 +575,7 @@ internal fun ContactEditor(session: SessionViewModel, profile: UserProfile) {
                             Text(contact.details)
                             if (contact.relationship.isNotBlank()) Text(contact.relationship, color = Muted)
                             if (contact.safeToStay) Text(
-                                stringResource(R.string.safe_to_stay), color = OliveGreen,
+                                stringResource(R.string.safe_to_stay), color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
@@ -782,7 +797,7 @@ internal fun SafeProfileScreen(session: SessionViewModel, profile: UserProfile) 
         rows.forEachIndexed { index, (label, value) ->
             OutlinedCard(Modifier.fillMaxWidth().then(if (index == 0) Modifier.walkthroughTarget("profile_summary_cards") else Modifier)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(label, style = MaterialTheme.typography.labelLarge, color = OliveGreen)
+                    Text(label, style = MaterialTheme.typography.labelLarge, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                     Text(value.ifBlank { stringResource(R.string.not_provided) }, style = MaterialTheme.typography.bodyLarge)
                 }
             }

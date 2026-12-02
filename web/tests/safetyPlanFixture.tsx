@@ -14,6 +14,8 @@ import SafetyPlan from "../src/users/shared/safe_app/SafetyPlanPage";
 import { DocumentsPage, LocationPage } from "../src/users/shared/safe_app/SupportAndLocationPages";
 import UserNotesPage from "../src/users/user/contacts_and_notes/UserNotesPage";
 import "../src/styles.css";
+import { initializeAppearance } from "../src/components/AppearanceSettings";
+initializeAppearance();
 
 const events: unknown[][] = [];
 Object.assign(window, { panelEvents: events });

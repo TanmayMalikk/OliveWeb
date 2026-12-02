@@ -3,7 +3,7 @@
 :root {
   color-scheme: light;
   --ink: #202522;
-  --muted: #747b75;
+  --muted: #555d57;
   --line: #e9eae5;
   --paper: #ffffff;
   --canvas: #fafbf8;
@@ -116,7 +116,7 @@ a {
 .sidebar-label,
 .toc-title {
   margin: 0 0 18px;
-  color: #929890;
+  color: #555d57;
   font-family: "DM Mono", monospace;
   font-size: 10px;
   font-weight: 500;
@@ -125,7 +125,7 @@ a {
 
 .nav-section {
   margin: 26px 10px 8px;
-  color: #929890;
+  color: #555d57;
   font-size: 11px;
   font-weight: 600;
 }
@@ -170,7 +170,7 @@ a {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #74a589;
+  background: #39735c;
 }
 
 .main-content {
@@ -190,7 +190,7 @@ a {
   align-items: center;
   gap: 9px;
   margin-bottom: 34px;
-  color: #929890;
+  color: #555d57;
   font-size: 12px;
 }
 
@@ -226,7 +226,7 @@ a {
   margin-left: -1px;
   padding: 5px 0 5px 14px;
   border-left: 1px solid transparent;
-  color: #777e77;
+  color: #555d57;
   font-size: 11px;
   line-height: 1.5;
 }
@@ -287,7 +287,7 @@ a {
 
 .markdown-body > h1 + p {
   margin: 0 0 29px;
-  color: #707870;
+  color: #555d57;
   font-size: 17px;
   line-height: 1.65;
 }

@@ -102,6 +102,7 @@ internal fun OrganizationSettings(session: SessionViewModel, onBack: () -> Unit)
                 when (selectedTab) {
                     SettingsCategory.Permissions -> SafePermissionsSettings()
                     SettingsCategory.Profile -> SettingsSection(uiText(R.string.settings_category_profile)) {
+                        com.olive.app.ui.shared.AppearanceSettings()
                         Field(
                             uiText(R.string.full_name),
                             fullName,
@@ -363,9 +364,9 @@ internal fun OrganizationMap(session: SessionViewModel, onBack: () -> Unit, init
         Surface(
             modifier = Modifier.align(Alignment.TopStart).padding(12.dp).widthIn(max = 280.dp),
             shape = MaterialTheme.shapes.large,
-            color = Paper,
+            color = RaisedPaper,
             contentColor = Ink,
-            border = BorderStroke(1.dp, OliveOutline.copy(alpha = 0.55f)),
+            border = BorderStroke(1.dp, OliveOutline),
             shadowElevation = 4.dp,
         ) {
             Row(
@@ -388,9 +389,9 @@ internal fun OrganizationMap(session: SessionViewModel, onBack: () -> Unit, init
             Surface(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
-                color = Paper,
+                color = RaisedPaper,
                 contentColor = Ink,
-                border = BorderStroke(1.dp, OliveOutline.copy(alpha = 0.55f)),
+                border = BorderStroke(1.dp, OliveOutline),
                 shadowElevation = 4.dp,
             ) {
                 AccessibleMessage(

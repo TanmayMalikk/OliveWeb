@@ -652,7 +652,7 @@ class VoipCallForegroundService : Service() {
         }
         val notification = NotificationCompat.Builder(this, OliveNotificationManager.CHANNEL_ACTIVE_CALLS)
             .setSmallIcon(R.drawable.ic_notification_olive_branch)
-            .setContentTitle(getString(R.string.ui_voice_call))
+            .setContentTitle(if (com.olive.app.notification.CoverNotificationIdentity.isDisguised(this)) com.olive.app.notification.CoverNotificationIdentity.title(this) else getString(R.string.ui_voice_call))
             .setContentText(getString(R.string.ui_call_running_in_background))
             .setContentIntent(pendingIntent)
             .setCategory(NotificationCompat.CATEGORY_CALL)

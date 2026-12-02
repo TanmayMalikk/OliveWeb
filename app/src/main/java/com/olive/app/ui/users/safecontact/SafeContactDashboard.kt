@@ -118,7 +118,7 @@ private fun SafeContactHome(session: SessionViewModel) {
                     stringResource(R.string.olive_branch),
                     fontFamily = FontFamily.Serif,
                     fontSize = 30.sp,
-                    color = OliveGreen
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary
                 )
                 Text(
                     stringResource(R.string.safe_contact),
@@ -455,7 +455,7 @@ internal fun SafeContactIdentityCard(profile: UserProfile, onClick: () -> Unit) 
         ) {
             Surface(
                 shape = CircleShape,
-                color = OliveGreen,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
@@ -480,7 +480,7 @@ internal fun SafeContactIdentityCard(profile: UserProfile, onClick: () -> Unit) 
                 Text(
                     stringResource(R.string.safe_contact),
                     style = MaterialTheme.typography.labelLarge,
-                    color = OliveGreen
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary
                 )
             }
             Icon(
@@ -521,7 +521,7 @@ internal fun SafeContactActionCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             BadgedBox(badge = { if (badgeCount > 0) Badge { Text(if (badgeCount > 99) "99+" else badgeCount.toString()) } }) {
-                Surface(shape = CircleShape, color = IconBadgeEnabled, contentColor = OliveGreen) {
+                Surface(shape = CircleShape, color = IconBadgeEnabled, contentColor = MaterialTheme.colorScheme.primary) {
                     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                         Icon(
                             icon,
@@ -544,7 +544,7 @@ internal fun SafeContactActionCard(
                     maxLines = 2
                 )
             }
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = OliveGreen)
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -563,7 +563,7 @@ internal fun SafeContactProfileRow(label: String, value: String, icon: ImageVect
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, null, tint = OliveGreen)
+        Icon(icon, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = Muted)
             Text(

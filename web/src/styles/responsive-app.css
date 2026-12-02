@@ -8,6 +8,6 @@
   scroll-margin-top: 6rem;
 }
 .safety-plan-tabs > button[aria-pressed="true"] {
-  color: white;
+  color: var(--tone-ffffff, #ffffff);
   background: var(--olive);
 }

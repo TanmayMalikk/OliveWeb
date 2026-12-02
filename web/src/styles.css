@@ -8,6 +8,7 @@
 @import "./styles/private-workspace.css";
 @import "./styles/access-pages.css";
 @import "./styles/organization-workspace.css";
+@import "./styles/appearance.css";
 .page-width {
   width: var(--fluid-page-width);
   margin-inline: auto;
@@ -27,7 +28,7 @@
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
-  background: #809562;
+  background: var(--tone-809562, #809562);
 }
 .button {
   display: inline-flex;
@@ -36,7 +37,7 @@
   gap: 0.8rem;
   border: 1px solid transparent;
   background: var(--olive);
-  color: white;
+  color: var(--tone-ffffff, #ffffff);
   padding: 0.9rem 1.35rem;
   min-height: 3rem;
   border-radius: 3rem;
@@ -50,7 +51,7 @@
     transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .button:hover:not(:disabled) {
-  background: #2b4324;
+  background: var(--tone-2b4324, #2b4324);
   transform: translateY(-1px);
 }
 .button:active:not(:disabled) {
@@ -67,7 +68,7 @@
 .button.outline {
   color: var(--olive);
   background: transparent;
-  border-color: #b9c3ac;
+  border-color: var(--control-outline);
 }
 .button.outline:hover {
   background: var(--soft);
@@ -77,13 +78,13 @@
   color: var(--olive);
 }
 .button.exit {
-  background: #f6eee4;
-  color: #603f2e;
-  border-color: #ddcdbb;
+  background: var(--tone-f6eee4, #f6eee4);
+  color: var(--tone-603f2e, #603f2e);
+  border-color: var(--tone-ddcdbb, #ddcdbb);
   white-space: nowrap;
 }
 .button.exit:hover {
-  background: #eddfcc;
+  background: var(--tone-eddfcc, #eddfcc);
 }
 .button.floating-quick-exit {
   position: fixed;
@@ -234,7 +235,7 @@
 }
 .field .error,
 .error {
-  color: #9c4337;
+  color: var(--tone-9c4337, #9c4337);
 }
 @keyframes olive-field-shake {
   0%, 100% {
@@ -269,17 +270,17 @@
 .field.field-invalid :is(input, select, textarea):not([type="checkbox"], [type="radio"]),
 .field [aria-invalid="true"],
 .birthday-field.field-invalid > .button {
-  border-color: #b43c2e;
+  border-color: var(--tone-b43c2e, #b43c2e);
   box-shadow: 0 0 0 2px rgba(180, 60, 46, 0.18);
 }
 .checkbox-field.field-invalid {
-  outline: 1.5px solid #b43c2e;
+  outline: 1.5px solid var(--tone-b43c2e, #b43c2e);
   outline-offset: 4px;
   border-radius: 0.45rem;
 }
 .form-error {
-  background: #faebe5;
-  color: #8b3b30;
+  background: var(--tone-faebe5, #faebe5);
+  color: var(--tone-8b3b30, #8b3b30);
   border-radius: 0.7rem;
   padding: 0.8rem 1rem;
   font-size: 0.85rem;
@@ -434,7 +435,7 @@ th {
   transform: translateY(-150%);
   padding: 1rem;
   background: var(--olive);
-  color: white;
+  color: var(--tone-ffffff, #ffffff);
   border-radius: 0.5rem;
 }
 .skip-link:focus {
@@ -472,14 +473,14 @@ th {
   margin-bottom: 1.5rem;
 }
 .status-banner.status-success {
-  background: #e4efde;
-  border-color: #b7cfb0;
-  color: #214025;
+  background: var(--tone-e4efde, #e4efde);
+  border-color: var(--tone-b7cfb0, #b7cfb0);
+  color: var(--tone-214025, #214025);
 }
 .status-banner.status-error {
-  background: #faebe5;
-  border-color: #e3b9ad;
-  color: #7c3127;
+  background: var(--tone-faebe5, #faebe5);
+  border-color: var(--tone-e3b9ad, #e3b9ad);
+  color: var(--tone-7c3127, #7c3127);
 }
 .preserve-lines {
   white-space: pre-wrap;

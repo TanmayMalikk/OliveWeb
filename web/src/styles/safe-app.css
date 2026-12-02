@@ -5,7 +5,7 @@
   display: grid;
   grid-template-columns: clamp(13.5rem, 15vw, 15rem) minmax(0, 1fr);
   min-height: 100svh;
-  background: #f5f6ef;
+  background: var(--tone-f5f6ef, #f5f6ef);
 }
 .safe-sidebar {
   position: sticky;
@@ -15,7 +15,7 @@
   flex-direction: column;
   border-right: 1px solid var(--line);
   padding: 2rem 1.3rem;
-  background: #edf0e4;
+  background: var(--tone-edf0e4, #edf0e4);
   gap: 3rem;
 }
 .safe-brand {
@@ -53,14 +53,14 @@
   gap: 0.9rem;
   text-align: left;
   padding: 0.8rem 1rem;
-  color: #44513a;
+  color: var(--tone-44513a, #44513a);
   font-size: 0.82rem;
 }
 .safe-sidebar nav > button:hover {
-  background: #e3e9d7;
+  background: var(--tone-e3e9d7, #e3e9d7);
 }
 .safe-sidebar nav > button[aria-current] {
-  background: #dce5cc;
+  background: var(--tone-dce5cc, #dce5cc);
   color: var(--olive);
   font-weight: 600;
 }
@@ -84,7 +84,7 @@
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
-  background: #dce5ce;
+  background: var(--tone-dce5ce, #dce5ce);
   color: var(--olive);
   font: 1.1rem var(--serif);
   flex-shrink: 0;
@@ -142,7 +142,7 @@
   padding: 0.35rem;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #edf0e4;
+  background: var(--tone-edf0e4, #edf0e4);
 }
 .safety-plan-tabs > button {
   min-height: 2.9rem;
@@ -151,7 +151,7 @@
   font-weight: 650;
 }
 .safety-plan-tabs > button[aria-selected="true"] {
-  color: white;
+  color: var(--tone-ffffff, #ffffff);
   background: var(--olive);
   box-shadow: 0 0.25rem 0.8rem #31452a20;
 }
@@ -239,7 +239,7 @@
 .safety-remove-step {
   min-height: 2.5rem;
   padding-inline: 0.4rem;
-  color: #8b3b30;
+  color: var(--tone-8b3b30, #8b3b30);
   font-size: 0.68rem;
 }
 .safety-checklist > .button {
@@ -253,7 +253,7 @@
   padding-bottom: 0.3rem;
 }
 .safe-welcome {
-  background: #e8eddd;
+  background: var(--tone-e8eddd, #e8eddd);
   border-radius: 1.4rem;
   position: relative;
   overflow: hidden;
@@ -281,7 +281,7 @@
   right: -8%;
   bottom: 4%;
   width: 50%;
-  color: #9cac7e;
+  color: var(--tone-9cac7e, #9cac7e);
   transform: rotate(-30deg);
 }
 .safe-card-grid {
@@ -296,7 +296,7 @@
   gap: 1.2rem;
 }
 .safe-shortcut > svg:first-child {
-  color: #81936a;
+  color: var(--tone-81936a, #81936a);
 }
 .safe-shortcut h3 {
   font: 1.5rem/1.1 var(--serif);
@@ -308,8 +308,8 @@
   margin-left: auto;
 }
 .safe-shortcut:hover {
-  background: #f0f3e8;
-  border-color: #aebb99;
+  background: var(--tone-f0f3e8, #f0f3e8);
+  border-color: var(--tone-aebb99, #aebb99);
 }
 .privacy-note {
   display: flex;
@@ -437,7 +437,7 @@
   overflow-wrap: anywhere;
 }
 .revision del {
-  color: #946552;
+  color: var(--tone-946552, #946552);
 }
 .contact-card h2 {
   font-size: 1.7rem;
@@ -493,7 +493,7 @@
   height: 0.5rem;
   margin-top: 0.5rem;
   border-radius: 50%;
-  background: #a1b18a;
+  background: var(--tone-a1b18a, #a1b18a);
   flex-shrink: 0;
 }
 .activity-list h3 {
@@ -538,7 +538,7 @@
 .faded-map-shell {
   position: relative;
   overflow: hidden;
-  background: #f1ede4;
+  background: var(--tone-f1ede4, #f1ede4);
 }
 .faded-map-shell > .faded-map-canvas { position: absolute; inset: 0; }
 .faded-map-status {
@@ -549,14 +549,14 @@
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  background: #f1ede4;
+  background: var(--tone-f1ede4, #f1ede4);
 }
 .faded-map-current-dot {
   width: 1rem;
   height: 1rem;
-  border: 2px solid white;
+  border: 2px solid var(--tone-ffffff, #ffffff);
   border-radius: 50%;
-  background: #c7352b;
+  background: var(--tone-c7352b, #c7352b);
 }
 
 @media (max-width: 48rem) {

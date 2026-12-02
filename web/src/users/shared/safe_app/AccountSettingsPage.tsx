@@ -1,5 +1,6 @@
 // All safe-app roles: shows account and privacy settings.
 import { useEffect, useState } from "react";
+import { AppearanceSettings } from "../../../components/AppearanceSettings";
 import { Copy, RefreshCw } from "lucide-react";
 import { useSession } from "../../../session/SessionProvider";
 import { idleTimeoutOptions } from "../../../session/useSessionSecurity";
@@ -46,6 +47,7 @@ export default function Settings() {
   }, [copied]);
   return (
     <div className="settings-grid">
+      <AppearanceSettings />
       {notice && (
         <div className="status-banner status-success full" role="status">
           <span>{notice}</span>

@@ -23,6 +23,7 @@ import {
 import { useSession } from "../../../session/SessionProvider";
 import { extendIdleTimeoutOptions } from "../../../session/useSessionSecurity";
 import { Button, Modal } from "../../../components/SharedComponents";
+import { ThemeToggle } from "../../../components/AppearanceSettings";
 import type { Page } from "../../../domain/DomainModels";
 import { accounts } from "../../../services/AccountService";
 import { observePlan } from "../../../services/SafetyPlanService";
@@ -214,6 +215,7 @@ export default function SafeApp() {
             <h1 tabIndex={-1} ref={heading}>{title}</h1>
           </div>
           <div className="safe-header-actions">
+            <ThemeToggle />
             {s.page === "Home" && (
               <button type="button" className="safe-icon-button" aria-label="Open settings" onClick={() => navigate("Settings")}>
                 <Settings size={21} aria-hidden="true" />

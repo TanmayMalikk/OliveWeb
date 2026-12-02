@@ -1,0 +1,414 @@
+/* Device-local appearance. Light fallbacks retain the original palette. */
+:root { --control-outline: #6f7072; }
+:root[data-theme="dark"] {
+  --paper: #17181a;
+  --white: #1d1e20;
+  --soft: #27282a;
+  --line: #333436;
+  --ink: #ecedee;
+  --muted: #cdd0d4;
+  --olive: #b4d5a1;
+  --workspace-rail: #18191b;
+  --control-outline: #adb1b8;
+  --walkthrough-surface: #202225;
+  --walkthrough-content: #ecedee;
+  --walkthrough-outline: #adb1b8;
+  --walkthrough-action: #b4d5a1;
+  --walkthrough-on-action: #1d1e20;
+  --walkthrough-highlight: #b4d5a1;
+  --tone-000000: #ecedee;
+  --tone-14261c: #e7ede5;
+  --tone-151713: #ecedee;
+  --tone-193024: #e4ebe2;
+  --tone-1d352a: #e2e9e0;
+  --tone-202c25: #ecedee;
+  --tone-214025: #b4d5a1;
+  --tone-223026: #e3ebe1;
+  --tone-223e32: #ecedee;
+  --tone-233c2e: #e0e8de;
+  --tone-243321: #ecedee;
+  --tone-263e34: #dfe7dd;
+  --tone-283d22: #18191b;
+  --tone-283e31: #dfe7dd;
+  --tone-284b3c: #b4d5a1;
+  --tone-294437: #dce4da;
+  --tone-2b4324: #c2e0b1;
+  --tone-2b4c3d: #badcc8;
+  --tone-2c573e: #badcc8;
+  --tone-2d4636: #dce4da;
+  --tone-31483b: #dadada;
+  --tone-335647: #27282a;
+  --tone-345644: #d4ddd1;
+  --tone-345848: #d3dcd0;
+  --tone-354e2c: #b4d5a1;
+  --tone-38532f: #b4d5a1;
+  --tone-3b315c: #e0e0e0;
+  --tone-3e6d4b: #aacfb4;
+  --tone-405735: #b4d5a1;
+  --tone-426048: #bed2c2;
+  --tone-44513a: #d5ddd3;
+  --tone-486858: #b6cdc1;
+  --tone-4a5a42: #cdd0d4;
+  --tone-526057: #cdd0d4;
+  --tone-55654b: #cdd0d4;
+  --tone-56634f: #cdd0d4;
+  --tone-586d5c: #c2c2c2;
+  --tone-587165: #bfbfbf;
+  --tone-59694a: #c5c5c5;
+  --tone-5b675f: #c5c5c5;
+  --tone-5b6d43: #c3c3c3;
+  --tone-603f2e: #d8d8d8;
+  --tone-65776b: #b8b8b8;
+  --tone-65c8c3: #626365;
+  --tone-663527: #dbdbdb;
+  --tone-6a786e: #b7b7b7;
+  --tone-6c331c: #ead7cf;
+  --tone-6f8d4e: #92b171;
+  --tone-718279: #adadad;
+  --tone-739480: #9d9d9d;
+  --tone-7c3127: #ead2cf;
+  --tone-7c4619: #e1cebd;
+  --tone-7e5113: #dccab1;
+  --tone-7f9160: #a0a0a0;
+  --tone-809562: #9b9b9b;
+  --tone-809edf: #6d87bd;
+  --tone-81936a: #9c9c9c;
+  --tone-844e1d: #dec8b5;
+  --tone-849963: #979797;
+  --tone-899970: #959595;
+  --tone-8a9a72: #949494;
+  --tone-8b3b30: #e6cbc7;
+  --tone-8bb48c: #767779;
+  --tone-8c2c20: #e8cfcc;
+  --tone-8ca392: #888888;
+  --tone-8f5c1e: #d6bfa3;
+  --tone-93aa98: #7e7f81;
+  --tone-93ad96: #7b7c7e;
+  --tone-946552: #d0b5aa;
+  --tone-96a87d: #838383;
+  --tone-98c65e: #626365;
+  --tone-9aa77d: #838383;
+  --tone-9aa999: #7d7e80;
+  --tone-9bb09f: #757678;
+  --tone-9c4337: #e2c2be;
+  --tone-9cac7e: #7c7d7f;
+  --tone-a1af84: #77787a;
+  --tone-a1b18a: #747577;
+  --tone-aebb99: #646567;
+  --tone-b43c2e: #dfbcb8;
+  --tone-b44335: #deb9b5;
+  --tone-b7cfb0: #4a4b4d;
+  --tone-b8d3b0: #444547;
+  --tone-b9c3ac: #57585a;
+  --tone-bacdbb: #4a4b4d;
+  --tone-bb94d4: #818181;
+  --tone-bdcbbb: #4b4c4e;
+  --tone-bfcec3: #47484a;
+  --tone-c1ceaf: #48494b;
+  --tone-c53929: #dcb6b1;
+  --tone-c5cbb8: #494a4c;
+  --tone-c7352b: #ddb6b3;
+  --tone-c8d9ce: #363739;
+  --tone-c96a5d: #ce9991;
+  --tone-cbd3be: #3d3e40;
+  --tone-cbd5cb: #3a3b3d;
+  --tone-cbd9bc: #37383a;
+  --tone-ccdacb: #343537;
+  --tone-cde0cb: #2e2f31;
+  --tone-d2d8c8: #353638;
+  --tone-d2ded0: #2e2f31;
+  --tone-d6dccb: #353638;
+  --tone-d6dfd0: #333436;
+  --tone-d6e4da: #2c2d2f;
+  --tone-d8b54f: #716133;
+  --tone-d9decd: #323335;
+  --tone-d9e1d9: #333436;
+  --tone-d9e8d5: #27282a;
+  --tone-dbe1d0: #333436;
+  --tone-dce5cc: #27282a;
+  --tone-dce5ce: #27282a;
+  --tone-dce7d8: #27282a;
+  --tone-dce8ce: #27282a;
+  --tone-dce8d9: #27282a;
+  --tone-dceacb: #27282a;
+  --tone-dceacd: #27282a;
+  --tone-ddcdbb: #414244;
+  --tone-dfc0b2: #52423d;
+  --tone-dfe7dd: #27282a;
+  --tone-dfe8dc: #27282a;
+  --tone-e1e3d6: #27282a;
+  --tone-e1ebd4: #202225;
+  --tone-e1ebe0: #202225;
+  --tone-e2e5d7: #27282a;
+  --tone-e3b9ad: #54433f;
+  --tone-e3e9d7: #27282a;
+  --tone-e4e8d7: #27282a;
+  --tone-e4eed8: #202225;
+  --tone-e4efde: #1d1e20;
+  --tone-e6eddb: #202225;
+  --tone-e88781: #bb6d68;
+  --tone-e8eddd: #27282a;
+  --tone-e8edde: #27282a;
+  --tone-e8efe1: #202225;
+  --tone-e9ede8: #202225;
+  --tone-e9eee6: #202225;
+  --tone-e9efe6: #27282a;
+  --tone-eaf0e2: #202225;
+  --tone-eceee2: #1d1e20;
+  --tone-eceee4: #1d1e20;
+  --tone-eddfcc: #2b2722;
+  --tone-edf0e4: #1d1e20;
+  --tone-edf0e5: #1d1e20;
+  --tone-edf1e9: #1d1e20;
+  --tone-eea365: #8a613e;
+  --tone-eed5ca: #332724;
+  --tone-eef0e2: #1d1e20;
+  --tone-eef2ea: #1d1e20;
+  --tone-eef3ea: #1d1e20;
+  --tone-eef3ec: #1d1e20;
+  --tone-efd161: #3a3728;
+  --tone-f0e1aa: #27282a;
+  --tone-f0f3e8: #1d1e20;
+  --tone-f1ede4: #17181a;
+  --tone-f2f6ee: #17181a;
+  --tone-f4f4ea: #17181a;
+  --tone-f4f5ef: #17181a;
+  --tone-f4f8ef: #1d1e20;
+  --tone-f5f6ee: #17181a;
+  --tone-f5f6ef: #17181a;
+  --tone-f6d9d5: #2c2120;
+  --tone-f6e6de: #2a1e1c;
+  --tone-f6e7a6: #222325;
+  --tone-f6eee4: #26201c;
+  --tone-f6faf3: #17181a;
+  --tone-f7f7ef: #17181a;
+  --tone-f7faf4: #17181a;
+  --tone-f8f9f4: #17181a;
+  --tone-faebe5: #241f1c;
+  --tone-fafaf3: #17181a;
+  --tone-fafaf5: #17181a;
+  --tone-fafbf8: #1d1e20;
+  --tone-fbe5e2: #2b1f1e;
+  --tone-fbfaf0: #17181a;
+  --tone-fcfdf7: #1d1e20;
+  --tone-fdfdf8: #1d1e20;
+  --tone-fff2c2: #222018;
+  --tone-ffffff: #1d1e20;
+}
+:root[data-theme="dark"] :is(input, textarea, select, .button, .btn, button[aria-current], .panel, .modal-card) {
+  border-color: #adb1b8;
+}
+:root[data-theme="dark"] :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid #d4eac6;
+  outline-offset: 3px;
+}
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--control-outline);
+  border-radius: 0.65rem;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.theme-toggle:hover {
+  background: var(--soft);
+}
+.appearance-options { display: grid; gap: .5rem; border: 0; margin: 0; padding: 0; }
+.appearance-options legend { margin-bottom: .65rem; }
+.appearance-option { display: flex; align-items: center; gap: .65rem; min-height: 44px; padding: .5rem .75rem; border: 1px solid var(--control-outline); border-radius: .65rem; cursor: pointer; }
+.appearance-option input { accent-color: var(--olive); }
+:root[data-theme="dark"] .theme-toggle {
+  background: #27282a;
+  color: #ecedee;
+  border-color: #adb1b8;
+}
+:root[data-theme="dark"] .theme-toggle:hover {
+  background: #303133;
+  color: #b4d5a1;
+}
+.access-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+.organization-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+@media (max-width: 48rem), (max-height: 46rem) {
+  .cover-top-bar .theme-toggle {
+    min-height: 2.2rem;
+    padding: 0.25rem 0.7rem;
+    font-size: 0.78rem;
+  }
+}
+
+/* Form boundaries and placeholder text convey information, unlike decorative dividers. */
+:root :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea, .button.outline, .btn.outline) {
+  border-color: var(--control-outline);
+}
+:root :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
+:root :is(button, input, select, textarea):disabled {
+  opacity: 1;
+  color: var(--muted) !important;
+  background: var(--soft) !important;
+  border-color: var(--control-outline) !important;
+  cursor: not-allowed;
+}
+
+/* Dark mode uses one olive-charcoal + sage palette across every surface, rail, button, and banner. */
+:root[data-theme="dark"] .cover-top-bar {
+  background: #17181a;
+  border-bottom-color: #333436;
+}
+:root[data-theme="dark"] .cover-account-tabs button {
+  color: #cdd0d4;
+}
+:root[data-theme="dark"] .cover-account-tabs button:hover {
+  background: #27282a;
+  color: #ecedee;
+}
+:root[data-theme="dark"] .cover-account-tabs button[aria-selected="true"] {
+  background: #303133;
+  color: #b4d5a1;
+  border-color: #666769;
+}
+:root[data-theme="dark"] .button:not(.outline):not(.quiet):not(.exit):not(.light):not(.danger) {
+  color: #1d1e20;
+}
+:root[data-theme="dark"] .button:is(.outline, .quiet, .light) {
+  color: #b4d5a1;
+}
+:root[data-theme="dark"] .button.exit {
+  background: #3a2320;
+  color: #ffd7d2;
+  border-color: #b8766f;
+}
+:root[data-theme="dark"] .button.exit:hover {
+  background: #4c2d29;
+}
+:root[data-theme="dark"] :is(.safe-sidebar, .organization-rail) {
+  background: #18191b;
+  color: #ecedee;
+  border-right: 1px solid #333436;
+}
+:root[data-theme="dark"] :is(.safe-sidebar, .organization-rail) :is(small, p) { color: #cdd0d4; }
+:root[data-theme="dark"] :is(.safe-sidebar, .organization-rail) .safe-brand-mark {
+  background: #303133;
+  color: #b4d5a1;
+}
+:root[data-theme="dark"] :is(.safe-sidebar, .organization-rail) button:hover { background: #27282a; }
+:root[data-theme="dark"] :is(.safe-sidebar, .organization-rail) button[aria-current="page"] {
+  background: #303133;
+  color: #b4d5a1;
+}
+:root[data-theme="dark"] :is(.safe-sidebar-bottom, .organization-session) {
+  border-top-color: #333436;
+}
+:root[data-theme="dark"] .grove-intro {
+  background: #18191b;
+  color: #ecedee;
+  border: 1px solid #333436;
+}
+:root[data-theme="dark"] .grove-intro :is(h1, strong) { color: #ecedee; }
+:root[data-theme="dark"] .grove-intro :is(.eyebrow, .grove-rail-heading, p, small) { color: #cdd0d4; }
+:root[data-theme="dark"] :is(.grove-brand-mark, .grove-rail-badge) {
+  background: #303133;
+  color: #b4d5a1;
+}
+:root[data-theme="dark"] .grove-games button {
+  color: #ecedee;
+  background: transparent;
+  border-color: transparent;
+}
+:root[data-theme="dark"] .grove-games button:hover {
+  background: #27282a;
+  color: #ecedee;
+}
+:root[data-theme="dark"] .grove-games button[aria-pressed="true"] {
+  background: #303133;
+  color: #b4d5a1;
+  border-color: #666769;
+}
+@media (max-width: 48rem) {
+  :root[data-theme="dark"] .grove-games button {
+    background: #27282a;
+    border-color: #363a40;
+  }
+  :root[data-theme="dark"] .grove-games button[aria-pressed="true"] {
+    background: #303133;
+    color: #b4d5a1;
+    border-color: #b4d5a1;
+  }
+}
+:root[data-theme="dark"] .memory-options {
+  background: #27282a;
+  border-color: #363a40;
+}
+:root[data-theme="dark"] .memory-options label { color: #ecedee; }
+:root[data-theme="dark"] .memory-options small { color: #cdd0d4; }
+:root[data-theme="dark"] .memory-options select {
+  background: #1d1e20;
+  color: #ecedee;
+  border-color: #adb1b8;
+}
+:root[data-theme="dark"] .grove-sidebar-bottom {
+  border-top-color: #333436;
+}
+:root[data-theme="dark"] :is(.safe-plan-feature, .access-context, .landing-cta) {
+  background: #202225;
+  color: #ecedee;
+  border: 1px solid #363a40;
+}
+:root[data-theme="dark"] :is(.safe-plan-feature, .access-context, .landing-cta) :is(h1, h2, .access-context-title) {
+  color: #ecedee;
+}
+:root[data-theme="dark"] :is(.safe-plan-feature, .access-context, .landing-cta) :is(p, .eyebrow) {
+  color: #cdd0d4;
+}
+:root[data-theme="dark"] .access-context .text-link {
+  color: #b4d5a1;
+}
+:root[data-theme="dark"] :is(.safe-plan-feature .button, .landing-cta > .button) {
+  background: #b4d5a1;
+  color: #1d1e20;
+  border-color: #b4d5a1;
+}
+:root[data-theme="dark"] :is(.safe-plan-feature .button, .landing-cta > .button):hover:not(:disabled) {
+  background: #c2e0b1;
+}
+:root[data-theme="dark"] .safe-plan-feature-mark {
+  background: #27282a;
+  border-color: #666769;
+  color: #b4d5a1;
+}
+:root[data-theme="dark"] .safe-document-viewer :is(img, video) {
+  background: #17181a;
+}
+:root[data-theme="dark"] .mapboxgl-popup-content {
+  background: #202225;
+  color: #ecedee;
+  border: 1px solid #adb1b8;
+}
+:root[data-theme="dark"] .mapboxgl-popup-tip {
+  border-top-color: #202225;
+  border-bottom-color: #202225;
+}
+:root[data-theme="dark"] .mapboxgl-ctrl-attrib {
+  background: rgba(15, 18, 15, 0.86);
+  color: #ecedee;
+}
+:root[data-theme="dark"] .mapboxgl-ctrl-attrib a {
+  color: #b4d5a1;
+}
