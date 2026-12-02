@@ -124,6 +124,10 @@ export async function uploadBrowserDocument(file: File) {
   for (const update of listeners) update([...documents]);
   return "uploaded";
 }
+export async function uploadEmergencyReportPdf(file: File) {
+  const mediaId = await uploadBrowserDocument(file);
+  return { mediaId, jobId: `job-${mediaId}` };
+}
 export async function listBrowserDocuments() { return [...documents]; }
 export async function loadBrowserDocumentById(_identity: unknown, id: string) {
   const document = documents.find(entry => entry.id === id);

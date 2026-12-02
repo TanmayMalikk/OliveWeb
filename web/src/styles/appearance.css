@@ -560,10 +560,11 @@
 }
 :root[data-theme="dark"] .button.emergency {
   background: #c52b25;
-  color: #ffffff;
+  color: #ffffff !important;
   border-color: #ef8a84;
 }
 :root[data-theme="dark"] .button.emergency:hover:not(:disabled) {
   background: #d93025;
+  color: #ffffff !important;
   border-color: #ffffff;
 }
