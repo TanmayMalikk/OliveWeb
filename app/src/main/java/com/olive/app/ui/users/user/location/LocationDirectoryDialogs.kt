@@ -40,7 +40,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.olive.app.ui.shared.OliveIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,11 +66,11 @@ import com.olive.app.data.safety.HotlineResource
 import com.olive.app.data.safety.HotlineResourceKind
 import com.olive.app.ui.shared.Ink
 import com.olive.app.ui.shared.Muted
-import com.olive.app.ui.shared.OliveGreen
+import com.olive.app.ui.shared.RaisedPaper
 import com.olive.app.ui.shared.OliveOutline
 import com.olive.app.ui.shared.PaleOlive
-import com.olive.app.ui.shared.Paper
 import com.olive.app.ui.shared.WalkthroughInWindowDialog
+import com.olive.app.ui.shared.requestFocusSafely
 import com.olive.app.ui.users.user.dashboard.hotlineKindLabel
 import com.olive.app.ui.users.user.dashboard.hotlineRegionName
 import kotlinx.coroutines.launch
@@ -97,12 +97,12 @@ internal fun DirectoryMapFilterRow(
     onOpenDirectoryList: () -> Unit,
 ) {
     val filterColors = FilterChipDefaults.filterChipColors(
-        containerColor = Paper,
+        containerColor = RaisedPaper,
         labelColor = Ink,
-        iconColor = OliveGreen,
-        selectedContainerColor = OliveGreen,
-        selectedLabelColor = Paper,
-        selectedLeadingIconColor = Paper,
+        iconColor = MaterialTheme.colorScheme.primary,
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
     )
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
@@ -130,34 +130,10 @@ internal fun DirectoryMapFilterRow(
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = showSavedOnly,
-                    borderColor = OliveOutline.copy(alpha = 0.65f),
-                    selectedBorderColor = OliveGreen,
+                    borderColor = OliveOutline,
+                    selectedBorderColor = MaterialTheme.colorScheme.primary,
                 ),
                 modifier = Modifier.testTag("map_filter_saved_only"),
-            )
-            FilterChip(
-                selected = headingUp,
-                onClick = onToggleHeadingUp,
-                label = {
-                    Text(
-                        stringResource(
-                            if (headingUp) R.string.location_compass_heading_up
-                            else R.string.location_compass_north_up
-                        ),
-                        maxLines = 1,
-                    )
-                },
-                leadingIcon = {
-                    Icon(Icons.Outlined.Explore, contentDescription = null, modifier = Modifier.size(16.dp))
-                },
-                colors = filterColors,
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = headingUp,
-                    borderColor = OliveOutline.copy(alpha = 0.65f),
-                    selectedBorderColor = OliveGreen,
-                ),
-                modifier = Modifier.testTag("map_heading_chip"),
             )
             if (visibleCount > 0) {
                 AssistChip(
@@ -177,17 +153,17 @@ internal fun DirectoryMapFilterRow(
                             Icons.Outlined.LocationOn,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
-                            tint = OliveGreen,
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     },
                     colors = AssistChipDefaults.assistChipColors(
-                        containerColor = Paper,
+                        containerColor = RaisedPaper,
                         labelColor = Ink,
-                        leadingIconContentColor = OliveGreen,
+                        leadingIconContentColor = MaterialTheme.colorScheme.primary,
                     ),
                     border = AssistChipDefaults.assistChipBorder(
                         enabled = true,
-                        borderColor = OliveOutline.copy(alpha = 0.65f),
+                        borderColor = OliveOutline,
                     ),
                     modifier = Modifier.testTag("nearby_support_list"),
                 )
@@ -475,7 +451,7 @@ internal fun BackgroundLocationButton(
 internal fun BackgroundLocationPermissionDialog(onDismiss: () -> Unit, onContinue: () -> Unit) {
     val context = LocalContext.current
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { withFrameNanos { }; focus.requestFocus() }
+    LaunchedEffect(Unit) { withFrameNanos { }; focus.requestFocusSafely() }
     val help = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         stringResource(R.string.location_background_settings, context.packageManager.backgroundPermissionOptionLabel)
     } else stringResource(R.string.location_background_dialog)

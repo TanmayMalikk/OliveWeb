@@ -16,6 +16,8 @@ import BrowserPinGate from "./users/shared/auth/BrowserPinGate";
 import PublicCoverPage from "./public/PublicCoverPage";
 import { siteMode, type SiteMode } from "./sites/SiteRouting";
 import "./styles.css";
+import { initializeAppearance } from "./components/AppearanceSettings";
+initializeAppearance();
 const Download = lazy(() => import("./public/AppDownloadInstructions"));
 const EntryLink = lazy(() => import("./users/shared/auth/PrivateEntryLink"));
 const SafeApp = lazy(() => import("./users/shared/safe_app/SafeAppLayout"));

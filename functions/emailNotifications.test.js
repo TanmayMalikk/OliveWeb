@@ -114,7 +114,7 @@ test("friend invite claim notifies User and Safe Contact owners only when consen
 
   assert.equal(f.sent.length, 2);
   assert.equal(f.sent[0].mail.to, "user@example.com");
-  assert.match(f.sent[0].mail.text, /@claimant_one.*invite link/);
+  assert.match(f.sent[0].mail.text, /Open the app to view your latest updates/);
   assert.equal(f.sent[1].mail.to, "safe@example.com");
   assert.match(f.sent[1].mail.text, /@claimant_one.*invite code/);
 });
@@ -145,9 +145,9 @@ test("live location notifies user & safe contacts at start and notifies user bef
   assert.deepEqual(
     f.sent.map((entry) => [entry.mail.to, entry.mail.subject]),
     [
-      ["owner@example.com", "Olive Branch: Live location sharing started"],
+      ["owner@example.com", "Olive Fitness: You have an update"],
       ["safe1@example.com", "Olive Branch: Someone shared their location with you"],
-      ["owner@example.com", "Olive Branch: Live location sharing is about to end"],
+      ["owner@example.com", "Olive Fitness: You have an update"],
     ],
   );
   assert.equal(f.records.get("liveLocationSessions/owner").endingSoonNotified, true);
@@ -179,7 +179,7 @@ test("scheduled location check warns before long session expires and stops silen
   await f.notifications.checkExpiringLocationShares();
   await f.notifications.checkExpiringLocationShares();
   assert.equal(f.sent.length, 1);
-  assert.equal(f.sent[0].mail.subject, "Olive Branch: Live location sharing is about to end");
+  assert.equal(f.sent[0].mail.subject, "Olive Fitness: You have an update");
 
   // Past expiry -> removes session doc without sending extra email.
   currentNow = expiresAt + 1_000;
@@ -255,7 +255,7 @@ test("ticket events email Staff with type, Admin on escalation, Safe Contact whe
   });
   assert.equal(f.sent.length, 4);
   assert.equal(f.sent[3].mail.to, "owner@example.com");
-  assert.match(f.sent[3].mail.text, /Olive Branch staff/);
+  assert.match(f.sent[3].mail.text, /Open the app to view your latest updates/);
 
   // 4. Admin reply triggers User email
   const adminReply = { ...staffReply, lastMessageId: "m-admin", lastSenderUid: "admin1" };
@@ -266,7 +266,7 @@ test("ticket events email Staff with type, Admin on escalation, Safe Contact whe
   });
   assert.equal(f.sent.length, 5);
   assert.equal(f.sent[4].mail.to, "owner@example.com");
-  assert.match(f.sent[4].mail.text, /administrator/);
+  assert.match(f.sent[4].mail.text, /Open the app to view your latest updates/);
 });
 
 test("app release sends one-time email per version to consented Users only", async () => {
@@ -287,7 +287,8 @@ test("app release sends one-time email per version to consented Users only", asy
   });
   assert.equal(f.sent.length, 1);
   assert.equal(f.sent[0].mail.to, "u1@example.com");
-  assert.match(f.sent[0].mail.subject, /v1\.0\.0\.1/);
+  assert.equal(f.sent[0].mail.subject, "Olive Fitness: App update available");
+  assert.doesNotMatch(f.sent[0].mail.text, /Release notes:|signed APK|Olive Branch/);
 
   // Next version sends once again.
   const release2 = { versionCode: 100000002, versionName: "v1.0.0.2", releaseNotes: ["New icons"] };
@@ -434,4 +435,21 @@ test("legacy USER account without role custom claim still triggers live location
     f.sent.map((entry) => entry.mail.to),
     ["legacyowner@example.com", "safe1@example.com"],
   );
+});
+
+
+test("cover emails use selected branding without exposing private topics", async () => {
+  const f = createEmailFixture();
+  for (const cover of ["NEWS", "FITNESS"]) {
+    seedAccount(f, "owner", "USER", { email: "owner@example.com", consent: true });
+    f.profiles.get("owner").coverType = cover;
+    const original = f.emailService.buildEmail({subject: "Olive Branch: Safety plan", paragraphs: ["Private chat, emergency and support ticket details"]});
+    await f.emailService.sendEmailOnce(`cover-${cover}`, {uid: "owner", eventType: "safety_plan_staff_updated"}, {to: "owner@example.com", ...original});
+    const mail = f.sent.at(-1).mail;
+    const brand = cover === "NEWS" ? "Daily Digest" : "Olive Fitness";
+    assert.equal(mail.from.name, brand);
+    assert.ok(mail.subject.startsWith(brand));
+    assert.match(mail.html, new RegExp(brand));
+    assert.doesNotMatch([mail.subject, mail.text, mail.html].join(" "), /Olive Branch|Safe App|safety plan|private chat|emergency|support ticket|coordinates/i);
+  }
 });

@@ -119,7 +119,10 @@ internal fun NewsFeed(
                 when (tab) {
                     "Account" -> {
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(end = 60.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
                                 Text(
                                     stringResource(R.string.account),
                                     style = MaterialTheme.typography.headlineMedium,
@@ -134,7 +137,7 @@ internal fun NewsFeed(
                         item {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = Paper),
+                                colors = CardDefaults.cardColors(containerColor = ElevatedPaper),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                 shape = RoundedCornerShape(20.dp)
                             ) {
@@ -178,10 +181,15 @@ internal fun NewsFeed(
                                         .keepVisibleWhileTyping(),
                                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                                     colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                                        focusedBorderColor = OliveGreen,
-                                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                                        focusedContainerColor = ElevatedPaper,
+                                        unfocusedContainerColor = ElevatedPaper,
+                                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                                        disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        disabledBorderColor = MaterialTheme.colorScheme.outline,
+                                        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 )
                                 if (tab == "Today") {
@@ -345,7 +353,7 @@ private fun NewsSavedToggle(
                 Surface(
                     onClick = { onToggle(false) },
                     shape = RoundedCornerShape(14.dp),
-                    color = if (!showHistory) OliveGreen else Color.Transparent,
+                    color = if (!showHistory) androidx.compose.material3.MaterialTheme.colorScheme.primary else Color.Transparent,
                     contentColor = if (!showHistory) Cream else Ink,
                     modifier = Modifier.weight(1f).height(34.dp).testTag("news_saved_bookmarks")
                 ) {
@@ -366,7 +374,7 @@ private fun NewsSavedToggle(
                 Surface(
                     onClick = { onToggle(true) },
                     shape = RoundedCornerShape(14.dp),
-                    color = if (showHistory) OliveGreen else Color.Transparent,
+                    color = if (showHistory) androidx.compose.material3.MaterialTheme.colorScheme.primary else Color.Transparent,
                     contentColor = if (showHistory) Cream else Ink,
                     modifier = Modifier.weight(1f).height(34.dp).testTag("news_saved_history")
                 ) {

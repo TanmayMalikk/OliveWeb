@@ -74,7 +74,7 @@
     <string name="documents_choose_source">Choose what to upload</string>
     <string name="documents_choose_source_help">Open the private camera to take a photo, record a video or scan a document, or select an existing file from your device.</string>
     <string name="documents_choose_media">Photo or video</string>
-    <string name="documents_choose_document">PDF, text or Word document</string>
+    <string name="documents_choose_document">Browse files (PNG, MP4, PDF, docs)</string>
     <string name="camera_flip">Switch front or back camera</string>
     <string name="location_share_in_chat_help">Share your encrypted live location with this contact.</string>
     <string name="shared_live_location">Shared live location</string>

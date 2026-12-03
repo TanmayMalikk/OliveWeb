@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -28,8 +29,10 @@ import com.olive.app.data.location.RouteCoordinate
 import com.olive.app.data.location.RouteDirection
 import com.olive.app.data.location.RouteProfile
 import com.olive.app.data.messaging.Friend
+import com.olive.app.data.safety.HotlineDirectory
 import com.olive.app.data.safety.HotlineResource
 import com.olive.app.data.safety.HotlineResourceKind
+import com.olive.app.data.safety.SavedHotlineStore
 import com.olive.app.support.OliveUiTestHost
 import com.olive.app.support.createUiTestSession
 import com.olive.app.ui.users.shared.navigation.SafePage
@@ -107,9 +110,39 @@ class LocationScreensUiTest {
             compose.waitForIdle()
             compose.onNodeWithTag("map_gps_destination_card").assertExists()
             compose.onNodeWithTag("map_filter_saved_only").performScrollTo().performClick()
-            compose.onNodeWithTag("map_heading_chip").performScrollTo().performClick()
+            compose.onNodeWithTag("map_heading_chip").assertDoesNotExist()
             compose.onNodeWithTag("location_expand_map").assertExists()
             compose.onNodeWithTag("start_location_sharing").assertExists()
+        }
+    }
+
+    @Test
+    fun directoryPlacesFallBackWhenProvinceOrLocalSavedPlacesAreUnavailable() {
+        val directory = HotlineDirectory.readBundled(context)
+        val savedInOntario = directory.mapLocations(region = "ON").first()
+        val allPlacesLabel = context.getString(R.string.support_directory_map_locations, directory.mapLocations().size)
+        val albertaLabel = context.getString(R.string.support_directory_map_locations, directory.mapLocations(region = "AB").size)
+        createUiTestSession(screen = SessionScreen.Safe, page = SafePage.Location, localMode = true).use { handle ->
+            val profile = UserProfile(username = "alex_user", address = DeliveryAddress(country = "Canada"))
+            handle.session.runtime.state.profile = profile
+            SavedHotlineStore.toggle(context, checkNotNull(handle.session.coverAccountId), savedInOntario.id)
+            compose.setContent {
+                OliveUiTestHost(locationGranted = false) {
+                    LocationMapScreen(handle.session, handle.session.locationMap)
+                }
+            }
+            compose.waitUntil(5_000) { compose.onAllNodesWithText(allPlacesLabel).fetchSemanticsNodes().isNotEmpty() }
+
+            compose.runOnIdle {
+                handle.session.runtime.state.profile = profile.copy(address = DeliveryAddress(province = "AB", country = "Canada"))
+            }
+            compose.onNodeWithText(albertaLabel).assertExists()
+
+            compose.onNodeWithTag("map_filter_saved_only").performScrollTo().performClick()
+            compose.onNodeWithText(context.getString(R.string.support_saved_map_locations, 1)).assertExists()
+            compose.onNodeWithTag("map_saved_empty_hint").assertDoesNotExist()
+            compose.onNodeWithTag("nearby_support_list").performScrollTo().performClick()
+            compose.onNodeWithText(savedInOntario.name).assertExists()
         }
     }
 

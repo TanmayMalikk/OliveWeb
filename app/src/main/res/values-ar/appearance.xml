@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">المظهر</string>
+    <string name="appearance_system">استخدام إعداد النظام</string>
+    <string name="appearance_light">فاتح</string>
+    <string name="appearance_dark">داكن</string>
+    <string name="appearance_pull_chain_to_dark">اسحب السلسلة للتبديل إلى الوضع الداكن</string>
+    <string name="appearance_pull_chain_to_light">اسحب السلسلة للتبديل إلى الوضع الفاتح</string>
+</resources>

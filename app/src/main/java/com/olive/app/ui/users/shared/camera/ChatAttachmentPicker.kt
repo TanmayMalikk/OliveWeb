@@ -4,6 +4,7 @@ package com.olive.app.ui.users.shared.camera
 import com.olive.app.ui.shared.OliveIconButton as IconButton
 import com.olive.app.ui.shared.OliveOutlinedCard as OutlinedCard
 import com.olive.app.ui.shared.SkeletonLayout
+import com.olive.app.ui.shared.requestFocusSafely
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
@@ -86,7 +87,7 @@ internal fun AttachmentPicker(
         // that transition finishes, then move focus to the heading for the newly displayed step.
         while (sheetState.currentValue != SheetValue.Expanded) withFrameNanos { }
         withFrameNanos { }
-        titleFocus.requestFocus()
+        titleFocus.requestFocusSafely()
     }
     LaunchedEffect(selectedCategory, uid) {
         if (selectedCategory !in setOf(

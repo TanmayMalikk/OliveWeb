@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_account_updates">تحديثات الحساب</string>
+    <string name="notification_neutral_update">افتح التطبيق لعرض التحديثات.</string>
+    <string name="notification_upload_title">جارٍ الرفع</string>
+</resources>

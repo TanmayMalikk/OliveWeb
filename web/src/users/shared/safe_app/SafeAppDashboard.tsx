@@ -77,7 +77,7 @@ export default function Home() {
             {isUser ? "Open safety plan" : "View shared plans"} <ArrowRight size={17} aria-hidden="true" />
           </Button>
         </div>
-        <div className="safe-plan-feature-mark" aria-hidden="true"><ShieldCheck strokeWidth={1.25} /></div>
+        <div className="safe-plan-feature-mark" aria-hidden="true"><ShieldCheck strokeWidth={1.5} /></div>
       </section>
       {isUser ? (
         <>

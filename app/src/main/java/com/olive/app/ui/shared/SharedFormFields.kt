@@ -257,6 +257,7 @@ internal fun AddressAutocomplete(
             .onFocusChanged { if (it.isFocused) { requested = true; onFocus?.invoke() } }
             .keepVisibleWhileTyping(),
         isError = error != null || fieldError != null,
+        colors = oliveTextFieldColors(),
         supportingText = (fieldError ?: error)?.let { message -> { AccessibleMessage(message) } },
     )
     suggestions.forEach { suggestion ->
@@ -448,7 +449,7 @@ private fun BirthdayPickerDialog(
                 val headingFocus = remember { FocusRequester() }
                 LaunchedEffect(Unit) {
                     withFrameNanos { }
-                    headingFocus.requestFocus()
+                    headingFocus.requestFocusSafely()
                 }
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
@@ -883,21 +884,26 @@ internal fun Modifier.keepVisibleWhileTyping(): Modifier = composed {
  * @param state Current state instance to read or render.
  * @return The resulting [Modifier] for olive scrollbar.
  */
-internal fun Modifier.oliveScrollbar(state: ScrollState): Modifier = drawWithContent {
-    drawContent()
-    if (state.maxValue <= 0) return@drawWithContent
+@Composable
+internal fun Modifier.oliveScrollbar(state: ScrollState): Modifier {
+    val track = ScrollTrack
+    val thumb = ScrollThumb
+    return drawWithContent {
+        drawContent()
+        if (state.maxValue <= 0) return@drawWithContent
 
-    val width = 4.dp.toPx()
-    val edge = 3.dp.toPx()
-    val trackHeight = size.height - edge * 2
-    val viewportShare = size.height / (size.height + state.maxValue)
-    val thumbHeight = max(28.dp.toPx(), trackHeight * viewportShare).coerceAtMost(trackHeight)
-    val progress = state.value.toFloat() / state.maxValue.toFloat()
-    val thumbTop = edge + (trackHeight - thumbHeight) * progress
-    val x = size.width - width - edge
+        val width = 4.dp.toPx()
+        val edge = 3.dp.toPx()
+        val trackHeight = size.height - edge * 2
+        val viewportShare = size.height / (size.height + state.maxValue)
+        val thumbHeight = max(28.dp.toPx(), trackHeight * viewportShare).coerceAtMost(trackHeight)
+        val progress = state.value.toFloat() / state.maxValue.toFloat()
+        val thumbTop = edge + (trackHeight - thumbHeight) * progress
+        val x = size.width - width - edge
 
-    drawRoundRect(ScrollTrack, Offset(x, edge), Size(width, trackHeight), CornerRadius(width))
-    drawRoundRect(ScrollThumb, Offset(x, thumbTop), Size(width, thumbHeight), CornerRadius(width))
+        drawRoundRect(track, Offset(x, edge), Size(width, trackHeight), CornerRadius(width))
+        drawRoundRect(thumb, Offset(x, thumbTop), Size(width, thumbHeight), CornerRadius(width))
+    }
 }
 
 /**
@@ -907,22 +913,29 @@ internal fun Modifier.oliveScrollbar(state: ScrollState): Modifier = drawWithCon
  * @param state Current state instance to read or render.
  * @return The resulting [Modifier] for olive scrollbar.
  */
-internal fun Modifier.oliveScrollbar(state: LazyListState): Modifier = drawWithContent {
-    drawContent()
-    val info = state.layoutInfo
-    val first = info.visibleItemsInfo.firstOrNull() ?: return@drawWithContent
-    val last = info.visibleItemsInfo.lastOrNull() ?: return@drawWithContent
-    val start = first.index + (info.viewportStartOffset - first.offset).toFloat()
-        .div((first.size + info.mainAxisItemSpacing).coerceAtLeast(1)).coerceIn(0f, 1f)
-    val end = last.index + (info.viewportEndOffset - last.offset).toFloat()
-        .div((last.size + info.mainAxisItemSpacing).coerceAtLeast(1)).coerceIn(0f, 1f)
-    drawLazyScrollbar(
-        start,
-        end,
-        info.totalItemsCount,
-        state.canScrollBackward,
-        state.canScrollForward
-    )
+@Composable
+internal fun Modifier.oliveScrollbar(state: LazyListState): Modifier {
+    val track = ScrollTrack
+    val thumb = ScrollThumb
+    return drawWithContent {
+        drawContent()
+        val info = state.layoutInfo
+        val first = info.visibleItemsInfo.firstOrNull() ?: return@drawWithContent
+        val last = info.visibleItemsInfo.lastOrNull() ?: return@drawWithContent
+        val start = first.index + (info.viewportStartOffset - first.offset).toFloat()
+            .div((first.size + info.mainAxisItemSpacing).coerceAtLeast(1)).coerceIn(0f, 1f)
+        val end = last.index + (info.viewportEndOffset - last.offset).toFloat()
+            .div((last.size + info.mainAxisItemSpacing).coerceAtLeast(1)).coerceIn(0f, 1f)
+        drawLazyScrollbar(
+            start,
+            end,
+            info.totalItemsCount,
+            state.canScrollBackward,
+            state.canScrollForward,
+            track,
+            thumb,
+        )
+    }
 }
 
 /**
@@ -932,27 +945,34 @@ internal fun Modifier.oliveScrollbar(state: LazyListState): Modifier = drawWithC
  * @param state Current state instance to read or render.
  * @return The resulting [Modifier] for olive scrollbar.
  */
-internal fun Modifier.oliveScrollbar(state: LazyGridState): Modifier = drawWithContent {
-    drawContent()
-    val info = state.layoutInfo
-    val rows = info.visibleItemsInfo.filter { it.row >= 0 }.groupBy { it.row }.toSortedMap()
-    val first = rows.entries.firstOrNull() ?: return@drawWithContent
-    val last = rows.entries.lastOrNull() ?: return@drawWithContent
-    val start =
-        first.value.minOf { it.index } + first.value.size * (info.viewportStartOffset - first.value.minOf { it.offset.y }).toFloat()
-            .div((first.value.maxOf { it.size.height } + info.mainAxisItemSpacing).coerceAtLeast(1))
-            .coerceIn(0f, 1f)
-    val end =
-        last.value.minOf { it.index } + last.value.size * (info.viewportEndOffset - last.value.minOf { it.offset.y }).toFloat()
-            .div((last.value.maxOf { it.size.height } + info.mainAxisItemSpacing).coerceAtLeast(1))
-            .coerceIn(0f, 1f)
-    drawLazyScrollbar(
-        start,
-        end,
-        info.totalItemsCount,
-        state.canScrollBackward,
-        state.canScrollForward
-    )
+@Composable
+internal fun Modifier.oliveScrollbar(state: LazyGridState): Modifier {
+    val track = ScrollTrack
+    val thumb = ScrollThumb
+    return drawWithContent {
+        drawContent()
+        val info = state.layoutInfo
+        val rows = info.visibleItemsInfo.filter { it.row >= 0 }.groupBy { it.row }.toSortedMap()
+        val first = rows.entries.firstOrNull() ?: return@drawWithContent
+        val last = rows.entries.lastOrNull() ?: return@drawWithContent
+        val start =
+            first.value.minOf { it.index } + first.value.size * (info.viewportStartOffset - first.value.minOf { it.offset.y }).toFloat()
+                .div((first.value.maxOf { it.size.height } + info.mainAxisItemSpacing).coerceAtLeast(1))
+                .coerceIn(0f, 1f)
+        val end =
+            last.value.minOf { it.index } + last.value.size * (info.viewportEndOffset - last.value.minOf { it.offset.y }).toFloat()
+                .div((last.value.maxOf { it.size.height } + info.mainAxisItemSpacing).coerceAtLeast(1))
+                .coerceIn(0f, 1f)
+        drawLazyScrollbar(
+            start,
+            end,
+            info.totalItemsCount,
+            state.canScrollBackward,
+            state.canScrollForward,
+            track,
+            thumb,
+        )
+    }
 }
 
 /**
@@ -964,13 +984,17 @@ internal fun Modifier.oliveScrollbar(state: LazyGridState): Modifier = drawWithC
  * @param total Total supplied to [drawLazyScrollbar].
  * @param canBack Whether can back.
  * @param canForward Whether can forward.
+ * @param track Track color for the scrollbar.
+ * @param thumb Thumb color for the scrollbar.
  */
 private fun DrawScope.drawLazyScrollbar(
     start: Float,
     end: Float,
     total: Int,
     canBack: Boolean,
-    canForward: Boolean
+    canForward: Boolean,
+    track: Color,
+    thumb: Color,
 ) {
     if (total <= 0 || (!canBack && !canForward)) return
     val width = 4.dp.toPx()
@@ -986,9 +1010,9 @@ private fun DrawScope.drawLazyScrollbar(
         else -> (start / range).coerceIn(0f, 1f)
     }
     val x = size.width - width - edge
-    drawRoundRect(ScrollTrack, Offset(x, edge), Size(width, trackHeight), CornerRadius(width))
+    drawRoundRect(track, Offset(x, edge), Size(width, trackHeight), CornerRadius(width))
     drawRoundRect(
-        ScrollThumb,
+        thumb,
         Offset(x, edge + (trackHeight - thumbHeight) * progress),
         Size(width, thumbHeight),
         CornerRadius(width)
@@ -1010,8 +1034,14 @@ internal fun rememberEntryFocus(key: Any?, ready: Boolean = true): androidx.comp
     LaunchedEffect(key, ready, windowFocused) {
         if (ready && windowFocused && !requested) {
             withFrameNanos { }
-            requested = requester.requestFocus()
+            requested = requester.requestFocusSafely()
         }
     }
     return requester
 }
+
+/**
+ * Requests focus without crashing if the target node is detached, animating, or recycled in a lazy list.
+ */
+internal fun FocusRequester.requestFocusSafely(): Boolean =
+    runCatching { requestFocus() }.getOrDefault(false)

@@ -33,7 +33,7 @@ flowchart TB
         n11["Account view"]
         n12["Read article"]
   end
- subgraph s3["Fitness Tracker"]
+ subgraph s3["Olive Fitness"]
         n8["Fitness Dashboard"]
   end
  subgraph s4["Game Disguise"]

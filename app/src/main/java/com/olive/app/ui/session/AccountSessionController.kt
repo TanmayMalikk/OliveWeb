@@ -33,10 +33,14 @@ import com.olive.app.data.account.UserProfile
 import com.olive.app.data.messaging.MessageSendWorker
 import com.olive.app.data.network.persistentInstallationId
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 
 // Restores enrollment, signs accounts in/out and runs onboarding; stale account-choice callbacks cannot restart setup.
 internal class AccountSessionController(private val runtime: SessionRuntime) {
+    private var accountRefreshVersion = 0L
+    private val cloudCoverSyncMutex = Mutex()
     init {
         runtime.scope.launch {
             AccountRevocationEvents.events.collect(::closeRevokedAccount)
@@ -516,23 +520,37 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
             onChange = {
                 scope.launch {
                     if (enrollment?.uid != identity.uid) return@launch
+                    val refreshVersion = ++accountRefreshVersion
+                    val coverChangeVersion = settings.coverChangeVersion
+                    val coverWasSaving = settings.coverChangeInProgress
                     // A failed refresh leaves the last readable profile and notes on screen.
                     try {
                         val updatedProfile = accounts.profile(identity) ?: return@launch
                         val records = accounts.historyRecords(identity)
                         withContext(Dispatchers.IO) { store.mergeHistory(identity.uid, records) }
-                        if (enrollment?.uid != identity.uid) return@launch
-                        state.profile = updatedProfile
+                        if (enrollment?.uid != identity.uid || refreshVersion != accountRefreshVersion) return@launch
+                        if (!coverWasSaving) cloudCoverSyncMutex.withLock {
+                            if (enrollment?.uid != identity.uid || refreshVersion != accountRefreshVersion) return@launch
+                            if (coverChangeVersion == settings.coverChangeVersion) {
+                                val saved = withContext(Dispatchers.IO) {
+                                    store.cacheSyncedCover(identity.uid, updatedProfile.coverType)
+                                }
+                                if (enrollment?.uid != identity.uid || refreshVersion != accountRefreshVersion) return@launch
+                                if (saved && coverChangeVersion == settings.coverChangeVersion) state.coverType = updatedProfile.coverType
+                            }
+                        }
+                        state.profile = updatedProfile.copy(coverType = state.coverType)
                         state.deliveryAddress = updatedProfile.address
                         state.language = updatedProfile.language
                         state.coverDob = updatedProfile.dob
                         state.coverFullName = updatedProfile.fullName
-                        state.coverType = updatedProfile.coverType
                         enrollment = enrollment?.copy(
                             triggerHash = updatedProfile.triggerHash,
                             role = updatedProfile.role,
                         )
                         history.refreshHistory(identity.uid)
+                    } catch (failure: CancellationException) {
+                        throw failure
                     } catch (failure: Exception) {
                         state.message = failure.localizedMessage
                     }
@@ -595,7 +613,7 @@ internal class SessionPrivacy(private val runtime: SessionRuntime) {
             with(state) {
                 if (screen != SessionScreen.Safe || accountRole != AccountRole.USER) return
                 lastTouchAt = SystemClock.elapsedRealtime()
-                idleCountdownSeconds = null
+                if (idleCountdownSeconds != null) idleCountdownSeconds = null
             }
         }
     }
@@ -608,13 +626,18 @@ internal class SessionPrivacy(private val runtime: SessionRuntime) {
     fun captureDetected(kind: String) {
         with(runtime) {
             with(state) {
+                val isScreenshot = kind.equals("Screenshot", ignoreCase = true)
+                if (accountRole == AccountRole.USER && screen == SessionScreen.Cover && isScreenshot) return
                 if (privacyBlackout) return
                 val uid = enrollment?.uid
+                val switchedToCover = accountRole == AccountRole.USER && screen != SessionScreen.Cover
                 if (accountRole == AccountRole.USER) navigation.quickExit()
-                privacyBlackout = true
-                if (kind == "Screenshot") scope.launch {
-                    delay(1_500.milliseconds)
-                    privacyBlackout = false
+                if (!(isScreenshot && switchedToCover)) {
+                    privacyBlackout = true
+                    if (isScreenshot) scope.launch {
+                        delay(1_500.milliseconds)
+                        privacyBlackout = false
+                    }
                 }
                 if (uid == null) return
                 scope.launch(Dispatchers.IO) {

@@ -126,7 +126,7 @@ internal object FitnessWorkoutMath {
 }
 
 internal class FitnessWorkoutStore(context: Context, accountId: String) {
-    private val preferences = fitnessPreferences(context, accountId, workout = true)
+    internal val preferences = fitnessPreferences(context, accountId, workout = true)
 
     /**
      * Loads the snapshot needed by the fitness cover.

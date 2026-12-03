@@ -265,7 +265,7 @@ internal fun VoiceMessageComposer(
                         tint = when {
                             active -> MaterialTheme.colorScheme.onPrimary
                             enabled && draft == null -> tint
-                            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         modifier = Modifier.padding(6.dp).size(24.dp),
                     )
@@ -372,7 +372,7 @@ private fun VoiceWaveform(samples: List<Int>, progress: Float, modifier: Modifie
             val x = (index + .5f) * step
             val height = size.height * (.15f + level * .85f / 9f)
             drawLine(
-                color = tint.copy(alpha = if (index < progress * bars.size) 1f else .4f),
+                color = tint.copy(alpha = if (index < progress * bars.size) 1f else .72f),
                 start = Offset(x, (size.height - height) / 2),
                 end = Offset(x, (size.height + height) / 2),
                 strokeWidth = minOf(2.dp.toPx(), step * .55f),

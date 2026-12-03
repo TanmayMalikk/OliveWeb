@@ -103,7 +103,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.olive.app.ui.shared.OliveIconButton as IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
@@ -111,7 +111,6 @@ import androidx.compose.ui.text.font.FontWeight
 import com.olive.app.data.safety.HotlineResource
 import com.olive.app.data.safety.HotlineResourceKind
 import com.olive.app.ui.shared.Ink
-import com.olive.app.ui.shared.OliveGreen
 import com.olive.app.ui.shared.Paper
 
 internal val LocalHotlineLocationLookup =
@@ -546,7 +545,7 @@ internal fun HotlineResourceCard(
     onNavigate: (() -> Unit)? = null,
 ) {
     val kindColor = when (resource.kind) {
-        HotlineResourceKind.Hotline -> OliveGreen
+        HotlineResourceKind.Hotline -> MaterialTheme.colorScheme.primary
         HotlineResourceKind.Shelter -> MaterialTheme.colorScheme.secondary
         HotlineResourceKind.LegalAid -> MaterialTheme.colorScheme.tertiary
         HotlineResourceKind.Counseling -> MaterialTheme.colorScheme.primary
@@ -567,14 +566,15 @@ internal fun HotlineResourceCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                val pillColor = com.olive.app.ui.shared.RaisedPaper
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = Paper,
-                    border = BorderStroke(1.dp, kindColor.copy(alpha = 0.4f)),
+                    color = pillColor,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 ) {
                     Text(
                         text = hotlineKindLabel(resource.kind),
-                        color = kindColor,
+                        color = com.olive.app.ui.shared.readableOliveContent(pillColor, kindColor),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -623,7 +623,7 @@ internal fun HotlineResourceCard(
                         Icon(
                             Icons.Outlined.LocationOn,
                             contentDescription = null,
-                            tint = OliveGreen,
+                            tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp).padding(top = 2.dp),
                         )
                         SelectionContainer {
@@ -752,8 +752,8 @@ private fun HotlineAlwaysOpenBadge() {
     )
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = Paper,
-        border = BorderStroke(1.dp, OliveGreen.copy(alpha = 0.4f)),
+        color = com.olive.app.ui.shared.RaisedPaper,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
         modifier = Modifier.semantics { contentDescription = description },
     ) {
         Row(
@@ -762,13 +762,13 @@ private fun HotlineAlwaysOpenBadge() {
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Box(
-                Modifier.size(8.dp).alpha(opacity).background(OliveGreen, CircleShape),
+                Modifier.size(8.dp).alpha(opacity).background(MaterialTheme.colorScheme.primary, CircleShape),
             )
             Text(
                 stringResource(R.string.support_badge_247),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = OliveGreen,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
             )
         }
     }

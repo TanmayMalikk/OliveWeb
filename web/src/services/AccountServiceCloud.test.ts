@@ -224,6 +224,9 @@ describe("AccountService cloud flows and SharedPrivateEntryService", () => {
     const unlocked = await svc.unlock("123456");
     expect(unlocked.profile?.username).toBe("user_one");
 
+    await expect(svc.changePassword("Pass123!", "USER_ONE1!")).rejects.toThrow("must not contain your username");
+    expect(mocks.prepareRecovery).not.toHaveBeenCalled();
+    expect(mocks.updatePassword).not.toHaveBeenCalled();
     await svc.changePassword("Pass123!", "NewPass1!");
     expect(mocks.prepareRecovery).toHaveBeenCalledWith(user1.uid, "Pass123!", "NewPass1!");
     expect(mocks.updatePassword).toHaveBeenCalled();

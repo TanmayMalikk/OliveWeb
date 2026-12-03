@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowRight, Leaf, LogOut, type LucideIcon } from "lucide-react";
+import { ThemePullChain } from "../../components/AppearanceSettings";
 import { useSession } from "../../session/SessionProvider";
 
 export interface WorkspacePage<View extends string> {
@@ -52,9 +53,12 @@ export function OrganizationWorkspace<View extends string>({ role, pages, view, 
         </div>
       </aside>
       <div className="safe-main organization-main">
-        <header className="organization-header">
-          <h1 tabIndex={-1} ref={heading}>{page?.title ?? page?.label}</h1>
-          <p>{page?.description}</p>
+        <header className="organization-header" data-settings-header="true">
+          <div>
+            <h1 tabIndex={-1} ref={heading}>{page?.title ?? page?.label}</h1>
+            <p>{page?.description}</p>
+          </div>
+          <ThemePullChain />
         </header>
         <main id="main" tabIndex={-1}>
           {session.message && <p role="alert" className="form-error">{session.message}</p>}
@@ -75,7 +79,7 @@ export function WorkspaceShortcuts<View extends string>({ pages, onNavigate }: {
         <button className="safe-task" type="button" key={id} onClick={() => onNavigate(id)}>
           <span className="safe-task-icon"><Icon size={22} aria-hidden="true" /></span>
           <span className="safe-task-copy"><strong>{label}</strong><span>{description}</span></span>
-          <ArrowRight size={18} aria-hidden="true" />
+          <ArrowRight className="safe-task-arrow" size={18} aria-hidden="true" />
         </button>
       ))}
     </div>

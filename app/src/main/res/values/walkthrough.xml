@@ -18,7 +18,7 @@
 
     <string name="walkthrough_topic_cover_title">Settings tabs &amp; secret entry</string>
     <string name="walkthrough_topic_cover_summary">Tour every Settings tab: Profile &amp; Cover disguise, Password &amp; Trigger phrase, Privacy, and Permissions.</string>
-    <string name="walkthrough_topic_cover_step_1">Pick Daily Digest or Fitness Tracker in Settings so the launcher icon and app name blend in on your phone.</string>
+    <string name="walkthrough_topic_cover_step_1">Pick Daily Digest or Olive Fitness in Settings so the launcher icon and app name blend in on your phone.</string>
     <string name="walkthrough_topic_cover_step_2">Type your secret trigger phrase into the cover search bar, or double-tap the tiny olive icon in the cover Account screen.</string>
     <string name="walkthrough_topic_cover_step_3">Pass your 4–6 digit app PIN or Android device lock check to unlock Your Safe Space.</string>
 
@@ -163,7 +163,7 @@
     <string name="wt_step_activity_audit_body">Inspect timestamped Settings edits, cover trigger unlocks, failed PIN attempts, and screen-capture privacy events.</string>
 
     <string name="wt_step_settings_profile_cover_title">Settings (Profile tab) · Cover &amp; entry</string>
-    <string name="wt_step_settings_profile_cover_body">Switch your cover disguise (Daily Digest or Fitness Tracker) and choose between app PIN or Android device lock.</string>
+    <string name="wt_step_settings_profile_cover_body">Switch your cover disguise (Daily Digest or Olive Fitness) and choose between app PIN or Android device lock.</string>
     <string name="wt_step_settings_profile_details_title">Settings (Profile tab) · Identity &amp; email</string>
     <string name="wt_step_settings_profile_details_body">Update your name, affected contacts info, date of birth, email notification consent, situation notes, and city/address.</string>
     <string name="wt_step_settings_password_account_title">Settings (Password tab) · Account password</string>

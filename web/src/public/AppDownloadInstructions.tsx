@@ -3,6 +3,7 @@ import {
   ArrowLeft, ArrowUpRight, Download, Globe, PlusSquare, ScanLine, Share, Smartphone,
 } from "lucide-react";
 import { Logo, External } from "../components/SharedComponents";
+import { ThemePullChain } from "../components/AppearanceSettings";
 import { siteHref } from "../sites/SiteRouting";
 import config from "../../site.config.json";
 import { DownloadInvite } from "./DownloadInvite";
@@ -12,11 +13,14 @@ const androidDownload = "/download/android";
 export default function DownloadPage() {
   return (
     <div className="access-page install-page">
-      <header className="access-header">
+      <header className="access-header" data-settings-header="true">
         <Logo small />
-        <a className="text-link" href={siteHref("/account/sign-in")}>
-          Sign in <ArrowUpRight size={16} aria-hidden="true" />
-        </a>
+        <div className="access-header-actions">
+          <a className="text-link" href={siteHref("/account/sign-in")}>
+            Sign in <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
+        </div>
+        <ThemePullChain />
       </header>
       <main className="install-main" id="main">
         <a className="text-link" href={siteHref("/")}>

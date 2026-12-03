@@ -18,7 +18,7 @@
 
     <string name="walkthrough_topic_cover_title">Onglets des paramètres et accès secret</string>
     <string name="walkthrough_topic_cover_summary">Parcourez les onglets des Paramètres : Profil et couverture, Mot de passe et phrase secrète, Confidentialité, Autorisations.</string>
-    <string name="walkthrough_topic_cover_step_1">Choisissez Daily Digest ou Fitness Tracker dans les paramètres pour adapter l’icône et le nom de l’application.</string>
+    <string name="walkthrough_topic_cover_step_1">Choisissez Daily Digest ou Olive Fitness dans les paramètres pour adapter l’icône et le nom de l’application.</string>
     <string name="walkthrough_topic_cover_step_2">Saisissez votre phrase déclencheuse dans la recherche ou touchez deux fois la petite olive dans l’onglet Compte.</string>
     <string name="walkthrough_topic_cover_step_3">Validez votre NIP à 4–6 chiffres ou le verrouillage de l’appareil Android pour ouvrir votre espace sécurisé.</string>
 
@@ -162,7 +162,7 @@
     <string name="wt_step_activity_audit_body">Vérifiez les modifications horodatées, accès secrets, tentatives de NIP et détections de capture d’écran.</string>
 
     <string name="wt_step_settings_profile_cover_title">Paramètres (Profil) · Couverture et accès</string>
-    <string name="wt_step_settings_profile_cover_body">Changez d’application de couverture (Daily Digest / Fitness Tracker) et choisissez NIP ou verrouillage appareil.</string>
+    <string name="wt_step_settings_profile_cover_body">Changez d’application de couverture (Daily Digest / Olive Fitness) et choisissez NIP ou verrouillage appareil.</string>
     <string name="wt_step_settings_profile_details_title">Paramètres (Profil) · Identité et e-mail</string>
     <string name="wt_step_settings_profile_details_body">Mettez à jour nom, date de naissance, consentement e-mail, description de situation et ville/adresse.</string>
     <string name="wt_step_settings_password_account_title">Paramètres (Mot de passe) · Compte</string>

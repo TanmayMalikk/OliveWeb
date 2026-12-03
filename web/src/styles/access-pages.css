@@ -1,11 +1,4 @@
 .access-page {
-  --paper: #f4f5ef;
-  --white: #fff;
-  --ink: #202c25;
-  --muted: #526057;
-  --olive: #284b3c;
-  --soft: #e9efe6;
-  --line: #d9e1d9;
   --access-gutter: clamp(0.85rem, 4vw, 3.5rem);
   min-height: 100svh;
   padding-inline: var(--access-gutter);
@@ -14,8 +7,9 @@
 }
 .access-header {
   width: min(100%, 74rem);
-  min-height: 4.25rem;
+  min-height: 4.4rem;
   margin-inline: auto;
+  padding-block: 0.45rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -23,23 +17,24 @@
   border-bottom: 1px solid var(--line);
 }
 .access-page .button {
-  border-radius: 0.65rem;
-  padding: 0.7rem 1rem;
+  border-radius: 0.72rem;
+  padding: 0.72rem 1.05rem;
   gap: 0.55rem;
 }
-.access-page .button:hover:not(:disabled) { transform: none; }
+.access-page .button:hover:not(:disabled) { transform: translateY(-1px); }
 .access-page .button.exit {
-  background: #f6e6de;
-  color: #663527;
-  border-color: #dfc0b2;
+  background: var(--tone-f6e6de, #f6e6de);
+  color: var(--tone-663527, #663527);
+  border-color: var(--tone-dfc0b2, #dfc0b2);
 }
-.access-page .button.exit:hover:not(:disabled) { background: #eed5ca; }
+.access-page .button.exit:hover:not(:disabled) { background: var(--tone-eed5ca, #eed5ca); }
 .access-card {
   min-width: 0;
-  padding: clamp(1rem, 4vw, 2rem);
+  padding: clamp(1.25rem, 4vw, 2.25rem);
   background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 1rem;
+  border-radius: 1.35rem;
+  box-shadow: var(--shadow-sm);
 }
 .access-mark {
   width: 2.8rem;
@@ -60,34 +55,35 @@
 }
 .access-card h3 { font: 650 0.91rem/1.35 system-ui, sans-serif; }
 .access-card p { color: var(--muted); }
-.access-card .form-error { color: #8b3b30; }
+.access-card .form-error { color: var(--tone-8b3b30, #8b3b30); }
 
 .access-sign-in {
-  width: min(100%, 59rem);
-  margin-inline: auto;
-  padding-block: clamp(1rem, 7vh, 4rem);
+  width: min(100%, 61rem);
+  margin: clamp(1.25rem, 6vh, 3.75rem) auto;
   display: grid;
-  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1fr);
+  border-radius: 1.35rem;
+  box-shadow: var(--shadow-lg);
 }
 .access-context {
   display: grid;
   align-content: center;
   justify-items: start;
-  gap: 0.85rem;
-  padding: clamp(1.25rem, 5vw, 3rem);
-  background: #284b3c;
-  color: #f6faf3;
-  border-radius: 1rem 0 0 1rem;
+  gap: 0.9rem;
+  padding: clamp(1.5rem, 5vw, 3.25rem);
+  background: var(--workspace-rail);
+  color: var(--tone-f6faf3, #f6faf3);
+  border-radius: 1.35rem 0 0 1.35rem;
 }
 .access-context .access-context-title {
   font: clamp(1.65rem, 3.5vw, 2.5rem)/1.08 var(--serif);
   letter-spacing: -0.035em;
-  color: #f6faf3;
+  color: var(--tone-f6faf3, #f6faf3);
 }
-.access-context p { color: #e1ebe0; max-width: 32ch; }
-.access-context .text-link { color: #f6faf3; }
-.access-context :focus-visible { outline-color: #f0e1aa; }
-.access-sign-in .access-card { border-radius: 0 1rem 1rem 0; }
+.access-context p { color: var(--tone-e1ebe0, #e1ebe0); max-width: 32ch; }
+.access-context .text-link { color: var(--tone-f6faf3, #f6faf3); }
+.access-context :focus-visible { outline-color: var(--tone-f0e1aa, #f0e1aa); }
+.access-sign-in .access-card { border-radius: 0 1.35rem 1.35rem 0; box-shadow: none; }
 .access-sign-in .access-card h1 { margin-bottom: 1.25rem; }
 .access-card :is(input:not([type='radio']), select) { border-radius: 0.6rem; font-size: 1rem; }
 .access-sign-in form > .button { width: 100%; }
@@ -116,14 +112,20 @@
   display: flex;
   align-items: flex-start;
   gap: 0.45rem;
-  padding: 0.7rem;
+  padding: 0.78rem;
   border: 1px solid var(--line);
-  border-radius: 0.6rem;
+  border-radius: 0.72rem;
   cursor: pointer;
+  transition: border-color 0.16s var(--ease-out), background 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
+}
+.signup-role:hover {
+  border-color: var(--control-outline);
+  background: var(--paper);
 }
 .signup-role:has(input:checked) {
   border-color: var(--olive);
   background: var(--soft);
+  box-shadow: var(--shadow-xs);
 }
 .signup-role:focus-within { outline: 2px solid var(--olive); outline-offset: 2px; }
 .signup-role input {
@@ -151,11 +153,11 @@
 .access-wordmark > svg { flex-shrink: 0; }
 .pin-page { padding-bottom: max(5rem, calc(env(safe-area-inset-bottom) + 4rem)); }
 .pin-card {
-  width: min(100%, 24rem);
+  width: min(100%, 24.5rem);
   margin: clamp(1rem, 8svh, 5rem) auto 0;
-  padding: clamp(1.25rem, 5vw, 2rem);
+  padding: clamp(1.4rem, 5vw, 2.25rem);
   border-radius: 1.5rem;
-  box-shadow: 0 0.8rem 2.5rem rgb(32 44 37 / 8%);
+  box-shadow: var(--shadow-lg);
   text-align: center;
 }
 .pin-card .access-mark { width: 3rem; height: 3rem; border-radius: 50%; }
@@ -164,26 +166,32 @@
 .pin-form { display: grid; gap: 0.75rem; margin-top: 1.4rem; }
 .pin-entry {
   position: relative;
-  border: 1px solid #718279;
+  border: 1px solid var(--tone-718279, #718279);
   border-radius: 1rem;
   background: var(--paper);
 }
 .pin-entry:focus-within { outline: 2px solid var(--olive); outline-offset: 3px; }
-.pin-entry[data-invalid="true"] { border-color: #8b3b30; }
+.pin-entry[data-invalid="true"] { border-color: var(--tone-8b3b30, #8b3b30); }
 .pin-card .pin-entry input {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  min-height: 0;
   padding: 0;
   border: 0;
   border-radius: inherit;
   background: transparent;
   color: transparent;
+  -webkit-text-fill-color: transparent;
   caret-color: transparent;
   box-shadow: none;
   outline: none;
   cursor: text;
+}
+.pin-card .pin-entry input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .pin-entry input::selection { background: transparent; color: transparent; }
 .pin-dots {
@@ -198,7 +206,7 @@
   width: 0.82rem;
   height: 0.82rem;
   border-radius: 50%;
-  border: 1.5px solid #65776b;
+  border: 1.5px solid var(--tone-65776b, #65776b);
   background: transparent;
 }
 .pin-dot.filled {
@@ -224,17 +232,21 @@
 .pin-keypad > button {
   display: grid;
   place-items: center;
-  min-height: 2.95rem;
+  min-height: 3rem;
   padding: 0.35rem;
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: 0.8rem;
   background: var(--paper);
   font-size: 1.18rem;
   font-weight: 600;
-  transition: background 0.12s ease, transform 0.12s ease;
+  box-shadow: var(--shadow-xs);
+  transition: background 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
 }
 .pin-keypad > button:nth-child(10) { grid-column: 2; }
-.pin-keypad > button:hover:not(:disabled) { background: var(--soft); }
+.pin-keypad > button:hover:not(:disabled) {
+  background: var(--soft);
+  box-shadow: var(--shadow-sm);
+}
 .pin-keypad > button:active:not(:disabled) { transform: scale(0.96); }
 .pin-form > .button { width: 100%; min-height: 3rem; border-radius: 0.9rem; }
 .pin-card .form-error { margin: 0; text-align: left; }
@@ -261,27 +273,31 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.9rem;
 }
-.install-platform { display: grid; align-content: start; justify-items: start; gap: 0.65rem; }
-.install-android { border-top: 0.3rem solid var(--olive); }
+.install-platform { display: grid; align-content: start; justify-items: start; gap: 0.75rem; }
+.install-android { border-top: 0.32rem solid var(--olive); }
 .install-platform .install-note { font-size: 0.83rem; }
 .install-qr-panel {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.85rem;
   width: 100%;
   margin-top: 0.25rem;
-  padding: 0.7rem;
-  border-radius: 0.7rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
   background: var(--paper);
+  box-shadow: var(--shadow-xs);
 }
 .install-qr {
   display: block;
   width: clamp(5.5rem, 12vw, 7.5rem);
   aspect-ratio: 1;
-  padding: 0.25rem;
-  border-radius: 0.35rem;
-  background: white;
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--tone-ffffff, #ffffff);
+  box-shadow: var(--shadow-xs);
 }
 .install-qr img { display: block; width: 100%; height: auto; aspect-ratio: 1; background: var(--paper); border-radius: 0.2rem; }
 .install-qr-panel h3 { display: flex; align-items: center; gap: 0.35rem; }
@@ -309,13 +325,14 @@
 .install-browser-actions { display: flex; gap: 0.4rem 0.75rem; flex-wrap: wrap; align-items: center; }
 @media (max-width: 46rem) {
   .access-sign-in, .install-platforms { grid-template-columns: minmax(0, 1fr); }
-  .access-context { border-radius: 1rem 1rem 0 0; padding: 1rem; gap: 0.45rem; }
+  .access-sign-in { margin-block: 1rem; }
+  .access-context { border-radius: 1.35rem 1.35rem 0 0; padding: 1.15rem; gap: 0.45rem; }
   .access-context .access-mark { display: none; }
   .access-sign-up { padding-top: 1rem; }
   .access-sign-up .access-context .text-link { display: none; }
   .access-sign-up .access-context p:not(.access-context-title) { font-size: 0.9rem; line-height: 1.5; }
   .access-context p { max-width: none; }
-  .access-sign-in .access-card { border-radius: 0 0 1rem 1rem; }
+  .access-sign-in .access-card { border-radius: 0 0 1.35rem 1.35rem; }
   .install-browser { grid-template-columns: auto minmax(0, 1fr); }
   .install-browser-actions { grid-column: 1 / -1; }
 }

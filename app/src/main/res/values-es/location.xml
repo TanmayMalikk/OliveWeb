@@ -43,6 +43,8 @@
     <string name="location_sharing_until">Compartiendo hasta las %1$s</string>
     <string name="location_ten_seconds_testing">10 segundos (prueba)</string>
     <string name="location_notification_sharing_text">El uso compartido de tu ubicación en directo está activo.</string>
+    <string name="location_notification_fitness_text">Registrando tus pasos.</string>
+    <string name="location_notification_news_text">Buscando noticias locales cerca de ti.</string>
     <string name="location_gps_destination_title">Destino GPS libre</string>
     <string name="location_gps_destination_hint">Busca lugares, direcciones o coordenadas</string>
     <string name="location_gps_start_route">Iniciar ruta</string>

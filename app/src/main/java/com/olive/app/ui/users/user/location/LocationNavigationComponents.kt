@@ -85,11 +85,13 @@ import com.olive.app.data.location.RouteProfile
 import com.olive.app.data.location.supportDistanceMeters
 import com.olive.app.ui.shared.Ink
 import com.olive.app.ui.shared.OliveGreen
+import com.olive.app.ui.shared.RaisedPaper
 import com.olive.app.ui.shared.OliveOutline
 import com.olive.app.ui.shared.OlivePrivateLayout
 import com.olive.app.ui.shared.PaleOlive
 import com.olive.app.ui.shared.Paper
 import com.olive.app.ui.shared.WalkthroughInWindowDialog
+import com.olive.app.ui.shared.oliveTextFieldColors
 import com.olive.app.ui.users.shared.navigation.LocalQuickExit
 import kotlin.math.ceil
 
@@ -147,6 +149,7 @@ internal fun FullScreenLocationMap(
     onToggleSavedOnly: (() -> Unit)? = null,
     routeProfile: RouteProfile = RouteProfile.DRIVING,
     onUserGesture: (() -> Unit)? = null,
+    showFollowButton: Boolean = false,
 ) {
     val direction = ownPoint?.let { route?.nextDirection(it.latitude, it.longitude) }
     val upcoming = route?.let { upcomingRouteDirection(it, direction) }
@@ -165,7 +168,12 @@ internal fun FullScreenLocationMap(
         if (navigating) view.keepScreenOn = true
         onDispose { view.keepScreenOn = previous }
     }
-    Box(Modifier.fillMaxSize().testTag(if (navigating) "full_screen_navigation" else "full_screen_location_map")) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .testTag(if (navigating) "full_screen_navigation" else "full_screen_location_map")
+    ) {
         InteractiveLocationMap(
             points = points,
             modifier = Modifier.fillMaxSize(),
@@ -184,15 +192,16 @@ internal fun FullScreenLocationMap(
             bottomControlsPadding = if (showBottomCard) (bottomOverlayHeight + 8.dp)
             else if (hasFloatingChrome) OlivePrivateLayout.FloatingActionClearance else 28.dp,
             onUserGesture = onUserGesture,
+            showFollowButton = showFollowButton,
         )
         IconButton(
             onClick = onExitFullScreen,
             modifier = Modifier.statusBarsPadding().padding(12.dp).align(Alignment.TopStart)
                 .shadow(4.dp, CircleShape)
-                .border(BorderStroke(1.dp, OliveOutline.copy(alpha = 0.55f)), CircleShape)
+                .border(BorderStroke(1.dp, OliveOutline), CircleShape)
                 .testTag("exit_full_screen_navigation"),
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = Paper,
+                containerColor = RaisedPaper,
                 contentColor = Ink,
             ),
         ) {
@@ -216,18 +225,18 @@ internal fun FullScreenLocationMap(
                     )
                 },
                 colors = FilterChipDefaults.filterChipColors(
-                    containerColor = Paper,
+                    containerColor = RaisedPaper,
                     labelColor = Ink,
-                    iconColor = OliveGreen,
-                    selectedContainerColor = OliveGreen,
-                    selectedLabelColor = Paper,
-                    selectedLeadingIconColor = Paper,
+                    iconColor = MaterialTheme.colorScheme.primary,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = showSavedOnly,
-                    borderColor = OliveOutline.copy(alpha = 0.7f),
-                    selectedBorderColor = OliveGreen,
+                    borderColor = OliveOutline,
+                    selectedBorderColor = MaterialTheme.colorScheme.primary,
                     borderWidth = 1.dp,
                     selectedBorderWidth = 1.dp,
                 ),
@@ -241,7 +250,7 @@ internal fun FullScreenLocationMap(
                 .fillMaxWidth().align(Alignment.TopCenter),
             shape = RoundedCornerShape(20.dp),
             color = OliveGreen,
-            contentColor = Color.White,
+            contentColor = Paper,
             shadowElevation = 8.dp,
         ) {
             Column {
@@ -252,8 +261,8 @@ internal fun FullScreenLocationMap(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = Color.White.copy(alpha = 0.16f),
-                        contentColor = Color.White,
+                        color = Paper.copy(alpha = 0.16f),
+                        contentColor = Paper,
                         modifier = Modifier.size(42.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -267,7 +276,7 @@ internal fun FullScreenLocationMap(
                                 formatRouteDistance(distanceToNextTurn),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White.copy(alpha = 0.88f),
+                                color = Paper,
                             )
                             Text(
                                 direction?.text ?: stringResource(R.string.location_finding_route),
@@ -290,12 +299,12 @@ internal fun FullScreenLocationMap(
                             maneuverIconFor(upcoming.text),
                             null,
                             Modifier.size(16.dp),
-                            tint = Color.White.copy(alpha = 0.9f),
+                            tint = Paper,
                         )
                         Text(
                             stringResource(R.string.location_next_direction, upcoming.text),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.92f),
+                            color = Paper,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -312,7 +321,7 @@ internal fun FullScreenLocationMap(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
+                color = RaisedPaper,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shadowElevation = 10.dp,
             ) {
@@ -406,7 +415,7 @@ internal fun TripSummaryMetrics(
                     formatRouteDuration(remainingSeconds),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = OliveGreen,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                 )
                 Text(
@@ -447,7 +456,7 @@ internal fun TripSummaryMetrics(
             imageVector = if (routeProfile == RouteProfile.WALKING) Icons.AutoMirrored.Outlined.DirectionsWalk
             else Icons.Outlined.DirectionsCar,
             contentDescription = null,
-            tint = OliveGreen,
+            tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(16.dp),
         )
         Text(
@@ -463,8 +472,8 @@ internal fun TripSummaryMetrics(
         LinearProgressIndicator(
             progress = { routeCompletionProgress(route.distanceMeters, remainingMeters) },
             modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-            color = OliveGreen,
-            trackColor = OliveGreen.copy(alpha = 0.14f),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.24f),
         )
     }
 }
@@ -635,6 +644,7 @@ internal fun ShareDurationDialog(onDismiss: () -> Unit, inWindow: Boolean, onSel
                 label = { Text(stringResource(R.string.location_custom_hours)) },
                 supportingText = { Text(stringResource(R.string.location_custom_range)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                colors = oliveTextFieldColors(),
                 modifier = Modifier.fillMaxWidth().testTag("location_custom_hours"),
             )
         }

@@ -24,8 +24,10 @@ import com.olive.app.data.location.DeviceLocation
 import com.olive.app.data.location.DeviceLocationUpdates
 import com.olive.app.data.location.AddressCoordinateResolver
 import com.olive.app.data.location.AndroidAddressCoordinateResolver
+import com.olive.app.data.location.LocationFilterOutcome
 import com.olive.app.data.location.LocationRoute
 import com.olive.app.data.location.LocationSharingDataSource
+import com.olive.app.data.location.LocationStabilityFilter
 import com.olive.app.data.location.LocationTrailPoint
 import com.olive.app.data.location.MapLocationPoint
 import com.olive.app.data.location.MapboxDirectionsClient
@@ -103,6 +105,7 @@ internal class LocationMapController(
     private var expiryJob: Job? = null
     private var subscription: ChatSubscription? = null
     private var generation = 0
+    private val stabilityFilter = LocationStabilityFilter()
     private var pendingDestination: MapLocationPoint? = null
     private var pendingAutoStart = false
     private val stateMutableFlow = MutableStateFlow(LocationMapState())
@@ -180,8 +183,8 @@ internal class LocationMapController(
                     val updates = try {
                         DeviceLocation.startUpdates(
                             applicationContext,
-                            intervalMillis = 1_500L,
-                            minimumDistanceMeters = 1f,
+                            intervalMillis = 1_000L,
+                            minimumDistanceMeters = 0f,
                         ) { fix ->
                             applyLocationFix(token, uid, configuration.youLabel, fix)
                         }
@@ -247,28 +250,59 @@ internal class LocationMapController(
     private fun applyLocationFix(token: Int, uid: String, youLabel: String, fix: DeviceCoordinates) {
         if (token != generation) return
         val previous = state.ownPoint
+        val now = System.currentTimeMillis()
+        val outcome = stabilityFilter.evaluate(fix, now)
+        val (effectiveFix, appendTrail, replaceAnchorTrail) = when (outcome) {
+            LocationFilterOutcome.Rejected -> return
+            is LocationFilterOutcome.Initial -> Triple(outcome.coordinates, true, false)
+            is LocationFilterOutcome.AnchorRefined -> Triple(outcome.coordinates, false, true)
+            is LocationFilterOutcome.Stationary -> {
+                if (previous != null) return
+                Triple(outcome.anchor, false, false)
+            }
+            is LocationFilterOutcome.Moving -> Triple(outcome.coordinates, true, false)
+        }
         val trail = previous?.trail.orEmpty()
-            .filter { it.updatedAt >= System.currentTimeMillis() - TRAIL_WINDOW_MILLIS }
+            .filter { it.updatedAt >= now - TRAIL_WINDOW_MILLIS }
             .toMutableList()
-        val moved = previous == null || FloatArray(1).also { result ->
-            Location.distanceBetween(previous.latitude, previous.longitude, fix.latitude, fix.longitude, result)
-        }[0] >= MIN_TRAIL_DISTANCE_METERS
-        if (moved && trail.lastOrNull()?.updatedAt != fix.timestamp) {
-            trail += LocationTrailPoint(fix.latitude, fix.longitude, fix.timestamp)
+        if (replaceAnchorTrail) {
+            if (trail.size <= 1) {
+                trail.clear()
+                trail += LocationTrailPoint(effectiveFix.latitude, effectiveFix.longitude, effectiveFix.timestamp)
+            }
+        } else if (appendTrail) {
+            val moved = previous == null || FloatArray(1).also { result ->
+                Location.distanceBetween(
+                    previous.latitude,
+                    previous.longitude,
+                    effectiveFix.latitude,
+                    effectiveFix.longitude,
+                    result,
+                )
+            }[0] >= MIN_TRAIL_DISTANCE_METERS
+            if (moved && trail.lastOrNull()?.updatedAt != effectiveFix.timestamp) {
+                trail += LocationTrailPoint(effectiveFix.latitude, effectiveFix.longitude, effectiveFix.timestamp)
+            }
         }
         state = state.copy(
             ownPoint = MapLocationPoint(
                 uid,
                 youLabel,
-                fix.latitude,
-                fix.longitude,
-                fix.timestamp,
+                effectiveFix.latitude,
+                effectiveFix.longitude,
+                effectiveFix.timestamp,
                 true,
-                fix.accuracy,
+                effectiveFix.accuracy,
                 trail = trail.takeLast(MAX_TRAIL_POINTS),
             ),
-            ownBearing = fix.bearing ?: state.ownBearing,
-            ownSpeedMps = fix.speedMetersPerSecond ?: state.ownSpeedMps,
+            ownBearing = if (outcome is LocationFilterOutcome.Moving || outcome is LocationFilterOutcome.Initial) {
+                effectiveFix.bearing ?: state.ownBearing
+            } else state.ownBearing,
+            ownSpeedMps = if (outcome is LocationFilterOutcome.Moving) {
+                effectiveFix.speedMetersPerSecond ?: state.ownSpeedMps
+            } else if (outcome is LocationFilterOutcome.Stationary || outcome is LocationFilterOutcome.AnchorRefined) {
+                0f
+            } else state.ownSpeedMps,
         )
     }
 
@@ -277,6 +311,7 @@ internal class LocationMapController(
      */
     fun closeMap() {
         generation++
+        stabilityFilter.reset()
         runCatching { liveLocationUpdates?.stop() }
         liveLocationUpdates = null
         locationJob?.cancel()
@@ -704,7 +739,7 @@ internal class LocationMapController(
         const val TARGET_REROUTE_METERS = 25f
         const val OFF_ROUTE_METERS = 45.0
         const val TRAIL_WINDOW_MILLIS = 30 * 60_000L
-        const val MIN_TRAIL_DISTANCE_METERS = 2f
+        const val MIN_TRAIL_DISTANCE_METERS = 3f
         const val MAX_TRAIL_POINTS = 1_000
         private val DEFAULT_ROUTE_REQUEST: suspend (MapLocationPoint, MapLocationPoint) -> LocationRoute? = { _, _ -> null }
     }

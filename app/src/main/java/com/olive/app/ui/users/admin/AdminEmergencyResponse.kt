@@ -207,7 +207,7 @@ internal fun EmergencyResponseScreen(
                         modifier = Modifier.size(52.dp).clip(CircleShape).background(IconBadgeEnabled),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Outlined.CheckCircle, null, Modifier.size(26.dp), tint = OliveGreen)
+                        Icon(Icons.Outlined.CheckCircle, null, Modifier.size(26.dp), tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                     }
                     Text(
                         stringResource(R.string.emergency_response_empty),
@@ -280,7 +280,9 @@ private fun RowScope.EmergencyFilterTab(
         onClick = onClick,
         modifier = Modifier.weight(1f),
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) Paper else Color.Transparent,
+        color = if (selected) {
+            if (LocalOliveDark.current) MaterialTheme.colorScheme.surfaceContainerHighest else Paper
+        } else Color.Transparent,
         shadowElevation = if (selected) 1.dp else 0.dp,
     ) {
         Row(
@@ -340,7 +342,7 @@ private fun EmergencyAlertCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        color = Paper,
+        color = ElevatedPaper,
         shadowElevation = 2.dp,
         border = BorderStroke(1.dp, if (!completed) CallRed.copy(alpha = 0.28f) else colors.outlineVariant),
     ) {
@@ -364,7 +366,7 @@ private fun EmergencyAlertCard(
                         if (!completed) Icons.Outlined.WarningAmber else Icons.Outlined.CheckCircle,
                         contentDescription = null,
                         modifier = Modifier.size(22.dp),
-                        tint = if (!completed) CallRed else OliveGreen,
+                        tint = if (!completed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     )
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -540,7 +542,7 @@ internal fun EmergencyAlertDialog(
                             Icons.Outlined.WarningAmber,
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
-                            tint = CallRed,
+                            tint = MaterialTheme.colorScheme.error,
                         )
                     }
                     Column(
@@ -602,7 +604,7 @@ internal fun EmergencyAlertDialog(
                                     Icons.Outlined.PersonOutline,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
-                                    tint = OliveGreen,
+                                    tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                                 )
                             }
                             Column(
@@ -723,7 +725,7 @@ internal fun EmergencyLocationPreview(session: SessionViewModel, ownerUid: Strin
                 Surface(
                     modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                     shape = RoundedCornerShape(50),
-                    color = Paper.copy(alpha = 0.94f),
+                    color = RaisedPaper.copy(alpha = 0.94f),
                     shadowElevation = 2.dp,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
@@ -736,7 +738,10 @@ internal fun EmergencyLocationPreview(session: SessionViewModel, ownerUid: Strin
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(if (point.live && !point.lastKnown) CallRed else Muted),
+                                .background(
+                                    if (point.live && !point.lastKnown) Color(0xFFE53935)
+                                    else Color(0xFFC52B25),
+                                ),
                         )
                         Text(
                             stringResource(if (point.live && !point.lastKnown) R.string.organization_map_live else R.string.location_last_known),

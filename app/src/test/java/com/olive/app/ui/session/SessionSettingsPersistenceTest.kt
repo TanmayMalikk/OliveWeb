@@ -58,6 +58,32 @@ class SessionSettingsPersistenceTest {
         }
     }
     @Test
+    fun coverChangeFinishesAfterQuickExitAndStaleCloudDataCannotOverrideIt() = runBlocking<Unit> {
+        fixture().use { f ->
+            val session = f.runtime
+            `when`(f.accounts.saveProfile(identity, profile.copy(coverType = CoverType.NEWS)))
+                .thenThrow(IllegalStateException("Synthetic offline failure"))
+
+            session.settings.changeCover(CoverType.NEWS)
+            // This fixture has no Firebase runtime; quick exit must not start notification registration.
+            `when`(f.accounts.authenticatedUid()).thenReturn(null)
+            session.navigation.quickExit()
+            f.await { !session.settings.coverChangeInProgress }
+
+            assertEquals(SessionScreen.Cover, session.state.screen)
+            assertNull(session.state.profile)
+            assertEquals(CoverType.NEWS, session.state.coverType)
+            assertEquals(CoverType.NEWS, session.store.profile(identity.uid).coverType)
+            assertFalse(session.store.cacheSyncedCover(identity.uid, CoverType.FITNESS))
+            assertEquals(CoverType.NEWS, session.store.profile(identity.uid).coverType)
+
+            session.store.markSynced(identity.uid)
+            assertTrue(session.store.cacheSyncedCover(identity.uid, CoverType.FITNESS))
+            assertEquals(CoverType.FITNESS, session.store.profile(identity.uid).coverType)
+        }
+    }
+
+    @Test
     fun passwordValidationBlocksMismatchesAndTheSuccessfulChangeRecordsOnlyHiddenAuditValues()=runBlocking<Unit> {
         fixture().use { f ->
             `when`(f.runtime.accountKeysetRepository!!.isPasswordRecoveryEnrolled("owner")).thenReturn(false)

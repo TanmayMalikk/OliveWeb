@@ -6,14 +6,18 @@ import { installDomMocks } from "../../test-utils/domTestHarness";
 
 const mapMocks = vi.hoisted(() => {
   const createdMaps: Array<{
+    options?: { style?: string };
     listeners: Array<{ event: string; layer?: string; cb: (e?: unknown) => void }>;
     onceListeners: Array<{ event: string; cb: (e?: unknown) => void }>;
     sources: Record<string, { setData: ReturnType<typeof vi.fn> }>;
     layers: Set<string>;
+    layerDefs: Record<string, { paint?: Record<string, unknown> }>;
     flyTo: ReturnType<typeof vi.fn>;
     easeTo: ReturnType<typeof vi.fn>;
     fitBounds: ReturnType<typeof vi.fn>;
     jumpTo: ReturnType<typeof vi.fn>;
+    setStyle: ReturnType<typeof vi.fn>;
+    setPaintProperty: ReturnType<typeof vi.fn>;
     remove: ReturnType<typeof vi.fn>;
     addSource: ReturnType<typeof vi.fn>;
     canvas: { style: { cursor: string } };
@@ -55,11 +59,17 @@ vi.mock("mapbox-gl", () => {
     onceListeners: Array<{ event: string; cb: (e?: unknown) => void }> = [];
     sources: Record<string, { setData: ReturnType<typeof vi.fn> }> = {};
     layers = new Set<string>();
+    layerDefs: Record<string, { paint?: Record<string, unknown> }> = {};
     canvas = { style: { cursor: "" } };
+    options?: { style?: string };
     flyTo = vi.fn();
     easeTo = vi.fn();
     fitBounds = vi.fn();
     jumpTo = vi.fn();
+    setStyle = vi.fn((style: string) => {
+      if (this.options) this.options.style = style;
+    });
+    setPaintProperty = vi.fn();
     remove = vi.fn();
     addControl = vi.fn();
     getZoom = () => 11;
@@ -68,8 +78,10 @@ vi.mock("mapbox-gl", () => {
       this.sources[id] = { setData: vi.fn() };
     });
     getSource = (id: string) => this.sources[id];
-    addLayer = vi.fn((layer: { id: string }) => {
+    getLayer = (id: string) => (this.layers.has(id) ? this.layerDefs[id] : undefined);
+    addLayer = vi.fn((layer: { id: string; paint?: Record<string, unknown> }) => {
       this.layers.add(layer.id);
+      this.layerDefs[layer.id] = layer;
     });
     on = (event: string, layerOrCb: unknown, maybeCb?: (e?: unknown) => void) => {
       if (typeof layerOrCb === "function") {
@@ -81,7 +93,8 @@ vi.mock("mapbox-gl", () => {
     once = (event: string, cb: (e?: unknown) => void) => {
       this.onceListeners.push({ event, cb });
     };
-    constructor() {
+    constructor(options?: { style?: string }) {
+      this.options = options;
       mapMocks.createdMaps.push(this);
     }
   }
@@ -138,6 +151,7 @@ vi.mock("mapbox-gl", () => {
 });
 
 import { FadedMap } from "./FadedMap";
+import { MAPBOX_DARK_STYLE, MAPBOX_LIGHT_STYLE } from "./mapTheme";
 import { OrganizationLiveMap } from "./OrganizationLiveMap";
 
 const locationsFixture: Record<string, AdminLiveLocation> = {
@@ -171,6 +185,7 @@ describe("FadedMap and OrganizationLiveMap", () => {
 
   afterEach(() => {
     cleanup();
+    delete document.documentElement.dataset.theme;
     vi.unstubAllEnvs();
   });
 
@@ -254,7 +269,7 @@ describe("FadedMap and OrganizationLiveMap", () => {
       map.onceListeners.find((l) => l.event === "load")?.cb();
     });
     expect(map.addSource).toHaveBeenCalledWith("org-locations", expect.anything());
-    expect(map.layers.size).toBe(4);
+    expect(map.layers.size).toBe(5);
 
     // Search & filters.
     fireEvent.click(screen.getByRole("button", { name: /Live \(1\)/i }));
@@ -318,5 +333,67 @@ describe("FadedMap and OrganizationLiveMap", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Retry map" }));
     await waitFor(() => expect(screen.getByText(/Interactive map preview is unavailable/i)).toBeTruthy());
+  });
+
+  it("uses the dark and light Mapbox styles and swaps styles on theme toggle for both maps", async () => {
+    document.documentElement.dataset.theme = "light";
+    render(<FadedMap className="inc-map" label="Incident map" />);
+    await waitFor(() => expect(mapMocks.createdMaps.length).toBe(1));
+    const fadedMap = mapMocks.createdMaps[0];
+    expect(fadedMap.options?.style).toBe(MAPBOX_LIGHT_STYLE);
+
+    await act(async () => {
+      document.documentElement.dataset.theme = "dark";
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(fadedMap.setStyle).toHaveBeenCalledWith(MAPBOX_DARK_STYLE));
+
+    cleanup();
+    mapMocks.reset();
+
+    document.documentElement.dataset.theme = "dark";
+    render(<OrganizationLiveMap locations={locationsFixture} />);
+    await waitFor(() => expect(mapMocks.createdMaps.length).toBe(1));
+    const orgMap = mapMocks.createdMaps[0];
+    expect(orgMap.options?.style).toBe(MAPBOX_DARK_STYLE);
+
+    await act(async () => {
+      orgMap.onceListeners.find((l) => l.event === "load")?.cb();
+    });
+    expect(orgMap.layers.size).toBe(5);
+    expect(orgMap.layerDefs["org-locations-live-pulse"]?.paint).toMatchObject({
+      "circle-color": "#e53935",
+      "circle-emissive-strength": 1,
+    });
+    expect(orgMap.layerDefs["org-locations-live"]?.paint).toMatchObject({
+      "circle-color": "#e53935",
+      "circle-emissive-strength": 1,
+    });
+    expect(orgMap.layerDefs["org-locations-last-known"]?.paint).toMatchObject({
+      "circle-color": "#c52b25",
+      "circle-emissive-strength": 1,
+    });
+    expect(orgMap.layerDefs["org-locations-selected-halo"]?.paint).toMatchObject({
+      "circle-stroke-color": "#ef4444",
+      "circle-emissive-strength": 1,
+    });
+    expect(orgMap.layerDefs["org-locations-selected"]?.paint).toMatchObject({
+      "circle-emissive-strength": 1,
+    });
+
+    await act(async () => {
+      document.documentElement.dataset.theme = "light";
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(orgMap.setStyle).toHaveBeenCalledWith(MAPBOX_LIGHT_STYLE));
+
+    await act(async () => {
+      // Simulate Mapbox clearing custom sources/layers when setStyle loads the new style.
+      Object.keys(orgMap.sources).forEach((key) => delete orgMap.sources[key]);
+      orgMap.layers.clear();
+      orgMap.listeners.filter((l) => l.event === "style.load").forEach((l) => l.cb());
+    });
+    expect(orgMap.sources["org-locations"]).toBeTruthy();
+    expect(orgMap.layers.size).toBe(5);
   });
 });

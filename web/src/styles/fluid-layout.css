@@ -86,7 +86,7 @@ html { font-size: 100%; }
 }
 
 .messages-layout {
-  grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+  grid-template-columns: minmax(19rem, 23.5rem) minmax(0, 1fr);
 }
 
 .safe-welcome {
@@ -94,12 +94,12 @@ html { font-size: 100%; }
 }
 
 .chat-panel {
-  min-height: clamp(28rem, calc(100svh - 16rem), 48rem);
+  min-height: 0;
 }
 
 .chat-messages {
   height: auto;
-  min-height: clamp(18rem, calc(100svh - 28rem), 34rem);
+  min-height: 0;
   flex: 1;
 }
 

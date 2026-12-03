@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -107,11 +109,12 @@ internal fun TodayPage(
     library: FitnessFoodLibrary? = null,
     onOpenLibrary: (FoodLibrarySection) -> Unit = {},
     onLogMeal: (MealType) -> Unit = { onAddFood() },
+    listState: LazyListState = rememberLazyListState(),
+    preloadedSavedFoods: List<SavedFood>? = null,
 ) {
-    val savedFoods = rememberSavedFoods(library)
+    val savedFoods = preloadedSavedFoods ?: rememberSavedFoods(library)
     var editingEntry by remember { mutableStateOf<FoodLogEntry?>(null) }
     var editDetails by remember { mutableStateOf(false) }
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding).oliveScrollbar(listState)
             .testTag("fitness_today"),
@@ -468,6 +471,7 @@ internal fun FoodSearchPage(
     initialSection: FoodLibrarySection = FoodLibrarySection.Search,
     recentFoods: List<FoodLogEntry> = emptyList(),
     initialMeal: MealType? = null,
+    preloadedSavedFoods: List<SavedFood>? = null,
 ) {
     val repository = remember(foodSource) { foodSource ?: FoodNutritionRepository() }
     val scope = rememberCoroutineScope()
@@ -478,7 +482,7 @@ internal fun FoodSearchPage(
     var selectedFood by remember { mutableStateOf<NutritionFood?>(null) }
     var previousEntry by remember { mutableStateOf<FoodLogEntry?>(null) }
     var section by rememberSaveable(initialSection) { mutableStateOf(initialSection) }
-    val savedFoods = rememberSavedFoods(library)
+    val savedFoods = preloadedSavedFoods ?: rememberSavedFoods(library)
     var searches by remember(library) { mutableStateOf(library?.searches().orEmpty()) }
     var suggestions by remember { mutableStateOf(emptyList<String>()) }
     var manualEntry by rememberSaveable { mutableStateOf(false) }
@@ -596,6 +600,7 @@ internal fun FoodSearchPage(
                     } } else null,
                     singleLine = true,
                     enabled = enabled && !loading && !scanning,
+                    colors = oliveTextFieldColors(),
                     modifier = Modifier.weight(1f).testTag("fitness_food_search"),
                 )
                 Spacer(Modifier.width(8.dp))
@@ -751,7 +756,11 @@ private fun FoodSearchResultCard(food: NutritionFood, enabled: Boolean, onAdd: (
                     style = MaterialTheme.typography.bodySmall,
                     color = FitnessSubtle,
                 )
-                Text(food.source.displayName, style = MaterialTheme.typography.labelSmall, color = FitnessSubtle)
+                val sourceLabel = when (food.source) {
+                    FoodDataSource.MANUAL -> stringResource(R.string.nutrition_manual_short)
+                    else -> food.source.displayName
+                }
+                Text(sourceLabel, style = MaterialTheme.typography.labelSmall, color = FitnessSubtle)
             }
             OutlinedButton(
                 onClick = onAdd,

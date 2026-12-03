@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
@@ -49,6 +50,7 @@ internal fun createLocationMapWebView(
     onResize: (WebView) -> Unit,
     onError: (WebView) -> Unit,
     onReady: (WebView) -> Unit,
+    darkTheme: Boolean = false,
 ): WebView =
     object : WebView(context) {
         private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -95,12 +97,15 @@ internal fun createLocationMapWebView(
         }
     }.apply {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        setBackgroundColor(Color.rgb(241, 237, 228))
+        applyOliveMapBackground(darkTheme)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = false
         settings.allowContentAccess = false
         settings.allowFileAccess = false
         settings.setSupportZoom(false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            settings.isAlgorithmicDarkeningAllowed = false
+        }
         onViewportCenter?.let { addJavascriptInterface(LocationSelectionBridge(it), "OliveMapViewport") }
         onSelectSupport?.let { addJavascriptInterface(SupportSelectionBridge(it), "OliveSupportSelection") }
         onSelectLocation?.let { addJavascriptInterface(LocationSelectionBridge(it), "OliveLocationSelection") }
@@ -172,9 +177,18 @@ internal fun createLocationMapWebView(
  *
  * @receiver The WebView configured for the bundled map.
  */
-internal fun WebView.loadOliveMap() {
+internal fun WebView.applyOliveMapBackground(darkTheme: Boolean) {
+    setBackgroundColor(if (darkTheme) Color.rgb(15, 18, 15) else Color.rgb(241, 237, 228))
+}
+
+internal fun WebView.loadOliveMap(darkTheme: Boolean = false) {
     val publicToken = BuildConfig.MAPBOX_ACCESS_TOKEN.trim().takeIf { it.startsWith("pk.") }
-    val url = if (publicToken == null) MAP_ASSET_URL else "$MAP_ASSET_URL#mapbox=${Uri.encode(publicToken)}"
+    val themeParam = "theme=${if (darkTheme) "dark" else "light"}"
+    val url = if (publicToken == null) {
+        "$MAP_ASSET_URL#$themeParam"
+    } else {
+        "$MAP_ASSET_URL#mapbox=${Uri.encode(publicToken)}&$themeParam"
+    }
     loadUrl(url)
 }
 

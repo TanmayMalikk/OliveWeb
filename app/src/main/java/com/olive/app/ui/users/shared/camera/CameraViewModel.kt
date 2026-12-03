@@ -9,6 +9,7 @@ import androidx.camera.view.PreviewView
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.viewModelScope
+import com.olive.app.R
 import com.olive.app.data.safety.CameraManager
 import com.olive.app.ocr.OcrResult
 import com.olive.app.ocr.PaddleOcrManager
@@ -39,6 +40,8 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
     private var pendingDocumentFile: File? = null
     private var documentGeneration = 0
 
+    private fun cameraString(resId: Int): String = getApplication<Application>().getString(resId)
+
     /**
      * Connects CameraX to this camera screen.
      *
@@ -50,7 +53,7 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
             _ready.value = false
             runCatching { camera.bindCamera(owner, preview, _frontFacing.value) }
                 .onSuccess { _zoomRatio.value = 1f; _ready.value = true }
-                .onFailure { _error.value = it.localizedMessage ?: "Camera unavailable" }
+                .onFailure { _error.value = it.localizedMessage ?: cameraString(R.string.camera_unavailable) }
         }
     }
 
@@ -76,7 +79,7 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
                     _frontFacing.value = previous
                     runCatching { camera.bindCamera(owner, preview, previous) }
                     _ready.value = true
-                    _error.value = it.localizedMessage ?: "Camera unavailable"
+                    _error.value = it.localizedMessage ?: cameraString(R.string.camera_unavailable)
                 }
         }
     }
@@ -110,7 +113,7 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
         if (!_ready.value || (_busy.value && !_recording.value)) return
         runCatching { camera.changeZoom(multiplier) }
             .onSuccess { _zoomRatio.value = it }
-            .onFailure { _error.value = it.localizedMessage ?: "Camera zoom is unavailable" }
+            .onFailure { _error.value = it.localizedMessage ?: cameraString(R.string.camera_zoom_unavailable) }
     }
 
     /**
@@ -124,7 +127,7 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
             _busy.value = true
             _error.value = null
             runCatching { camera.capturePhoto(file) }.onSuccess(onCaptured)
-                .onFailure { _error.value = it.localizedMessage ?: "Photo capture failed" }
+                .onFailure { _error.value = it.localizedMessage ?: cameraString(R.string.camera_photo_failed) }
             _busy.value = false
         }
     }
@@ -194,12 +197,12 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
                 _recording.value = false
                 _busy.value = false
                 result.onSuccess(onCaptured)
-                    .onFailure { _error.value = it.localizedMessage ?: "Video capture failed" }
+                    .onFailure { _error.value = it.localizedMessage ?: cameraString(R.string.camera_video_failed) }
             }
             _busy.value = true
         }.onFailure {
             _busy.value = false
-            _error.value = it.localizedMessage ?: "Video capture failed"
+            _error.value = it.localizedMessage ?: cameraString(R.string.camera_video_failed)
         }
     }
 

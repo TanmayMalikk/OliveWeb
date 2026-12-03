@@ -10,7 +10,6 @@
     <string name="daily_activity">每日活动</string>
     <string name="distance">距离</string>
     <string name="active_calories">活动消耗</string>
-    <string name="fitness_tracker">健身记录</string>
     <string name="goals">目标</string>
     <string name="meals">餐食</string>
     <string name="add_food">添加食物</string>
@@ -40,7 +39,6 @@
     <string name="fat_goal">每日脂肪目标（克）</string>
     <string name="fatsecret_attribution">由 FatSecret Platform API 提供支持</string>
     <string name="open_food_facts_attribution">包装食品数据来自 Open Food Facts</string>
-    <string name="fitness_cover_choice">健身应用 · 健身记录</string>
     <string name="fitness_history_title">14 天记录</string>
     <string name="fitness_history_description">此手机和已连接手表的每日总计。</string>
     <string name="fitness_history_daily_total">每日总计</string>

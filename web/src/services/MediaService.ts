@@ -255,6 +255,131 @@ export async function uploadBrowserDocument(
   }
 }
 
+export interface EmergencyAdminRecipient {
+  uid: string;
+  accountKeyset?: {
+    keyId: string;
+    epoch: number;
+    algorithm: string;
+    publicKey: string;
+  } | null;
+  publicKey?: string;
+  devices?: Array<{
+    deviceId: string;
+    publicKey: string;
+    mgf1Digest?: string;
+  }>;
+}
+
+// Encrypts and uploads an emergency report PDF wrapped for both the user and authorized administrators.
+export async function uploadEmergencyReportPdf(
+  file: File,
+  identity: Identity,
+  adminRecipients: EmergencyAdminRecipient[],
+): Promise<{ mediaId: string; jobId: string }> {
+  if (!file.size || file.size > 248 * 1024 * 1024) {
+    throw new Error("Choose a file smaller than 248 MB.");
+  }
+  await register(identity);
+
+  const rawKey = crypto.getRandomValues(new Uint8Array(32));
+  try {
+    const ciphertext = await encryptMediaFile(file, rawKey);
+    const metadata = new TextEncoder().encode(
+      JSON.stringify({
+        name: file.name.slice(0, 160) || "emergency-report.pdf",
+        mimeType: "application/pdf",
+        kind: "DOCUMENT",
+        ocrReview: "NOT_APPLICABLE",
+      }),
+    );
+    const metadataIv = crypto.getRandomValues(new Uint8Array(12));
+    const encryptedMetadata = toBase64(
+      new Uint8Array([
+        ...metadataIv,
+        ...new Uint8Array(
+          await crypto.subtle.encrypt(
+            { name: "AES-GCM", iv: metadataIv },
+            await importKey(rawKey),
+            metadata,
+          ),
+        ),
+      ]),
+    );
+
+    const ownerKeys = await wrapForDocumentRecipient(rawKey, identity);
+    const wrappedKeys: Record<string, string> = { [identity.uid]: ownerKeys.accountKey };
+    const deviceWrappedKeys: Record<string, string> = { ...ownerKeys.deviceKeys };
+    const accountWrappedKeys: Record<string, AccountWrappedKey> = {
+      [identity.uid]: ownerKeys.accountKeysetKey,
+    };
+
+    for (const recipient of adminRecipients) {
+      if (!recipient?.uid || recipient.uid === identity.uid) continue;
+      if (
+        recipient.accountKeyset &&
+        recipient.accountKeyset.algorithm === "RSA-OAEP-256" &&
+        recipient.accountKeyset.epoch >= 1 &&
+        recipient.accountKeyset.keyId &&
+        recipient.accountKeyset.publicKey
+      ) {
+        try {
+          accountWrappedKeys[recipient.uid] = await accountKeysetWrappers.wrap(
+            recipient.uid,
+            rawKey,
+            {
+              ownerUid: recipient.uid,
+              keyId: recipient.accountKeyset.keyId,
+              epoch: recipient.accountKeyset.epoch,
+              algorithm: recipient.accountKeyset.algorithm,
+              publicKey: recipient.accountKeyset.publicKey,
+            },
+          );
+        } catch {
+          // Ignore invalid admin account keyset wrapper.
+        }
+      }
+      if (typeof recipient.publicKey === "string" && recipient.publicKey) {
+        const primaryDevice = recipient.devices?.find((d) => d.publicKey === recipient.publicKey);
+        const hash = primaryDevice?.mgf1Digest === "SHA-256" ? "SHA-256" : "SHA-1";
+        try {
+          wrappedKeys[recipient.uid] = await wrapForPublicKey(rawKey, recipient.publicKey, hash);
+        } catch {
+          // Ignore invalid admin primary key.
+        }
+      }
+      for (const device of recipient.devices ?? []) {
+        if (!device?.deviceId || !device?.publicKey) continue;
+        const hash = device.mgf1Digest === "SHA-256" ? "SHA-256" : "SHA-1";
+        try {
+          deviceWrappedKeys[`${recipient.uid}--${device.deviceId}`] = await wrapForPublicKey(
+            rawKey,
+            device.publicKey,
+            hash,
+          );
+        } catch {
+          // Ignore invalid admin device key.
+        }
+      }
+    }
+
+    const jobId = crypto.randomUUID();
+    const mediaId = await uploadCiphertext(
+      jobId,
+      ciphertext,
+      encryptedMetadata,
+      wrappedKeys,
+      deviceWrappedKeys,
+      accountWrappedKeys,
+      identity.uid,
+      () => undefined,
+    );
+    return { mediaId, jobId };
+  } finally {
+    rawKey.fill(0);
+  }
+}
+
 async function wrapForDocumentRecipient(raw: Uint8Array, { uid, username }: { uid: string; username: string }) {
   await authorizeMessagingPeer(username);
   const { db } = await firebase();

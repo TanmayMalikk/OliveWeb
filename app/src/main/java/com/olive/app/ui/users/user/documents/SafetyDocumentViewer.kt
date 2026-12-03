@@ -474,7 +474,7 @@ private fun ZoomControls(
     Surface(
         modifier,
         shape = MaterialTheme.shapes.extraLarge,
-        color = Paper,
+        color = RaisedPaper,
         contentColor = Ink,
         border = BorderStroke(1.dp, OliveOutline),
         shadowElevation = 4.dp,
@@ -573,7 +573,7 @@ private fun UnsupportedViewer() {
         Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(Icons.Outlined.Description, null, Modifier.size(48.dp), tint = OliveGreen)
+        Icon(Icons.Outlined.Description, null, Modifier.size(48.dp), tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(16.dp))
         Text(
             stringResource(R.string.documents_preview_unavailable),

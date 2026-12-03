@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyHistory, emptyProfile, type Event, type Page } from "../../../domain/DomainModels";
 import type { BrowserDocument } from "../../../services/MediaService";
@@ -20,6 +20,11 @@ const mocks = vi.hoisted(() => ({
   savedEntryLink: vi.fn(async (..._args: unknown[]) => "https://yourolivebranch.ca/#savedtoken12345"),
   issueEntryLink: vi.fn(async (..._args: unknown[]) => "https://yourolivebranch.ca/#rotatedtoken12345"),
   getRecoveryStatus: vi.fn(async () => ({ hasKeyset: true, enrolled: false })),
+  submitEmergencyAlert: vi.fn(async (..._args: unknown[]) => ({
+    emergencyId: "em-1",
+    locationShared: true,
+    pdfAttached: true,
+  })),
 }));
 
 vi.mock("../../../services/AccountService", () => ({
@@ -47,6 +52,10 @@ vi.mock("../../../services/MessagingService", () => ({
 vi.mock("../../../services/PrivateEntryLinks", () => ({
   savedEntryLink: (...args: unknown[]) => mocks.savedEntryLink(...args),
   issueEntryLink: (...args: unknown[]) => mocks.issueEntryLink(...args),
+}));
+
+vi.mock("../../../services/EmergencyResponseService", () => ({
+  submitEmergencyAlert: (...args: unknown[]) => mocks.submitEmergencyAlert(...args),
 }));
 
 vi.mock("../../../services/LocalDataStore", () => ({
@@ -258,6 +267,10 @@ describe("SafeApp core pages, layout, settings, hotlines, media viewer, and walk
     fireEvent.change(screen.getByLabelText("New password"), { target: { value: "weak" } });
     fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "weak" } });
     fireEvent.submit(pwdForm);
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "USER_ONE1!" } });
+    fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "USER_ONE1!" } });
+    fireEvent.submit(pwdForm);
+    expect(mocks.changePassword).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("New password"), { target: { value: "NewPass1!" } });
     fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "NewPass1!" } });
     fireEvent.submit(pwdForm);
@@ -388,5 +401,43 @@ describe("SafeApp core pages, layout, settings, hotlines, media viewer, and walk
     fireEvent.click(screen.getByTestId("walkthrough-tour-next"));
     expect(onAdvance).toHaveBeenCalled();
     targetEl.remove();
+  });
+
+  it("shows the user emergency button with confirmation flow and hides it for safe contacts", async () => {
+    window.localStorage.setItem("olive-walkthrough-seen:uid-1", "1");
+    const record = vi.fn(async () => {});
+    const profile = { ...emptyProfile("user_one", "USER"), fullName: "Alex Rivera" };
+
+    renderWithSession(<SafeApp />, {
+      profile,
+      page: "Home",
+      cloudMode: true,
+      record,
+    });
+
+    const emergencyButton = screen.getByRole("button", { name: "Emergency" });
+    fireEvent.click(emergencyButton);
+
+    await waitFor(() => expect(screen.getByTestId("user-emergency-confirm-modal")).toBeTruthy());
+    fireEvent.click(
+      within(screen.getByTestId("user-emergency-confirm-modal"))
+        .getByText(/Send emergency alert/i)
+        .closest("button")!,
+    );
+
+    await waitFor(() => expect(mocks.submitEmergencyAlert).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(record).toHaveBeenCalledWith("triggers", expect.objectContaining({ action: "Sent emergency alert" })));
+    await waitFor(() =>
+      expect(screen.getByText(/Administrators notified · current location shared · encrypted emergency report PDF saved\./i)).toBeTruthy(),
+    );
+
+    cleanup();
+    mocks.identity = { uid: "uid-2", username: "contact_one", role: "SAFE_CONTACT" };
+    window.localStorage.setItem("olive-walkthrough-seen:uid-2", "1");
+    renderWithSession(<SafeApp />, {
+      profile: emptyProfile("contact_one", "SAFE_CONTACT"),
+      page: "Home",
+    });
+    expect(screen.queryByRole("button", { name: "Emergency" })).toBeNull();
   });
 });

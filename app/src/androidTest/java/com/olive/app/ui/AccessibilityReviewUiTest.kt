@@ -57,8 +57,8 @@ class AccessibilityReviewUiTest {
 
     @Test
     fun returnAnnouncementLeavesNoInvisibleFocusTarget() {
-        compose.setContent { OliveTheme { AccessibleMessage("Returned to Fitness Tracker", showText = false) } }
-        compose.onNodeWithContentDescription("Returned to Fitness Tracker").assertDoesNotExist()
+        compose.setContent { OliveTheme { AccessibleMessage("Returned to Olive Fitness", showText = false) } }
+        compose.onNodeWithContentDescription("Returned to Olive Fitness").assertDoesNotExist()
     }
 
     @Test

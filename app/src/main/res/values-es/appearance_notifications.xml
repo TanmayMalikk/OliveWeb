@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_account_updates">Novedades de la cuenta</string>
+    <string name="notification_neutral_update">Abre la aplicación para ver tus novedades.</string>
+    <string name="notification_upload_title">Carga en curso</string>
+</resources>

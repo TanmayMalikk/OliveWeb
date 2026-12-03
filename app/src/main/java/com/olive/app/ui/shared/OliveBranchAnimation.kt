@@ -490,7 +490,7 @@ internal fun CoverType.localizedTitle(text: ResourceText) = text(
     // Chooses the translated title for the active screen or cover.
     when (this) {
         CoverType.NEWS -> R.string.ui_daily_digest
-        CoverType.FITNESS -> R.string.fitness_tracker
+        CoverType.FITNESS -> R.string.olive_fitness
     }
 )
 

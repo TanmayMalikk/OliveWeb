@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ArrowRight, Delete, Leaf, LockKeyhole, LogOut } from "lucide-react";
 import { Button, shakeFormElement } from "../../../components/SharedComponents";
+import { ThemePullChain } from "../../../components/AppearanceSettings";
 import { validPin } from "../../../domain/DomainModels";
 import { useSession } from "../../../session/SessionProvider";
 
@@ -24,13 +25,16 @@ export default function BrowserPinGate() {
 
   return (
     <main id="main" className="access-page pin-page private-shell">
-      <header className="access-header">
+      <header className="access-header" data-settings-header="true">
         <span className="access-wordmark"><Leaf size={21} aria-hidden="true" /> Olive Branch</span>
         {session.enrollment?.role === "USER" && (
-          <Button variant="exit floating-quick-exit" onClick={session.quickExit}>
-            <LogOut size={17} aria-hidden="true" /> Quick Exit
-          </Button>
+          <div className="access-header-actions">
+            <Button variant="exit floating-quick-exit" onClick={session.quickExit}>
+              <LogOut size={17} aria-hidden="true" /> Quick Exit
+            </Button>
+          </div>
         )}
+        <ThemePullChain />
       </header>
       <section className="access-card pin-card" aria-labelledby="pin-heading">
         <span className="access-mark"><LockKeyhole size={23} aria-hidden="true" /></span>

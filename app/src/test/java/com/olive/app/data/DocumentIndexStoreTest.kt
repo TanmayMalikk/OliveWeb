@@ -181,6 +181,69 @@ class DocumentIndexStoreTest {
         assertNull(store.read("unrelated").lastSyncedAt)
     }
 
+    @Test
+    fun `index handles admin documents with more than 25 device keys and allowed users without crashing`() {
+        val store = DocumentIndexStore(FakeJsonVault())
+        val manyAllowed = listOf(ALICE) + List(39) { "user-$it" }
+        val manyDeviceKeys = linkedMapOf<String, String>().apply {
+            repeat(119) { index -> put("$ALICE--old-device-$index", "wrapped-$index") }
+            put("$ALICE--oversized-device", "x".repeat(4097))
+            put("$BOB--other-device", "bob-wrapped")
+            put("$ALICE--current-phone", "current-wrapped")
+        }
+        val doc = document("admin-escalation-doc", ALICE).copy(
+            allowedUsers = manyAllowed,
+            deviceWrappedKeys = manyDeviceKeys,
+        )
+
+        store.replace(
+            ALICE,
+            listOf(doc),
+            100L,
+            preferredDeviceKey = "$ALICE--current-phone",
+        )
+
+        val readDoc = store.read(ALICE).documents.single()
+        assertEquals("admin-escalation-doc", readDoc.id)
+        assertEquals("current-wrapped", readDoc.deviceWrappedKeys["$ALICE--current-phone"])
+        assertTrue(readDoc.deviceWrappedKeys.size <= 100)
+        assertFalse(readDoc.deviceWrappedKeys.containsKey("$ALICE--oversized-device"))
+        assertFalse(readDoc.deviceWrappedKeys.keys.any { it.startsWith("$BOB--") })
+        assertTrue(ALICE in readDoc.allowedUsers)
+        assertEquals(40, readDoc.allowedUsers.size)
+    }
+
+    @Test
+    fun `observeFor persists server snapshot when account has many historical device keys`() {
+        val index = DocumentIndexStore(FakeJsonVault())
+        val remote = FakeRemote()
+        val repository = IndexedSafetyDocumentRepository(
+            remote = remote,
+            index = index,
+            deviceId = { "current-phone" },
+        ) { 500 }
+        val observed = mutableListOf<DocumentListSnapshot>()
+        val observation = repository.observeFor(ALICE, observed::add) { error(it) }
+
+        val manyAllowed = listOf(ALICE) + List(39) { "user-$it" }
+        val manyDeviceKeys = linkedMapOf<String, String>().apply {
+            repeat(119) { idx -> put("$ALICE--historical-$idx", "wrapped-$idx") }
+            put("$ALICE--current-phone", "current-wrapped")
+        }
+        val doc = document("server-escalation-doc", ALICE).copy(
+            allowedUsers = manyAllowed,
+            deviceWrappedKeys = manyDeviceKeys,
+        )
+
+        remote.emit(DocumentListSnapshot(listOf(doc), DocumentListSource.SERVER, 400L))
+
+        assertEquals(listOf("server-escalation-doc"), observed.last().documents.map { it.id })
+        val persisted = index.read(ALICE).documents.single()
+        assertEquals("server-escalation-doc", persisted.id)
+        assertEquals("current-wrapped", persisted.deviceWrappedKeys["$ALICE--current-phone"])
+        observation.close()
+    }
+
     private fun document(id: String, viewer: String) = SafetyDocument(
         id = id,
         ownerUid = ALICE,

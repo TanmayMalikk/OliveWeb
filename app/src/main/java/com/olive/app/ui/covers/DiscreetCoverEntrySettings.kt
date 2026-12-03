@@ -90,6 +90,8 @@ internal fun DiscreetCoverEntry(
     } }
     val oliveLabel = stringResource(R.string.olive_icon)
     CompositionLocalProvider(LocalViewConfiguration provides holdConfiguration) {
+        val drawSageGreen = SageGreen
+        val drawPrimary = androidx.compose.material3.MaterialTheme.colorScheme.primary
         Canvas(
             modifier.size(48.dp)
                 .testTag("discreet_cover_olive")
@@ -111,14 +113,14 @@ internal fun DiscreetCoverEntry(
             val center = Offset(size.width * .58f, size.height * .58f)
             rotate(-18f, center) {
                 drawOval(
-                    color = OliveGreen,
+                    color = drawPrimary,
                     topLeft = Offset(center.x - oliveWidth / 2f, center.y - oliveHeight / 2f),
                     size = Size(oliveWidth, oliveHeight),
                 )
             }
             rotate(-35f, Offset(center.x - 3.dp.toPx(), center.y - 8.dp.toPx())) {
                 drawOval(
-                    color = SageGreen,
+                    color = drawSageGreen,
                     topLeft = Offset(center.x - 6.dp.toPx(), center.y - 11.dp.toPx()),
                     size = Size(8.dp.toPx(), 4.dp.toPx()),
                 )
@@ -138,30 +140,36 @@ internal fun DiscreetCoverEntry(
 internal fun CoverSettingsPage(session: SessionViewModel, onBack: () -> Unit) {
     val scrollState = rememberScrollState()
     val back = rememberOliveBack(onBack = onBack)
-    Scaffold(
-        containerColor = Cream,
-        modifier = Modifier.oliveBackPreview(back),
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Cream),
-            )
-        },
-    ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).oliveScrollbar(scrollState)
-                .verticalScroll(scrollState).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            CoverAccountPanel(session)
-            AppVersionFooter()
+    Box(Modifier.fillMaxSize().oliveBackPreview(back)) {
+        Scaffold(
+            containerColor = Cream,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.settings)) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Cream),
+                )
+            },
+        ) { padding ->
+            Column(
+                Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).oliveScrollbar(scrollState)
+                    .verticalScroll(scrollState).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                CoverAccountPanel(session)
+                AppVersionFooter()
+            }
         }
+        com.olive.app.ui.shared.AppearancePullChain(
+            modifier = Modifier.align(Alignment.TopEnd)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(end = 8.dp),
+        )
     }
 }
 
@@ -195,6 +203,7 @@ internal fun CoverAccountPanel(session: SessionViewModel) {
             enabled = !session.busy,
             isError = nameMissing,
             supportingText = if (nameMissing) ({ AccessibleMessage(stringResource(R.string.ui_name_required)) }) else null,
+            colors = oliveTextFieldColors(),
             modifier = Modifier.fillMaxWidth().testTag("cover_full_name")
                 .oliveErrorShake(nameShake)
                 .onFocusChanged {
@@ -273,6 +282,7 @@ internal object CoverLauncher {
      * @param role Account role determining workspace permissions.
      */
     fun apply(context: Context, selected: CoverType, role: AccountRole) {
+        com.olive.app.notification.CoverNotificationIdentity.save(context, selected, role)
         val manager = context.packageManager
         val aliases = listOf(
             "NewsLauncher",

@@ -99,9 +99,9 @@ internal fun NewsCategoryChips(
             Surface(
                 onClick = { onSelectCategory(category) },
                 shape = RoundedCornerShape(18.dp),
-                color = if (isSelected) OliveGreen else WarmWhite,
-                contentColor = if (isSelected) Cream else Ink,
-                border = BorderStroke(1.dp, if (isSelected) OliveGreen else SoftGray),
+                color = if (isSelected) MaterialTheme.colorScheme.primary else WarmWhite,
+                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else Ink,
+                border = BorderStroke(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
                 modifier = Modifier.height(34.dp).testTag("news_category_$category")
             ) {
                 Box(
@@ -169,7 +169,7 @@ internal fun NewsDateHeader(
                         if (scope == NewsScope.LOCAL) Icons.Outlined.LocationOn else Icons.Outlined.Today,
                         null,
                         Modifier.size(20.dp),
-                        tint = OliveGreen
+                        tint = androidx.compose.material3.MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -199,11 +199,11 @@ internal fun NewsDateHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(Icons.Outlined.CloudOff, null, Modifier.size(13.dp), tint = DarkOlive)
+                    Icon(Icons.Outlined.CloudOff, null, Modifier.size(13.dp), tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                     Text(
                         uiText(R.string.news_offline),
                         style = MaterialTheme.typography.labelSmall,
-                        color = DarkOlive,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -216,7 +216,7 @@ internal fun NewsDateHeader(
                     Icon(
                         Icons.Outlined.Edit,
                         uiText(R.string.change_local_news_location),
-                        tint = OliveGreen,
+                        tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -298,12 +298,12 @@ internal fun SwipeableNewsArticleCard(
                         Icon(
                             if (saved) Icons.Outlined.BookmarkBorder else Icons.Outlined.Bookmark,
                             null,
-                            tint = DarkOlive,
+                            tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
                         Text(
                             uiText(R.string.news_swipe_bookmark),
-                            color = DarkOlive,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         )
@@ -314,14 +314,14 @@ internal fun SwipeableNewsArticleCard(
                     ) {
                         Text(
                             uiText(R.string.news_swipe_share),
-                            color = DarkOlive,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         )
                         Icon(
                             Icons.Outlined.Share,
                             null,
-                            tint = DarkOlive,
+                            tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -379,6 +379,7 @@ internal fun NewsHeroCard(
         }
     )
 
+    val dark = LocalOliveDark.current
     Card(
         onClick = onOpen,
         modifier = modifier
@@ -386,9 +387,9 @@ internal fun NewsHeroCard(
             .fillMaxWidth()
             .testTag("news_hero_card")
             .semantics(mergeDescendants = true) {},
-        colors = CardDefaults.cardColors(containerColor = Cream),
+        colors = CardDefaults.cardColors(containerColor = if (dark) MaterialTheme.colorScheme.surfaceContainer else Cream),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        border = BorderStroke(1.dp, SoftGray),
+        border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f) else SoftGray),
         shape = RoundedCornerShape(22.dp)
     ) {
         Column(
@@ -401,7 +402,7 @@ internal fun NewsHeroCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Surface(
-                    color = OliveGreen,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Row(
@@ -522,7 +523,7 @@ internal fun NewsHeroCard(
                 ) {
                     Text(
                         text = stringResource(R.string.read_full_story),
-                        color = OliveGreen,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -530,7 +531,7 @@ internal fun NewsHeroCard(
                         Icons.AutoMirrored.Outlined.ArrowForward,
                         null,
                         Modifier.size(16.dp),
-                        tint = OliveGreen
+                        tint = androidx.compose.material3.MaterialTheme.colorScheme.primary
                     )
                 }
             }
