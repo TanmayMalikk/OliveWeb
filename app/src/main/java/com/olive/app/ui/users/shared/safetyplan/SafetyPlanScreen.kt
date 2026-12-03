@@ -190,8 +190,20 @@ internal fun SafetyPlanScreen(
         when (wt?.action) {
             "plan_primary" -> backup = false
             "plan_backup" -> backup = true
-            "plan_scroll_consult" -> state.animateScrollToItem(1 + SAFETY_CHECKLIST_SECTIONS.size)
-            "plan_scroll_share" -> state.animateScrollToItem(2 + SAFETY_CHECKLIST_SECTIONS.size)
+            "plan_scroll_consult" -> try {
+                state.animateScrollToItem(1 + SAFETY_CHECKLIST_SECTIONS.size)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // Ignore scroll cancellation or layout changes during rapid walkthrough navigation.
+            }
+            "plan_scroll_share" -> try {
+                state.animateScrollToItem(2 + SAFETY_CHECKLIST_SECTIONS.size)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // Ignore scroll cancellation or layout changes during rapid walkthrough navigation.
+            }
             "plan_open_questionnaire" -> { questionnaireOpen = true; wtPopup = true }
         }
         if (wt?.action != "plan_open_questionnaire" && wtPopup) { questionnaireOpen = false; wtPopup = false }

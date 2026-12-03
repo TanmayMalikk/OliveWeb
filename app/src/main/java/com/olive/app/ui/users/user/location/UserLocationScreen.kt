@@ -529,14 +529,6 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
                     )
                 }
             }
-            if (durationDialog) ShareDurationDialog(
-                inWindow = wtPopup == "dur",
-                onDismiss = { durationDialog = false; wtPopup = null },
-                onSelected = { durationMillis ->
-                    durationDialog = false; wtPopup = null
-                    controller.startSharing(configuration, durationMillis, requestPermission, permissionRequired, startFailed)
-                },
-            )
         } else {
             Surface(
                 Modifier.fillMaxWidth(),
@@ -658,6 +650,16 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
         }
         state.error?.let { AccessibleMessage(it) }
         state.routeError?.let { AccessibleMessage(it) }
+    }
+    if (profile.role == AccountRole.USER && durationDialog) {
+        ShareDurationDialog(
+            inWindow = wtPopup == "dur",
+            onDismiss = { durationDialog = false; wtPopup = null },
+            onSelected = { durationMillis ->
+                durationDialog = false; wtPopup = null
+                controller.startSharing(configuration, durationMillis, requestPermission, permissionRequired, startFailed)
+            },
+        )
     }
     if (showDirectoryList) {
         DirectoryPlacesListDialog(

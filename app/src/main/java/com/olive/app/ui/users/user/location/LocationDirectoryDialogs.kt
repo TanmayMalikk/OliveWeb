@@ -70,6 +70,7 @@ import com.olive.app.ui.shared.RaisedPaper
 import com.olive.app.ui.shared.OliveOutline
 import com.olive.app.ui.shared.PaleOlive
 import com.olive.app.ui.shared.WalkthroughInWindowDialog
+import com.olive.app.ui.shared.requestFocusSafely
 import com.olive.app.ui.users.user.dashboard.hotlineKindLabel
 import com.olive.app.ui.users.user.dashboard.hotlineRegionName
 import kotlinx.coroutines.launch
@@ -450,7 +451,7 @@ internal fun BackgroundLocationButton(
 internal fun BackgroundLocationPermissionDialog(onDismiss: () -> Unit, onContinue: () -> Unit) {
     val context = LocalContext.current
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { withFrameNanos { }; focus.requestFocus() }
+    LaunchedEffect(Unit) { withFrameNanos { }; focus.requestFocusSafely() }
     val help = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         stringResource(R.string.location_background_settings, context.packageManager.backgroundPermissionOptionLabel)
     } else stringResource(R.string.location_background_dialog)

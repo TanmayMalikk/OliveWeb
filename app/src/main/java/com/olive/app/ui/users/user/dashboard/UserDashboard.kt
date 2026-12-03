@@ -241,11 +241,11 @@ internal fun SafeSupportControls(
         }
     }
     val firstActionFocus = remember { FocusRequester() }
-    // Keep support-menu focus and expanded state in sync for TalkBack.
-    LaunchedEffect(expanded) {
-        if (expanded) {
+    // Keep support-menu focus and expanded state in sync for TalkBack when opened outside the Walkthrough.
+    LaunchedEffect(expanded, session.runtime.state.walkthroughTourStepId) {
+        if (expanded && session.runtime.state.walkthroughTourStepId == null) {
             withFrameNanos { }
-            firstActionFocus.requestFocus()
+            firstActionFocus.requestFocusSafely()
         }
     }
     BackHandler(enabled = expanded) { onExpanded(false) }

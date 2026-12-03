@@ -449,7 +449,7 @@ private fun BirthdayPickerDialog(
                 val headingFocus = remember { FocusRequester() }
                 LaunchedEffect(Unit) {
                     withFrameNanos { }
-                    headingFocus.requestFocus()
+                    headingFocus.requestFocusSafely()
                 }
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
@@ -1034,8 +1034,14 @@ internal fun rememberEntryFocus(key: Any?, ready: Boolean = true): androidx.comp
     LaunchedEffect(key, ready, windowFocused) {
         if (ready && windowFocused && !requested) {
             withFrameNanos { }
-            requested = requester.requestFocus()
+            requested = requester.requestFocusSafely()
         }
     }
     return requester
 }
+
+/**
+ * Requests focus without crashing if the target node is detached, animating, or recycled in a lazy list.
+ */
+internal fun FocusRequester.requestFocusSafely(): Boolean =
+    runCatching { requestFocus() }.getOrDefault(false)

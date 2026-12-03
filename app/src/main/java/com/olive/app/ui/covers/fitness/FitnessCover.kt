@@ -274,7 +274,7 @@ internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true
     LaunchedEffect(interactive, page, session.coverReset) {
         if (interactive && page !in setOf(FitnessPage.ACCOUNT, FitnessPage.GOALS, FitnessPage.GOAL_QUESTIONNAIRE, FitnessPage.FOOD_SEARCH)) {
             withFrameNanos { }
-            pageFocus.requestFocus()
+            pageFocus.requestFocusSafely()
         }
     }
 

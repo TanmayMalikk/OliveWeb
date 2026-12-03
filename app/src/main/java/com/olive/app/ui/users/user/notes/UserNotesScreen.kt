@@ -248,7 +248,7 @@ internal fun PrivateNotes(session: SessionViewModel) {
     LaunchedEffect(editorOpen, editingId) {
         if (editorOpen) {
             withFrameNanos { }
-            editorTitleFocus.requestFocus()
+            editorTitleFocus.requestFocusSafely()
         }
     }
     val directive = LocalWalkthroughDirective.current
@@ -274,7 +274,7 @@ internal fun PrivateNotes(session: SessionViewModel) {
     LaunchedEffect(incidentMapOpen, editorVersion) {
         if (incidentMapOpen) {
             withFrameNanos { }
-            mapTitleFocus.requestFocus()
+            mapTitleFocus.requestFocusSafely()
             do {
                 showCurrentLocation()
                 delay(15_000.milliseconds)

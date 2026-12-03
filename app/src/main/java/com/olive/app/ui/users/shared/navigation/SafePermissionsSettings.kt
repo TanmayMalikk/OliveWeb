@@ -7,6 +7,7 @@ import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
 import com.olive.app.ui.shared.OliveTextButton as TextButton
 import com.olive.app.ui.shared.oliveErrorShake
 import com.olive.app.ui.shared.rememberFieldErrorShakeTrigger
+import com.olive.app.ui.shared.requestFocusSafely
 import android.Manifest
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
@@ -502,7 +503,7 @@ internal fun Heading(
     LaunchedEffect(focusKey) {
         if (focusKey != null) {
             withFrameNanos { }
-            focusRequester.requestFocus()
+            focusRequester.requestFocusSafely()
         }
     }
     Text(appName, fontFamily = FontFamily.Serif, fontSize = 30.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
