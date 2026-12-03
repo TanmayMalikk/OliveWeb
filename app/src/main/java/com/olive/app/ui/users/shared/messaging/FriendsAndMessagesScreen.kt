@@ -563,7 +563,7 @@ private fun ConversationRow(
                 if (organizationAccount) Text(
                     supportTagLabel(conversation.supportTag),
                     style = MaterialTheme.typography.labelMedium,
-                    color = OliveGreen,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 )
                 Text(
                     conversation.displayName(
@@ -738,6 +738,7 @@ internal fun PrivateContactNoteDialog(
                         onValueChange = { body = it.take(20_000) },
                         label = { Text(stringResource(R.string.private_note)) },
                         minLines = 3,
+                        colors = oliveTextFieldColors(),
                         modifier = Modifier.fillMaxWidth().testTag("private_contact_note_text"),
                     )
                 }

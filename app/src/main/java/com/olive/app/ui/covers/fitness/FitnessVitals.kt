@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
@@ -46,12 +48,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.olive.app.R
+import com.olive.app.ui.shared.FitnessSurface
 import com.olive.app.ui.shared.Ink
 import com.olive.app.ui.shared.LightSage
+import com.olive.app.ui.shared.LocalOliveDark
 import com.olive.app.ui.shared.Muted
 import com.olive.app.ui.shared.OliveGreen
 import com.olive.app.ui.shared.PaleOlive
-import com.olive.app.ui.shared.Paper
 import com.olive.app.ui.shared.oliveScrollbar
 import java.text.DateFormat
 import java.time.LocalDate
@@ -91,8 +94,10 @@ import java.util.concurrent.TimeUnit
  * @param snapshot Firestore or data snapshot containing the latest state.
  */
 @Composable
-internal fun FitnessVitalsPage(snapshot: FitnessSnapshot) {
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+internal fun FitnessVitalsPage(
+    snapshot: FitnessSnapshot,
+    listState: LazyListState = rememberLazyListState(),
+) {
     val history = snapshot.heartRateHistory
     var selectedDate by remember { mutableStateOf(history.lastOrNull()?.date ?: LocalDate.now()) }
     var userSelectedDate by remember { mutableStateOf(false) }
@@ -222,7 +227,7 @@ private fun HeartRateGraphCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Paper),
+        colors = CardDefaults.cardColors(containerColor = FitnessSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(
@@ -254,7 +259,7 @@ private fun HeartRateGraphCard(
                             selectedVitals.lowestBpm,
                             selectedVitals.peakBpm,
                         ),
-                        color = OliveGreen,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                     )
@@ -288,6 +293,11 @@ private fun HeartRateGraphCard(
                 },
                 contentAlignment = Alignment.Center,
             ) {
+                val dark = LocalOliveDark.current
+                val gridPrimary = if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f) else LightSage
+                val gridSecondary = if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f) else LightSage.copy(alpha = 0.58f)
+                val drawMuted = Muted
+                val drawPrimary = androidx.compose.material3.MaterialTheme.colorScheme.primary
                 Canvas(
                     Modifier.fillMaxSize().pointerInput(startDate, endDate) {
                         detectTapGestures { tap ->
@@ -309,7 +319,7 @@ private fun HeartRateGraphCard(
                     axisLabels.forEachIndexed { index, _ ->
                         val y = top + height * index / (axisLabels.size - 1).coerceAtLeast(1).toFloat()
                         drawLine(
-                            color = LightSage,
+                            color = gridPrimary,
                             start = Offset(left, y),
                             end = Offset(right, y),
                             strokeWidth = 1.dp.toPx(),
@@ -320,12 +330,12 @@ private fun HeartRateGraphCard(
                     val selectedX = left + width * selectedDayIndex / 13f
                     val dayWidth = width / 14f
                     drawRect(
-                        color = LightSage.copy(alpha = 0.58f),
+                        color = gridSecondary,
                         topLeft = Offset(selectedX - dayWidth / 2f, top),
                         size = androidx.compose.ui.geometry.Size(dayWidth, height),
                     )
                     drawLine(
-                        color = OliveGreen,
+                        color = drawPrimary,
                         start = Offset(selectedX - dayWidth / 2f, bottom + 8.dp.toPx()),
                         end = Offset(selectedX + dayWidth / 2f, bottom + 8.dp.toPx()),
                         strokeWidth = 3.dp.toPx(),
@@ -340,12 +350,12 @@ private fun HeartRateGraphCard(
                             val peakFraction = (day.peakBpm - minimum) / (maximum - minimum)
                             val isSelected = day.date == selectedDate
                             drawCircle(
-                                color = if (isSelected) OliveGreen else Muted,
+                                color = if (isSelected) drawPrimary else drawMuted,
                                 radius = if (isSelected) 6.dp.toPx() else 4.dp.toPx(),
                                 center = Offset(x, bottom - height * peakFraction),
                             )
                             drawLine(
-                                color = if (isSelected) OliveGreen else Muted,
+                                color = if (isSelected) drawPrimary else drawMuted,
                                 start = Offset(x, bottom - height * lowFraction),
                                 end = Offset(x, bottom - height * peakFraction),
                                 strokeWidth = if (isSelected) 12.dp.toPx() else 8.dp.toPx(),
@@ -367,7 +377,7 @@ private fun HeartRateGraphCard(
                     Text(
                         text = noData,
                         modifier = Modifier.clip(RoundedCornerShape(18.dp))
-                            .background(Paper.copy(alpha = 0.92f)).padding(16.dp),
+                            .background(FitnessSurface.copy(alpha = 0.92f)).padding(16.dp),
                         color = Muted,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
@@ -398,7 +408,7 @@ private fun HeartRateGraphCard(
                     ) {
                         Text(
                             text = date.dayOfMonth.toString(),
-                            color = if (selected) OliveGreen else Muted,
+                            color = if (selected) androidx.compose.material3.MaterialTheme.colorScheme.primary else Muted,
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
@@ -450,7 +460,7 @@ private fun WatchStatusCard(vitals: HeartRateVitals, watchConnected: Boolean) {
     ) {
         Text(
             text = "•",
-            color = if (watchConnected) OliveGreen else Muted,
+            color = if (watchConnected) androidx.compose.material3.MaterialTheme.colorScheme.primary else Muted,
             style = MaterialTheme.typography.headlineMedium,
         )
         Column {
@@ -543,7 +553,7 @@ private fun VitalsMetricCard(
             contentDescription = "$label, $value $unit"
         },
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Paper),
+        colors = CardDefaults.cardColors(containerColor = FitnessSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(
@@ -557,7 +567,7 @@ private fun VitalsMetricCard(
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
             )
-            Text(unit, color = OliveGreen, style = MaterialTheme.typography.labelMedium)
+            Text(unit, color = androidx.compose.material3.MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

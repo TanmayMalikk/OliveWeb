@@ -1,4 +1,4 @@
-// All safe-app roles: non-overlapping OliveGreen coachmark popup with red highlight and step action context.
+// All safe-app roles: theme-aware coachmark popup with red highlight and step action context.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import type { Role } from "../../../domain/DomainModels";
@@ -151,8 +151,8 @@ export function WalkthroughCoachmark({
             top: `${Math.max(2, targetRect.top - 4)}px`,
             width: `${targetRect.width + 8}px`,
             height: `${targetRect.height + 8}px`,
-            border: "3px solid #dc2626",
-            background: "rgba(220, 38, 38, 0.14)",
+            border: "3px solid var(--walkthrough-highlight, #c62828)",
+            background: "transparent",
             borderRadius: "12px",
             pointerEvents: "none",
             zIndex: 1199,
@@ -169,9 +169,9 @@ export function WalkthroughCoachmark({
           ...placementStyle,
           zIndex: 1200,
           width: "min(368px, calc(100vw - 2rem))",
-          background: "var(--olive, #284b3c)",
-          color: "#ffffff",
-          border: "2px solid rgba(255, 255, 255, 0.9)",
+          background: "var(--walkthrough-surface, var(--olive, #284b3c))",
+          color: "var(--walkthrough-content, #ffffff)",
+          border: "1px solid var(--walkthrough-outline, #ffffff)",
           borderRadius: "16px",
           boxShadow: "0 14px 34px rgba(0, 0, 0, 0.28)",
           padding: "1rem 1.2rem",
@@ -190,7 +190,7 @@ export function WalkthroughCoachmark({
             style={{
               background: "transparent",
               border: "none",
-              color: "#ffffff",
+              color: "var(--walkthrough-content, #ffffff)",
               fontWeight: 600,
               cursor: "pointer",
               padding: "0.25rem 0.5rem",
@@ -204,7 +204,7 @@ export function WalkthroughCoachmark({
           {step.title}
         </strong>
 
-        <p style={{ margin: 0, fontSize: "0.94rem", lineHeight: 1.4, color: "#ffffff" }}>
+        <p style={{ margin: 0, fontSize: "0.94rem", lineHeight: 1.4, color: "var(--walkthrough-content, #ffffff)" }}>
           {step.body}
         </p>
 
@@ -216,7 +216,7 @@ export function WalkthroughCoachmark({
             style={{
               background: "transparent",
               border: "none",
-              color: "#ffffff",
+              color: "var(--walkthrough-content, #ffffff)",
               fontWeight: 600,
               cursor: "pointer",
               padding: "0.45rem 0.7rem",
@@ -232,7 +232,7 @@ export function WalkthroughCoachmark({
               style={{
                 background: "transparent",
                 border: "none",
-                color: "#ffffff",
+                color: "var(--walkthrough-content, #ffffff)",
                 fontWeight: 600,
                 cursor: "pointer",
                 padding: "0.45rem 0.7rem",
@@ -246,8 +246,8 @@ export function WalkthroughCoachmark({
             data-testid="walkthrough-tour-next"
             onClick={() => onAdvance(nextId)}
             style={{
-              background: "#ffffff",
-              color: "var(--olive, #284b3c)",
+              background: "var(--walkthrough-action, #ffffff)",
+              color: "var(--walkthrough-on-action, var(--olive, #284b3c))",
               border: "none",
               borderRadius: "999px",
               fontWeight: 700,

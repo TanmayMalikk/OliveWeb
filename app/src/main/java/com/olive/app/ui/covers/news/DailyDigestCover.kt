@@ -297,7 +297,7 @@ internal fun NewsCover(
                                     Icons.Outlined.Newspaper,
                                     null,
                                     Modifier.size(22.dp).testTag("cover_brand_news"),
-                                    tint = OliveGreen
+                                    tint = androidx.compose.material3.MaterialTheme.colorScheme.primary
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
@@ -305,7 +305,7 @@ internal fun NewsCover(
                                     fontFamily = FontFamily.Serif,
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = OliveGreen
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary
                                 )
                             }
                             if (tab == "Today") Text(
@@ -332,7 +332,7 @@ internal fun NewsCover(
                                     Surface(
                                         onClick = { scope = NewsScope.LOCAL },
                                         shape = RoundedCornerShape(16.dp),
-                                        color = if (scope == NewsScope.LOCAL) OliveGreen else Color.Transparent,
+                                        color = if (scope == NewsScope.LOCAL) androidx.compose.material3.MaterialTheme.colorScheme.primary else Color.Transparent,
                                         contentColor = if (scope == NewsScope.LOCAL) Cream else Ink,
                                         modifier = Modifier.height(32.dp).testTag("news_scope_local")
                                     ) {
@@ -352,7 +352,7 @@ internal fun NewsCover(
                                     Surface(
                                         onClick = { scope = NewsScope.GLOBAL },
                                         shape = RoundedCornerShape(16.dp),
-                                        color = if (scope == NewsScope.GLOBAL) OliveGreen else Color.Transparent,
+                                        color = if (scope == NewsScope.GLOBAL) androidx.compose.material3.MaterialTheme.colorScheme.primary else Color.Transparent,
                                         contentColor = if (scope == NewsScope.GLOBAL) Cream else Ink,
                                         modifier = Modifier.height(32.dp).testTag("news_scope_global")
                                     ) {
@@ -473,6 +473,13 @@ internal fun NewsCover(
                 }
             }
         }
+        if (tab == "Account" && !reading) {
+            com.olive.app.ui.shared.AppearancePullChain(
+                modifier = Modifier.align(Alignment.TopEnd)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(end = 8.dp),
+            )
+        }
         AnimatedContent(
             targetState = selected,
             modifier = Modifier.matchParentSize(),
@@ -488,16 +495,22 @@ internal fun NewsCover(
         ) { article ->
             if (article != null) {
                 val readerActive = interactive && selected?.link == article.link
-                Box(Modifier.fillMaxSize().background(Cream).windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    OliveUndoOverlay(scopeKey = session.coverAccountId, enabled = readerActive) {
-                        NewsArticleReader(
-                            article = article,
-                            saved = saved.any { it.link == article.link },
-                            active = readerActive,
-                            modifier = Modifier.fillMaxSize().testTag("news_cover"),
-                            onBack = { selected = null },
-                            onBookmark = newsBookmarkAction(session, article),
-                        )
+                Surface(
+                    Modifier.fillMaxSize(),
+                    color = Cream,
+                    contentColor = Ink,
+                ) {
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                        OliveUndoOverlay(scopeKey = session.coverAccountId, enabled = readerActive) {
+                            NewsArticleReader(
+                                article = article,
+                                saved = saved.any { it.link == article.link },
+                                active = readerActive,
+                                modifier = Modifier.fillMaxSize().testTag("news_cover"),
+                                onBack = { selected = null },
+                                onBookmark = newsBookmarkAction(session, article),
+                            )
+                        }
                     }
                 }
             } else {
@@ -530,7 +543,7 @@ private fun NewsLocationDialog(
         Surface(
             Modifier.fillMaxWidth().imePadding(),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = RaisedPaper,
             tonalElevation = 6.dp,
             shadowElevation = 8.dp
         ) {
@@ -542,7 +555,7 @@ private fun NewsLocationDialog(
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = OliveGreen
+                        contentColor = MaterialTheme.colorScheme.primary
                     ) {
                         Box(
                             Modifier.size(46.dp),

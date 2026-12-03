@@ -74,7 +74,7 @@ internal fun OliveButton(
 ) {
     val source = rememberOliveInteraction(interactionSource)
     androidx.compose.material3.Button(
-        onClick, modifier.olivePress(source, enabled), enabled, shape, colors, elevation, border,
+        onClick, modifier.olivePress(source, enabled), enabled, shape, colors.withOliveContrast(MaterialTheme.colorScheme), elevation, border,
         contentPadding, source, content,
     )
 }
@@ -108,7 +108,7 @@ internal fun OliveFilledTonalButton(
 ) {
     val source = rememberOliveInteraction(interactionSource)
     androidx.compose.material3.FilledTonalButton(
-        onClick, modifier.olivePress(source, enabled), enabled, shape, colors, elevation, border,
+        onClick, modifier.olivePress(source, enabled), enabled, shape, colors.withOliveContrast(MaterialTheme.colorScheme), elevation, border,
         contentPadding, source, content,
     )
 }
@@ -142,7 +142,7 @@ internal fun OliveOutlinedButton(
 ) {
     val source = rememberOliveInteraction(interactionSource)
     androidx.compose.material3.OutlinedButton(
-        onClick, modifier.olivePress(source, enabled), enabled, shape, colors, elevation, border,
+        onClick, modifier.olivePress(source, enabled), enabled, shape, colors.withOliveContrast(MaterialTheme.colorScheme), elevation, border,
         contentPadding, source, content,
     )
 }
@@ -176,7 +176,7 @@ internal fun OliveTextButton(
 ) {
     val source = rememberOliveInteraction(interactionSource)
     androidx.compose.material3.TextButton(
-        onClick, modifier.olivePress(source, enabled), enabled, shape, colors, elevation, border,
+        onClick, modifier.olivePress(source, enabled), enabled, shape, colors.withOliveContrast(MaterialTheme.colorScheme), elevation, border,
         contentPadding, source, content,
     )
 }
@@ -205,7 +205,7 @@ internal fun OliveIconButton(
     val source = rememberOliveInteraction(interactionSource)
     androidx.compose.material3.IconButton(
         onClick, modifier.olivePress(source, enabled, depth = .08f), enabled,
-        shape = shape, colors = colors, interactionSource = source, content = content,
+        shape = shape, colors = colors.withOliveContrast(MaterialTheme.colorScheme), interactionSource = source, content = content,
     )
 }
 
@@ -233,7 +233,7 @@ internal fun OliveFilledIconButton(
     val source = rememberOliveInteraction(interactionSource)
     androidx.compose.material3.FilledIconButton(
         onClick, modifier.olivePress(source, enabled, depth = .08f), enabled,
-        shape = shape, colors = colors, interactionSource = source, content = content,
+        shape = shape, colors = colors.withOliveContrast(MaterialTheme.colorScheme), interactionSource = source, content = content,
     )
 }
 
@@ -261,7 +261,7 @@ internal fun OliveFilledTonalIconButton(
     val source = rememberOliveInteraction(interactionSource)
     androidx.compose.material3.FilledTonalIconButton(
         onClick, modifier.olivePress(source, enabled, depth = .08f), enabled,
-        shape = shape, colors = colors, interactionSource = source, content = content,
+        shape = shape, colors = colors.withOliveContrast(MaterialTheme.colorScheme), interactionSource = source, content = content,
     )
 }
 
@@ -291,7 +291,7 @@ internal fun OliveOutlinedIconButton(
     val source = rememberOliveInteraction(interactionSource)
     androidx.compose.material3.OutlinedIconButton(
         onClick, modifier.olivePress(source, enabled, depth = .08f), enabled,
-        shape = shape, colors = colors, border = border, interactionSource = source, content = content,
+        shape = shape, colors = colors.withOliveContrast(MaterialTheme.colorScheme), border = border, interactionSource = source, content = content,
     )
 }
 
@@ -321,7 +321,7 @@ internal fun OliveFloatingActionButton(
 ) {
     val source = rememberOliveInteraction(interactionSource)
     androidx.compose.material3.FloatingActionButton(
-        onClick, modifier.olivePress(source, depth = .06f), shape, containerColor, contentColor,
+        onClick, modifier.olivePress(source, depth = .06f), shape, containerColor, readableOliveContent(containerColor, contentColor),
         elevation, source, content,
     )
 }
@@ -352,7 +352,7 @@ internal fun OliveSmallFloatingActionButton(
 ) {
     val source = rememberOliveInteraction(interactionSource)
     androidx.compose.material3.SmallFloatingActionButton(
-        onClick, modifier.olivePress(source, depth = .06f), shape, containerColor, contentColor,
+        onClick, modifier.olivePress(source, depth = .06f), shape, containerColor, readableOliveContent(containerColor, contentColor),
         elevation, source, content,
     )
 }
@@ -556,7 +556,7 @@ internal fun LoadingSkeleton(
             }
             SkeletonLayout.Action -> LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
-                color = OliveGreen,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.outline.copy(alpha = .22f),
             )
             SkeletonLayout.Image, SkeletonLayout.Video -> {

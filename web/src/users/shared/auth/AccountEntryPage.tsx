@@ -1,5 +1,6 @@
 // All safe-app roles: handles web account sign-in and registration.
 import { useState } from "react";
+import { ThemePullChain } from "../../../components/AppearanceSettings";
 import { BirthdayField } from "../../../components/BirthdayField";
 import { siteHref } from "../../../sites/SiteRouting";
 import { ArrowLeft, ArrowRight, Building2, Leaf, UserRound, UserRoundPlus } from "lucide-react";
@@ -208,13 +209,16 @@ export function AuthPage({
 
   return (
     <div className="access-page">
-      <header className="access-header">
+      <header className="access-header" data-settings-header="true">
         <Logo small />
         {!organizationOnly && (
-          <a className="text-link" href={siteHref("/get")}>
-            Get the app <ArrowRight size={16} aria-hidden="true" />
-          </a>
+          <div className="access-header-actions">
+            <a className="text-link" href={siteHref("/get")}>
+              Get the app <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          </div>
         )}
+        <ThemePullChain />
       </header>
       <main className={create ? "access-sign-in access-sign-up" : "access-sign-in"} id="main">
         <section className="access-context" aria-labelledby="account-context">
@@ -302,16 +306,19 @@ export function Setup() {
     setProfile((p) => ({ ...p, [key]: value }));
   }
   return (
-    <div className="setup-page page-width">
-      <header className="site-header">
+    <div className={step === 2 ? "setup-page page-width setup-step-pin" : "setup-page page-width"}>
+      <header className="site-header" data-settings-header="true">
         <Logo />
         <span className="eyebrow">MAKE IT YOURS</span>
-        <button
-          className="text-link"
-          onClick={() => void session.perform(session.signOut)}
-        >
-          Sign out
-        </button>
+        <div className="access-header-actions">
+          <button
+            className="text-link"
+            onClick={() => void session.perform(session.signOut)}
+          >
+            Sign out
+          </button>
+        </div>
+        <ThemePullChain />
       </header>
       <main id="main">
         <StepProgress step={step - 1} steps={steps} />

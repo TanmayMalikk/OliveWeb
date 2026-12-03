@@ -8,9 +8,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -30,6 +32,7 @@ import com.olive.app.ui.users.shared.organization.OrganizationProfileSetup
 import com.olive.app.ui.users.shared.organization.OrganizationSettings
 import com.olive.app.ui.users.shared.walkthrough.SafeWalkthroughScreen
 import com.olive.app.ui.users.shared.walkthrough.WalkthroughCoachmarkOverlay
+import com.olive.app.ui.users.shared.walkthrough.WalkthroughVisits
 import com.olive.app.ui.users.shared.walkthrough.walkthroughTourStepsForRole
 import com.olive.app.ui.users.staff.SafetyConsultations
 import org.junit.Assert.assertFalse
@@ -174,6 +177,50 @@ class NavigationWalkthroughAndOrgUiTest {
             compose.waitForIdle()
             compose.onNodeWithTag("walkthrough_toc").assertExists()
             assertTrue(skipped == 0)
+        }
+    }
+
+    @Test
+    fun walkthroughTourAdvancesAcrossAllUserStepsAndPopupsWithSemanticsInspection() {
+        WalkthroughVisits(context, "owner").markInitialTourSeen()
+        compose.mainClock.autoAdvance = false
+        createUiTestSession(role = AccountRole.USER, screen = SessionScreen.Safe, page = SafePage.Walkthrough, localMode = true).use { handle ->
+            handle.session.runtime.state.profile = UserProfile(
+                username = "test_user",
+                fullName = "Test User",
+                dob = "2000-01-01",
+                role = AccountRole.USER,
+            )
+            compose.setContent {
+                OliveUiTestHost {
+                    OliveRoot(handle.session, closeApp = {})
+                }
+            }
+            compose.mainClock.advanceTimeBy(300)
+            compose.waitForIdle()
+            compose.onNodeWithTag("walkthrough_start_tour").performClick()
+
+            val steps = walkthroughTourStepsForRole(AccountRole.USER)
+            fun countSemanticsTree(node: SemanticsNode): Int =
+                1 + node.children.sumOf(::countSemanticsTree)
+
+            steps.forEachIndexed { index, expectedStep ->
+                compose.mainClock.advanceTimeBy(350)
+                compose.waitForIdle()
+                assertTrue(
+                    "Expected step ${expectedStep.id} at index $index, was ${handle.session.runtime.state.walkthroughTourStepId}",
+                    handle.session.runtime.state.walkthroughTourStepId == expectedStep.id,
+                )
+                assertTrue(countSemanticsTree(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode()) > 0)
+                assertTrue(countSemanticsTree(compose.onRoot(useUnmergedTree = false).fetchSemanticsNode()) > 0)
+                compose.onNodeWithTag("walkthrough_active_feature").assertExists()
+                compose.onNodeWithTag("walkthrough_tour_next").performClick()
+            }
+
+            compose.mainClock.advanceTimeBy(350)
+            compose.waitForIdle()
+            assertTrue(handle.session.runtime.state.walkthroughTourStepId == null)
+            assertTrue(handle.session.page == SafePage.Home)
         }
     }
 }

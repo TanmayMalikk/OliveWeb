@@ -92,7 +92,7 @@ internal fun parseEmergencyRecipients(raw: Any?): List<MediaUploadRecipient> {
  */
 internal fun emergencyIncidentDate(value: String): String = when {
     value.isBlank() -> "Not provided"
-    else -> parseIncidentDate(value)?.format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.CANADA))
+    else -> parseIncidentDate(value)?.format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()))
         ?: "Invalid saved date: $value (requires correction)"
 }
 

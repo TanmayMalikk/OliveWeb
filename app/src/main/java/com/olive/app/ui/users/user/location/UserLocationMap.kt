@@ -8,6 +8,7 @@ import com.olive.app.ui.shared.walkthroughTarget
 import android.webkit.WebView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -70,12 +72,13 @@ import com.olive.app.data.location.LocationRoute
 import com.olive.app.data.location.MapLocationPoint
 import com.olive.app.data.location.NearbySupportService
 import com.olive.app.ui.shared.Ink
+import com.olive.app.ui.shared.LocalOliveDark
 import com.olive.app.ui.shared.Muted
 import com.olive.app.ui.shared.OliveGreen
 import com.olive.app.ui.shared.OliveOutline
 import com.olive.app.ui.shared.OlivePill
 import com.olive.app.ui.shared.PaleOlive
-import com.olive.app.ui.shared.Paper
+import com.olive.app.ui.shared.RaisedPaper
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -138,6 +141,7 @@ internal fun InteractiveLocationMap(
     bottomControlsPadding: Dp = 28.dp,
     onUserGesture: (() -> Unit)? = null,
     showControls: Boolean = true,
+    showFollowButton: Boolean = false,
 ) {
     val description = stringResource(R.string.location_map_accessibility)
     val lastKnownLabel = stringResource(R.string.location_last_known)
@@ -153,6 +157,7 @@ internal fun InteractiveLocationMap(
     val mapBearingState = remember { mutableFloatStateOf(0f) }
     val hasRotatedBearing by remember { derivedStateOf { abs(mapBearingState.floatValue) >= 2f } }
     val lastCssSize = remember { intArrayOf(0, 0) }
+    val darkTheme = LocalOliveDark.current
 
     val usesInternalCompass = onToggleHeadingUp == null && compassEnabled
     var internalHeadingUp by remember { mutableStateOf(false) }
@@ -323,6 +328,13 @@ internal fun InteractiveLocationMap(
             }
     }
 
+    LaunchedEffect(darkTheme, loadState, attempt) {
+        webView[0]?.applyOliveMapBackground(darkTheme)
+        if (loadState == MapLoadState.Ready) {
+            webView[0]?.evaluateJavascript("window.oliveSetTheme&&window.oliveSetTheme($darkTheme);", null)
+        }
+    }
+
     val showCompassControl = compassEnabled || onToggleHeadingUp != null || hasRotatedBearing
 
     /** Renders the compass FAB to reset north or toggle heading-up rotation mode. */
@@ -346,11 +358,11 @@ internal fun InteractiveLocationMap(
                     }
                 }
             },
-            containerColor = if (effectiveHeadingUp) PaleOlive else Paper,
+            containerColor = if (effectiveHeadingUp) PaleOlive else RaisedPaper,
             contentColor = Ink,
             modifier = Modifier
                 .border(
-                    BorderStroke(1.dp, if (effectiveHeadingUp) OliveGreen else OliveOutline.copy(alpha = 0.55f)),
+                    BorderStroke(1.dp, if (effectiveHeadingUp) MaterialTheme.colorScheme.primary else OliveOutline),
                     OlivePill,
                 )
                 .testTag("map_compass_mode"),
@@ -365,7 +377,12 @@ internal fun InteractiveLocationMap(
         }
     }
 
-    BoxWithConstraints(modifier.semantics { contentDescription = description }) {
+    val mapSurfaceColor = if (darkTheme) ComposeColor(0xFF0F120F) else ComposeColor(0xFFF1EDE4)
+    BoxWithConstraints(
+        modifier
+            .background(mapSurfaceColor)
+            .semantics { contentDescription = description }
+    ) {
         val compactHeight = maxHeight < 310.dp || (maxHeight - bottomControlsPadding) < 250.dp
         key(attempt) {
             AndroidView(
@@ -390,6 +407,7 @@ internal fun InteractiveLocationMap(
                         onReady = ready@{ view ->
                             if (webView[0] !== view) return@ready
                             loadState = MapLoadState.Ready
+                            view.alpha = 1f
                             if (following && followTargetUid != null) {
                                 view.evaluateJavascript(
                                     "window.oliveSetFollow(true,${JSONObject.quote(followTargetUid)},${selectedFollowUid != null && (userSearchEnabled || initialFollowUid != null)});",
@@ -409,12 +427,14 @@ internal fun InteractiveLocationMap(
                                 view.evaluateJavascript("window.oliveReportMapCenter();", null)
                             }
                         },
+                        darkTheme = darkTheme,
                     ).apply {
                         webView[0] = this
-                        loadOliveMap()
+                        alpha = 0f
+                        loadOliveMap(darkTheme = darkTheme)
                     }
                 },
-                update = { },
+                update = { view -> view.alpha = if (loadState == MapLoadState.Ready) 1f else 0f },
                 onRelease = { view ->
                     view.stopLoading()
                     view.destroy()
@@ -425,6 +445,8 @@ internal fun InteractiveLocationMap(
         }
 
         when {
+            loadState == MapLoadState.Loading -> Box(Modifier.fillMaxSize().background(mapSurfaceColor))
+
             loadState == MapLoadState.Error -> Column(
                 Modifier.align(Alignment.Center).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -446,16 +468,17 @@ internal fun InteractiveLocationMap(
 
             loadState == MapLoadState.Ready -> if (showControls) {
                 val mapFabModifier = Modifier.border(
-                    BorderStroke(1.dp, OliveOutline.copy(alpha = 0.55f)),
+                    BorderStroke(1.dp, OliveOutline),
                     OlivePill,
                 )
                 Column(
                     Modifier.align(Alignment.TopEnd).padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    val mapSurfaceColor = RaisedPaper
                     SmallFloatingActionButton(
                         onClick = { webView[0]?.evaluateJavascript("window.oliveZoomIn();", null) },
-                        containerColor = Paper,
+                        containerColor = mapSurfaceColor,
                         contentColor = Ink,
                         modifier = mapFabModifier.testTag("map_zoom_in"),
                     ) {
@@ -463,7 +486,7 @@ internal fun InteractiveLocationMap(
                     }
                     SmallFloatingActionButton(
                         onClick = { webView[0]?.evaluateJavascript("window.oliveZoomOut();", null) },
-                        containerColor = Paper,
+                        containerColor = mapSurfaceColor,
                         contentColor = Ink,
                         modifier = mapFabModifier.testTag("map_zoom_out"),
                     ) {
@@ -472,7 +495,7 @@ internal fun InteractiveLocationMap(
                     if (userSearchEnabled) {
                         SmallFloatingActionButton(
                             onClick = { searchOpen = true },
-                            containerColor = Paper,
+                            containerColor = mapSurfaceColor,
                             contentColor = Ink,
                             modifier = mapFabModifier.testTag("search_user_location"),
                         ) {
@@ -485,17 +508,28 @@ internal fun InteractiveLocationMap(
                 }
 
                 if (!userSearchEnabled) {
+                    val fabSurfaceColor = RaisedPaper
+                    val needsRecenter = navigationActive && !following
                     /** Renders the map recenter button that re-engages follow mode and centers on the target. */
                     @Composable
                     fun RecenterFab() {
                         SmallFloatingActionButton(
                             onClick = {
                                 if (followTargetUid != null) following = true
-                                webView[0]?.evaluateJavascript("window.oliveRecenter();", null)
+                                if (navigationActive) {
+                                    if (usesInternalCompass) internalHeadingUp = true
+                                    else if (!effectiveHeadingUp) onToggleHeadingUp?.invoke()
+                                }
+                                webView[0]?.evaluateJavascript("window.oliveRecenter($navigationActive);", null)
                             },
-                            containerColor = Paper,
-                            contentColor = Ink,
-                            modifier = mapFabModifier.testTag("recenter_map"),
+                            containerColor = if (needsRecenter) MaterialTheme.colorScheme.primary else fabSurfaceColor,
+                            contentColor = if (needsRecenter) MaterialTheme.colorScheme.onPrimary else Ink,
+                            modifier = Modifier
+                                .border(
+                                    BorderStroke(1.dp, if (needsRecenter) MaterialTheme.colorScheme.primary else OliveOutline),
+                                    OlivePill,
+                                )
+                                .testTag("recenter_map"),
                         ) {
                             Icon(Icons.Outlined.MyLocation, stringResource(R.string.recenter_map))
                         }
@@ -506,11 +540,11 @@ internal fun InteractiveLocationMap(
                     fun FollowFab() {
                         SmallFloatingActionButton(
                             onClick = { if (followTargetUid != null) following = !following },
-                            containerColor = if (following) OliveGreen else Paper,
-                            contentColor = if (following) Paper else Ink,
+                            containerColor = if (following) MaterialTheme.colorScheme.primary else fabSurfaceColor,
+                            contentColor = if (following) MaterialTheme.colorScheme.onPrimary else Ink,
                             modifier = Modifier
                                 .border(
-                                    BorderStroke(1.dp, if (following) OliveGreen else OliveOutline.copy(alpha = 0.55f)),
+                                    BorderStroke(1.dp, if (following) MaterialTheme.colorScheme.primary else OliveOutline),
                                     OlivePill,
                                 )
                                 .testTag("follow_user_location"),
@@ -529,7 +563,7 @@ internal fun InteractiveLocationMap(
                         ) {
                             if (showCompassControl) CompassFab()
                             RecenterFab()
-                            FollowFab()
+                            if (showFollowButton) FollowFab()
                         }
                     } else {
                         Column(
@@ -537,7 +571,7 @@ internal fun InteractiveLocationMap(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             RecenterFab()
-                            FollowFab()
+                            if (showFollowButton) FollowFab()
                         }
                     }
                 }
@@ -550,9 +584,9 @@ internal fun InteractiveLocationMap(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).fillMaxWidth()
                         .testTag("followed_user_coordinates"),
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = Paper,
+                    color = RaisedPaper,
                     contentColor = Ink,
-                    border = BorderStroke(1.dp, OliveOutline.copy(alpha = 0.55f)),
+                    border = BorderStroke(1.dp, OliveOutline),
                     shadowElevation = 6.dp,
                 ) {
                     Column(
@@ -560,11 +594,25 @@ internal fun InteractiveLocationMap(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(point.name, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(if (point.live && !point.lastKnown) R.string.organization_map_live else R.string.location_last_known),
-                            color = if (point.live && !point.lastKnown) OliveGreen else Muted,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .background(
+                                        if (point.live && !point.lastKnown) ComposeColor(0xFFE53935)
+                                        else ComposeColor(0xFFC52B25),
+                                        CircleShape,
+                                    ),
+                            )
+                            Text(
+                                stringResource(if (point.live && !point.lastKnown) R.string.organization_map_live else R.string.location_last_known),
+                                color = if (point.live && !point.lastKnown) androidx.compose.material3.MaterialTheme.colorScheme.primary else Muted,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
                         Text(
                             stringResource(R.string.incident_latitude) + ": " + point.latitude.toString(),
                             modifier = Modifier.testTag("followed_user_latitude"),
@@ -660,12 +708,15 @@ private fun CompassNeedleIcon(bearingDegrees: Float, contentDescription: String)
         modifier = Modifier.size(26.dp).semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
+        val needleShade = Muted
+        val needleNorth = MaterialTheme.colorScheme.error
+        val dialOutline = MaterialTheme.colorScheme.outline
         Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = -bearingDegrees }) {
             val cx = size.width / 2f; val cy = size.height / 2f
             val dialRadius = size.minDimension * 0.44f; val needleLength = size.minDimension * 0.36f; val halfWidth = size.minDimension * 0.14f
-            drawCircle(OliveGreen.copy(alpha = 0.28f), dialRadius, Offset(cx, cy), style = Stroke(width = 1.5.dp.toPx()))
-            drawPath(Path().apply { moveTo(cx, cy - needleLength); lineTo(cx + halfWidth, cy); lineTo(cx - halfWidth, cy); close() }, ComposeColor(0xFFD32F2F))
-            drawPath(Path().apply { moveTo(cx, cy + needleLength); lineTo(cx + halfWidth, cy); lineTo(cx - halfWidth, cy); close() }, Muted.copy(alpha = 0.72f))
+            drawCircle(dialOutline, dialRadius, Offset(cx, cy), style = Stroke(width = 1.5.dp.toPx()))
+            drawPath(Path().apply { moveTo(cx, cy - needleLength); lineTo(cx + halfWidth, cy); lineTo(cx - halfWidth, cy); close() }, needleNorth)
+            drawPath(Path().apply { moveTo(cx, cy + needleLength); lineTo(cx + halfWidth, cy); lineTo(cx - halfWidth, cy); close() }, needleShade.copy(alpha = 0.72f))
             drawCircle(ComposeColor.White, 2.dp.toPx(), Offset(cx, cy))
             drawCircle(OliveGreen, 1.dp.toPx(), Offset(cx, cy))
         }

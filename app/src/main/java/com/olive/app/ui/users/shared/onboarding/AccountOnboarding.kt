@@ -92,7 +92,7 @@ import com.olive.app.ui.shared.WalkthroughInWindowDialog
 internal fun RequirementBullet(text: String, met: Boolean, active: Boolean) {
     val color = when {
         !active -> MaterialTheme.colorScheme.onSurface
-        met -> OliveGreen
+        met -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.error
     }
     val status = stringResource(if (met) R.string.requirement_met_status else R.string.requirement_not_met_status)
@@ -119,7 +119,7 @@ internal fun RequirementBullet(text: String, met: Boolean, active: Boolean) {
             Icon(
                 Icons.Outlined.CheckCircle,
                 contentDescription = null,
-                tint = OliveGreen,
+                tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(14.dp)
             )
         }
@@ -205,11 +205,16 @@ internal fun OnboardingProgress(
             val stepOffsets =
                 naturalStepOffsets.map { it / naturalStepOffsets.last() * availableSpan }
             Box(Modifier.fillMaxWidth().height(104.dp)) {
+                val dark = LocalOliveDark.current
+                val drawSageGreen = if (dark) Color(0xFF394A34) else SageGreen
+                val drawOliveBrown = OliveBrown
+                val drawMossGreen = MossGreen
+                val drawLeafVein = MaterialTheme.colorScheme.primary.copy(alpha = .35f)
                 Canvas(Modifier.fillMaxSize()) {
                     val inset = 24.dp.toPx()
                     val middle = size.height / 2
                     drawLine(
-                        OliveBrown.copy(alpha = .7f), Offset(5.dp.toPx(), middle),
+                        drawOliveBrown.copy(alpha = .7f), Offset(5.dp.toPx(), middle),
                         Offset(inset, middle), 2.dp.toPx(), StrokeCap.Round
                     )
                     repeat(pages - 1) { index ->
@@ -217,8 +222,8 @@ internal fun OnboardingProgress(
                         val spacing = (stepOffsets[index + 1] - stepOffsets[index]).dp.toPx()
                         val end = start + spacing
                         val grown = index < page
-                        val stemColor = if (grown) OliveBrown else OliveBrown.copy(alpha = .7f)
-                        val leafColor = if (grown) MossGreen else SageGreen
+                        val stemColor = if (grown) drawOliveBrown else drawOliveBrown.copy(alpha = .7f)
+                        val leafColor = if (grown) drawMossGreen else drawSageGreen
                         val stem = Path().apply {
                             moveTo(start, middle)
                             cubicTo(
@@ -240,7 +245,8 @@ internal fun OnboardingProgress(
                                 (naturalStepOffsets[index + 1] - naturalStepOffsets[index]).dp.toPx(),
                                 sprig,
                                 stemColor,
-                                leafColor
+                                leafColor,
+                                drawLeafVein,
                             )
                         }
                     }
@@ -258,12 +264,14 @@ internal fun OnboardingProgress(
                     }
                     drawPath(
                         tip,
-                        OliveBrown.copy(alpha = .7f),
+                        drawOliveBrown.copy(alpha = .7f),
                         style = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round)
                     )
                     drawOnboardingLeaf(
                         Offset(size.width - 20.dp.toPx(), middle - 4.dp.toPx()),
-                        Offset(size.width - 5.dp.toPx(), middle - 26.dp.toPx()), SageGreen
+                        Offset(size.width - 5.dp.toPx(), middle - 26.dp.toPx()),
+                        drawSageGreen,
+                        drawLeafVein,
                     )
                     // Short curved stalks attach each numbered olive to the main branch.
                     repeat(pages) { index ->
@@ -279,7 +287,7 @@ internal fun OnboardingProgress(
                         }
                         drawPath(
                             stalk,
-                            OliveBrown,
+                            drawOliveBrown,
                             style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round)
                         )
                     }
@@ -321,7 +329,8 @@ private fun DrawScope.drawOnboardingSprig(
     spacing: Float,
     sprig: OnboardingSprig,
     stemColor: Color,
-    leafColor: Color
+    leafColor: Color,
+    veinColor: Color,
 ) {
     val reach = spacing * sprig.reach
     val rise = sprig.rise.dp.toPx()
@@ -341,12 +350,13 @@ private fun DrawScope.drawOnboardingSprig(
         cubicTo(first.x, first.y, second.x, second.y, tip.x, tip.y)
     }
     drawPath(sprigPath, stemColor, style = Stroke(1.dp.toPx(), cap = StrokeCap.Round))
-    drawOnboardingLeaf(point(.3f, .42f), point(.55f + sprig.lean, 1.3f), leafColor)
-    drawOnboardingLeaf(point(.58f, .83f), point(1.03f, .96f + sprig.lean), leafColor)
+    drawOnboardingLeaf(point(.3f, .42f), point(.55f + sprig.lean, 1.3f), leafColor, veinColor)
+    drawOnboardingLeaf(point(.58f, .83f), point(1.03f, .96f + sprig.lean), leafColor, veinColor)
     if (sprig.leafCount == 3) drawOnboardingLeaf(
         point(.74f, .95f),
         point(.94f + sprig.lean, .35f),
-        leafColor
+        leafColor,
+        veinColor,
     )
 }
 
@@ -357,8 +367,9 @@ private fun DrawScope.drawOnboardingSprig(
  * @param base Base supplied to [drawOnboardingLeaf].
  * @param tip Tip supplied to [drawOnboardingLeaf].
  * @param color Color supplied to [drawOnboardingLeaf].
+ * @param veinColor Vein color supplied to [drawOnboardingLeaf].
  */
-private fun DrawScope.drawOnboardingLeaf(base: Offset, tip: Offset, color: Color) {
+private fun DrawScope.drawOnboardingLeaf(base: Offset, tip: Offset, color: Color, veinColor: Color) {
     val direction = tip - base
     val side = Offset(-direction.y, direction.x) / direction.getDistance() * 4.dp.toPx()
     val leaf = Path().apply {
@@ -373,7 +384,7 @@ private fun DrawScope.drawOnboardingLeaf(base: Offset, tip: Offset, color: Color
     }
     drawPath(leaf, color)
     drawLine(
-        OliveGreen.copy(alpha = .35f),
+        veinColor,
         base,
         base + direction * .8f,
         .6.dp.toPx(),
@@ -425,18 +436,39 @@ internal class OnboardingBranchLayout(pages: Int) {
  */
 @Composable
 private fun OnboardingOlive(index: Int, done: Boolean, active: Boolean, stepOffset: Float) {
+    val dark = LocalOliveDark.current
     val oliveColor by animateColorAsState(
-        if (done) OliveGreen else PaleOlive,
+        when {
+            dark && done -> Color(0xFF4A6E3B)
+            dark && active -> Color(0xFF2B4224)
+            dark -> Color(0xFF1B241A)
+            done -> OliveGreen
+            active -> OliveLight.SageGreen
+            else -> Color(0xFFF3F6EE)
+        },
         tween(300),
         label = "step_fill_$index"
     )
     val borderColor by animateColorAsState(
-        if (done || active) OliveGreen else SoftGray,
+        when {
+            dark && done && active -> Color(0xFFEDF4E8)
+            dark && (done || active) -> MaterialTheme.colorScheme.primary
+            dark -> Color(0xFF53694D)
+            done || active -> MaterialTheme.colorScheme.primary
+            else -> Color(0xFF9EB095)
+        },
         tween(300),
         label = "step_border_$index"
     )
     val numberColor by animateColorAsState(
-        if (done) Paper else if (active) OliveGreen else Muted,
+        when {
+            dark && done -> Paper
+            dark && active -> Color(0xFFE4F4DA)
+            dark -> Color(0xFF93AB8B)
+            done -> Paper
+            active -> OliveLight.Ink
+            else -> Muted
+        },
         tween(300),
         label = "step_number_$index"
     )
@@ -451,7 +483,11 @@ private fun OnboardingOlive(index: Int, done: Boolean, active: Boolean, stepOffs
         label = "step_height_$index"
     )
     val borderWidth by animateDpAsState(
-        if (active) 2.dp else 1.dp,
+        when {
+            active -> 2.5.dp
+            done -> 1.5.dp
+            else -> 1.dp
+        },
         tween(250),
         label = "step_border_width_$index"
     )
@@ -469,7 +505,8 @@ private fun OnboardingOlive(index: Int, done: Boolean, active: Boolean, stepOffs
         ) {
             Box(Modifier.rotate(-oliveAngle), contentAlignment = Alignment.Center) {
                 Text(
-                    "${index + 1}", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    "${index + 1}",
+                    fontWeight = if (done || active) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
                     color = numberColor
                 )
             }

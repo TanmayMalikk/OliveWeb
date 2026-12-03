@@ -11,20 +11,38 @@ import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import com.olive.app.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -35,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.olive.app.security.InputPolicy
 import com.olive.app.ui.users.user.account.*
 import androidx.compose.ui.semantics.semantics
@@ -48,7 +67,17 @@ import kotlin.time.Duration.Companion.milliseconds
 
 
 /**
- * ALL ACCOUNT TYPES: role selection routes each person into the correct onboarding path. USER and SAFE CONTACT can create accounts here; STAFF and ADMIN use administrator-issued logins. UI sizing/text: the role menu inherits FormColumn spacing; descriptions intentionally use bodySmall and Muted so long translations can wrap.
+ * Returns the Material icon representing the given [AccountRole] on the Welcome screen.
+ */
+private fun welcomeRoleIcon(role: AccountRole): ImageVector = when (role) {
+    AccountRole.USER -> Icons.Outlined.PersonOutline
+    AccountRole.SAFE_CONTACT -> Icons.Outlined.Group
+    AccountRole.STAFF -> Icons.Outlined.SupportAgent
+    AccountRole.ADMIN -> Icons.Outlined.Badge
+}
+
+/**
+ * ALL ACCOUNT TYPES: role selection routes each person into the correct onboarding path. USER and SAFE CONTACT can create accounts here; STAFF and ADMIN use administrator-issued logins.
  *
  * @param session Shared session view model owning application state and actions.
  */
@@ -57,77 +86,302 @@ import kotlin.time.Duration.Companion.milliseconds
 internal fun Welcome(session: SessionViewModel) {
     val uiText = rememberResourceText()
     var roleOpen by remember { mutableStateOf(false) }
-    FormColumn {
-        Heading(
-            uiText(R.string.welcome),
-            uiText(R.string.first_choose_what_kind_of_account_you_use),
-            if (session.account.role in setOf(
-                    AccountRole.STAFF,
-                    AccountRole.ADMIN
-                )
-            ) uiText(R.string.olive_tree) else uiText(R.string.olive_branch)
-        )
-        ModeNotice(session)
-        ExposedDropdownMenuBox(expanded = roleOpen, onExpandedChange = { roleOpen = !roleOpen }) {
-            OutlinedTextField(
-                value = session.account.role.localizedTitle(uiText),
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(stringResource(R.string.account_type)) },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(roleOpen) },
-                modifier = Modifier.fillMaxWidth()
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                    .semantics { stateDescription = uiText(if (roleOpen) R.string.role_picker_expanded else R.string.role_picker_collapsed) }
-                    .testTag("account_role")
-            )
-            ExposedDropdownMenu(expanded = roleOpen, onDismissRequest = { roleOpen = false }) {
-                AccountRole.entries.forEach { role ->
-                    DropdownMenuItem(
-                        text = {
-                            Column {
-                                Text(role.localizedTitle(uiText))
+    val role = session.account.role
+    val dark = LocalOliveDark.current
+    val isOrg = role in setOf(AccountRole.STAFF, AccountRole.ADMIN)
+    val scrollState = rememberScrollState()
+    val headingFocus = remember { FocusRequester() }
+    // Moves TalkBack focus to the Welcome heading when the screen opens.
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        headingFocus.requestFocusSafely()
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val hasBoundedHeight = constraints.hasBoundedHeight
+        val minContentHeight = (maxHeight - 80.dp).coerceAtLeast(0.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .oliveScrollbar(scrollState)
+                .verticalScroll(scrollState)
+                .padding(horizontal = 24.dp)
+                .padding(top = 56.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .then(if (hasBoundedHeight) Modifier.heightIn(min = minContentHeight) else Modifier),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Surface(
+                        shape = oliveCorners(22.dp),
+                        color = if (dark) MaterialTheme.colorScheme.surfaceContainerHigh else OliveLight.PaleOlive,
+                        border = BorderStroke(
+                            1.dp,
+                            if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f) else OliveLight.SageGreen
+                        ),
+                        shadowElevation = if (dark) 0.dp else 2.dp,
+                    ) {
+                        Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
+                            Image(
+                                painter = painterResource(R.drawable.welcome_olive_logo),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(58.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (isOrg) uiText(R.string.olive_tree) else uiText(R.string.olive_branch),
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = uiText(R.string.welcome),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .focusRequester(headingFocus)
+                            .focusable()
+                            .semantics { heading() },
+                    )
+                    Text(
+                        text = uiText(R.string.first_choose_what_kind_of_account_you_use),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Muted,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                ModeNotice(session)
+                OliveCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = oliveCorners(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (dark) MaterialTheme.colorScheme.surfaceContainer else ElevatedPaper,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    border = BorderStroke(
+                        1.dp,
+                        if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f) else OliveLight.SoftGray
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        ExposedDropdownMenuBox(
+                            expanded = roleOpen,
+                            onExpandedChange = { roleOpen = !roleOpen },
+                        ) {
+                            OutlinedTextField(
+                                value = role.localizedTitle(uiText),
+                                onValueChange = {},
+                                readOnly = true,
+                                singleLine = true,
+                                shape = oliveCorners(14.dp),
+                                colors = oliveTextFieldColors(),
+                                label = { Text(stringResource(R.string.account_type)) },
+                                leadingIcon = {
+                                    Icon(
+                                        welcomeRoleIcon(role),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(roleOpen) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .semantics {
+                                        stateDescription = uiText(
+                                            if (roleOpen) R.string.role_picker_expanded else R.string.role_picker_collapsed
+                                        )
+                                    }
+                                    .testTag("account_role"),
+                            )
+                            ExposedDropdownMenu(
+                                expanded = roleOpen,
+                                onDismissRequest = { roleOpen = false },
+                            ) {
+                                AccountRole.entries.forEach { option ->
+                                    DropdownMenuItem(
+                                        leadingIcon = {
+                                            Icon(
+                                                welcomeRoleIcon(option),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                            )
+                                        },
+                                        trailingIcon = if (option == role) {
+                                            {
+                                                Icon(
+                                                    Icons.Outlined.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                )
+                                            }
+                                        } else null,
+                                        text = {
+                                            Column {
+                                                Text(option.localizedTitle(uiText))
+                                                Text(
+                                                    option.localizedDescription(uiText),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = Muted,
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            session.account.selectRole(option)
+                                            roleOpen = false
+                                        },
+                                        modifier = Modifier.testTag("role_${option.name.lowercase()}"),
+                                    )
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = oliveCorners(14.dp),
+                            color = if (dark) MaterialTheme.colorScheme.surfaceContainerHigh else OliveLight.WarmWhite,
+                            border = BorderStroke(
+                                1.dp,
+                                if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f) else OliveLight.LightSage
+                            ),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    welcomeRoleIcon(role),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
                                 Text(
-                                    role.localizedDescription(
-                                        uiText
-                                    ), style = MaterialTheme.typography.bodySmall, color = Muted
+                                    text = role.localizedDescription(uiText),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
-                        },
-                        onClick = {
-                            session.account.selectRole(role)
-                            roleOpen = false
-                        },
-                        modifier = Modifier.testTag("role_${role.name.lowercase()}")
-                    )
+                        }
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (dark) 0.35f else 0.45f)
+                        )
+                        // Users and safe contacts can create accounts here; organization accounts are created by an admin.
+                        if (role == AccountRole.USER || role == AccountRole.SAFE_CONTACT) {
+                            Button(
+                                onClick = session.account::chooseNew,
+                                enabled = !session.account.busy,
+                                shape = oliveCorners(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .testTag("new_user"),
+                            ) {
+                                Icon(
+                                    Icons.Outlined.PersonAdd,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    stringResource(R.string.create_a_new_account),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = session.account::chooseReturning,
+                                enabled = !session.account.busy,
+                                shape = oliveCorners(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .testTag("returning_user"),
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Outlined.Login,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    stringResource(R.string.sign_in_to_an_existing_account),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                )
+                            }
+                        } else {
+                            Text(
+                                uiText(
+                                    R.string.ui_value_accounts_are_created_by_an_administrator_sign_in_with_your_,
+                                    role.localizedTitle(uiText),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Muted,
+                            )
+                            Button(
+                                onClick = session.account::chooseReturning,
+                                enabled = !session.account.busy,
+                                shape = oliveCorners(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .testTag("returning_user"),
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Outlined.Login,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    stringResource(R.string.sign_in),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                )
+                            }
+                        }
+                        Status(session)
+                    }
+                }
+                if (role == AccountRole.USER) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Icon(
+                            Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = Muted,
+                            modifier = Modifier.padding(top = 2.dp).size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.use_quick_exit_from_any_page_to_lock_this_area_and_return_to_your_cover_app),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted,
+                            textAlign = TextAlign.Start,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
-        // Users and safe contacts can create accounts here; organization accounts are created by an admin.
-        if (session.account.role == AccountRole.USER || session.account.role == AccountRole.SAFE_CONTACT) {
-            Button(
-                onClick = session.account::chooseNew,
-                enabled = !session.account.busy,
-                modifier = Modifier.fillMaxWidth().testTag("new_user")
-            ) { Text(stringResource(R.string.create_a_new_account)) }
-            OutlinedButton(
-                onClick = session.account::chooseReturning,
-                enabled = !session.account.busy,
-                modifier = Modifier.fillMaxWidth().testTag("returning_user")
-            ) { Text(stringResource(R.string.sign_in_to_an_existing_account)) }
-        } else {
-            Text(
-                uiText(
-                    R.string.ui_value_accounts_are_created_by_an_administrator_sign_in_with_your_,
-                    session.account.role.localizedTitle(uiText)
-                ), color = Muted
-            )
-            Button(
-                onClick = session.account::chooseReturning,
-                enabled = !session.account.busy,
-                modifier = Modifier.fillMaxWidth().testTag("returning_user")
-            ) { Text(stringResource(R.string.sign_in)) }
-        }
-        Status(session)
     }
 }
 
@@ -517,7 +771,7 @@ internal fun SystemPinPrompt(session: SessionViewModel, challenge: Int) {
         // The cover editor can finish hiding its IME after the PIN editor has taken focus.
         for (attempt in 0 until 4) {
             if (attempt > 0 && imeInsets.getBottom(density) > 0) break
-            if (focus.requestFocus()) {
+            if (focus.requestFocusSafely()) {
                 withFrameNanos { }
                 keyboard.show()
             }

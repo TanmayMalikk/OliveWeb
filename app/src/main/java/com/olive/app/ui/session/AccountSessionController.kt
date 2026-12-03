@@ -613,7 +613,7 @@ internal class SessionPrivacy(private val runtime: SessionRuntime) {
             with(state) {
                 if (screen != SessionScreen.Safe || accountRole != AccountRole.USER) return
                 lastTouchAt = SystemClock.elapsedRealtime()
-                idleCountdownSeconds = null
+                if (idleCountdownSeconds != null) idleCountdownSeconds = null
             }
         }
     }
@@ -626,13 +626,18 @@ internal class SessionPrivacy(private val runtime: SessionRuntime) {
     fun captureDetected(kind: String) {
         with(runtime) {
             with(state) {
+                val isScreenshot = kind.equals("Screenshot", ignoreCase = true)
+                if (accountRole == AccountRole.USER && screen == SessionScreen.Cover && isScreenshot) return
                 if (privacyBlackout) return
                 val uid = enrollment?.uid
+                val switchedToCover = accountRole == AccountRole.USER && screen != SessionScreen.Cover
                 if (accountRole == AccountRole.USER) navigation.quickExit()
-                privacyBlackout = true
-                if (kind == "Screenshot") scope.launch {
-                    delay(1_500.milliseconds)
-                    privacyBlackout = false
+                if (!(isScreenshot && switchedToCover)) {
+                    privacyBlackout = true
+                    if (isScreenshot) scope.launch {
+                        delay(1_500.milliseconds)
+                        privacyBlackout = false
+                    }
                 }
                 if (uid == null) return
                 scope.launch(Dispatchers.IO) {

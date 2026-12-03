@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
@@ -45,11 +46,13 @@ import com.olive.app.ui.shared.DistanceGreen
 import com.olive.app.ui.shared.EatenBrown
 import com.olive.app.ui.shared.FatPlum
 import com.olive.app.ui.shared.FatPlumLight
+import com.olive.app.ui.shared.FitnessAccent
 import com.olive.app.ui.shared.FitnessDarkCard
+import com.olive.app.ui.shared.FitnessSurface
 import com.olive.app.ui.shared.Ink
 import com.olive.app.ui.shared.LightSage
+import com.olive.app.ui.shared.LocalOliveDark
 import com.olive.app.ui.shared.Muted
-import com.olive.app.ui.shared.OliveGreen
 import com.olive.app.ui.shared.Paper
 import com.olive.app.ui.shared.ProteinGreen
 import com.olive.app.ui.shared.ProteinLime
@@ -85,98 +88,136 @@ private data class ChartAxisScale(
  */
 @Composable
 internal fun FitnessHistoryCharts(days: List<FitnessHistoryDay>) {
-    val stepsUnit = stringResource(R.string.fitness_steps_unit)
-    val kilometresUnit = stringResource(R.string.fitness_kilometres_unit)
-    val kilocaloriesUnit = stringResource(R.string.fitness_kilocalories_unit)
-    val gramsUnit = stringResource(R.string.fitness_grams_unit)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(R.string.fitness_history_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = Ink,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = stringResource(R.string.fitness_history_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Muted,
-            )
-        }
+        FitnessHistoryHeader()
+        FitnessStepsHistoryCard(days)
+        FitnessDistanceHistoryCard(days)
+        FitnessCaloriesHistoryCard(days)
+        FitnessMacrosHistoryCard(days)
+    }
+}
 
-        HistoryLineChartCard(
-            title = stringResource(R.string.fitness_steps),
-            unit = stepsUnit,
-            days = days,
-            series = listOf(
-                HistorySeries(
-                    stringResource(R.string.fitness_steps),
-                    OliveGreen,
-                    days.map { it.steps.toFloat() },
-                )
-            ),
-            valueText = { it.roundToInt().toString() },
-            useBars = true,
+/**
+ * Emits the fitness history header and each chart card as individual lazy items so charts compose on scroll.
+ *
+ * @receiver The lazy list scope receiving the chart items.
+ * @param days Collection of days values to process.
+ */
+internal fun LazyListScope.fitnessHistoryCharts(days: List<FitnessHistoryDay>) {
+    item(key = "history_header") { FitnessHistoryHeader() }
+    item(key = "history_steps") { FitnessStepsHistoryCard(days) }
+    item(key = "history_distance") { FitnessDistanceHistoryCard(days) }
+    item(key = "history_calories") { FitnessCaloriesHistoryCard(days) }
+    item(key = "history_macros") { FitnessMacrosHistoryCard(days) }
+}
+
+@Composable
+private fun FitnessHistoryHeader() {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.fitness_history_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = Ink,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() },
         )
-        HistoryLineChartCard(
-            title = stringResource(R.string.distance),
-            unit = kilometresUnit,
-            days = days,
-            series = listOf(
-                HistorySeries(
-                    stringResource(R.string.distance),
-                    DistanceGreen,
-                    days.map(FitnessHistoryDay::distanceKm),
-                )
-            ),
-            valueText = { String.format(Locale.ROOT, "%.2f", it) },
-            useBars = true,
-        )
-        HistoryLineChartCard(
-            title = stringResource(R.string.calories),
-            unit = kilocaloriesUnit,
-            days = days,
-            series = listOf(
-                HistorySeries(
-                    stringResource(R.string.fitness_calories_burned),
-                    BurnedOrange,
-                    days.map(FitnessHistoryDay::caloriesBurned),
-                ),
-                HistorySeries(
-                    stringResource(R.string.fitness_calories_eaten),
-                    EatenBrown,
-                    days.map(FitnessHistoryDay::caloriesEaten),
-                ),
-            ),
-            valueText = { it.roundToInt().toString() },
-            useBars = true,
-        )
-        HistoryLineChartCard(
-            title = stringResource(R.string.fitness_macros),
-            unit = gramsUnit,
-            days = days,
-            series = listOf(
-                HistorySeries(
-                    stringResource(R.string.protein),
-                    ProteinGreen,
-                    days.map(FitnessHistoryDay::proteinGrams),
-                ),
-                HistorySeries(
-                    stringResource(R.string.fitness_carbs),
-                    CarbohydrateGold,
-                    days.map(FitnessHistoryDay::carbohydrateGrams),
-                ),
-                HistorySeries(
-                    stringResource(R.string.fat),
-                    FatPlum,
-                    days.map(FitnessHistoryDay::fatGrams),
-                ),
-            ),
-            valueText = { it.roundToInt().toString() },
-            useBars = false,
+        Text(
+            text = stringResource(R.string.fitness_history_description),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Muted,
         )
     }
+}
+
+@Composable
+private fun FitnessStepsHistoryCard(days: List<FitnessHistoryDay>) {
+    val stepsUnit = stringResource(R.string.fitness_steps_unit)
+    HistoryLineChartCard(
+        title = stringResource(R.string.fitness_steps),
+        unit = stepsUnit,
+        days = days,
+        series = listOf(
+            HistorySeries(
+                stringResource(R.string.fitness_steps),
+                FitnessAccent,
+                days.map { it.steps.toFloat() },
+            )
+        ),
+        valueText = { it.roundToInt().toString() },
+        useBars = true,
+    )
+}
+
+@Composable
+private fun FitnessDistanceHistoryCard(days: List<FitnessHistoryDay>) {
+    val kilometresUnit = stringResource(R.string.fitness_kilometres_unit)
+    HistoryLineChartCard(
+        title = stringResource(R.string.distance),
+        unit = kilometresUnit,
+        days = days,
+        series = listOf(
+            HistorySeries(
+                stringResource(R.string.distance),
+                DistanceGreen,
+                days.map(FitnessHistoryDay::distanceKm),
+            )
+        ),
+        valueText = { String.format(Locale.ROOT, "%.2f", it) },
+        useBars = true,
+    )
+}
+
+@Composable
+private fun FitnessCaloriesHistoryCard(days: List<FitnessHistoryDay>) {
+    val kilocaloriesUnit = stringResource(R.string.fitness_kilocalories_unit)
+    HistoryLineChartCard(
+        title = stringResource(R.string.calories),
+        unit = kilocaloriesUnit,
+        days = days,
+        series = listOf(
+            HistorySeries(
+                stringResource(R.string.fitness_calories_burned),
+                BurnedOrange,
+                days.map(FitnessHistoryDay::caloriesBurned),
+            ),
+            HistorySeries(
+                stringResource(R.string.fitness_calories_eaten),
+                EatenBrown,
+                days.map(FitnessHistoryDay::caloriesEaten),
+            ),
+        ),
+        valueText = { it.roundToInt().toString() },
+        useBars = true,
+    )
+}
+
+@Composable
+private fun FitnessMacrosHistoryCard(days: List<FitnessHistoryDay>) {
+    val gramsUnit = stringResource(R.string.fitness_grams_unit)
+    HistoryLineChartCard(
+        title = stringResource(R.string.fitness_macros),
+        unit = gramsUnit,
+        days = days,
+        series = listOf(
+            HistorySeries(
+                stringResource(R.string.protein),
+                ProteinGreen,
+                days.map(FitnessHistoryDay::proteinGrams),
+            ),
+            HistorySeries(
+                stringResource(R.string.fitness_carbs),
+                CarbohydrateGold,
+                days.map(FitnessHistoryDay::carbohydrateGrams),
+            ),
+            HistorySeries(
+                stringResource(R.string.fat),
+                FatPlum,
+                days.map(FitnessHistoryDay::fatGrams),
+            ),
+        ),
+        valueText = { it.roundToInt().toString() },
+        useBars = false,
+    )
 }
 
 /**
@@ -228,7 +269,7 @@ private fun HistoryLineChartCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Paper),
+        colors = CardDefaults.cardColors(containerColor = FitnessSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(
@@ -348,6 +389,11 @@ private fun HistoryChart(
             }
         }
         Spacer(Modifier.width(8.dp))
+        val chartGridColor = if (LocalOliveDark.current) {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f)
+        } else {
+            LightSage.copy(alpha = 0.7f)
+        }
         Canvas(
             modifier = Modifier.weight(1f).fillMaxHeight().clearAndSetSemantics {
                 contentDescription = description
@@ -363,7 +409,7 @@ private fun HistoryChart(
             axisLabels.forEachIndexed { index, _ ->
                 val y = verticalPadding + chartHeight * index / (axisLabels.size - 1).coerceAtLeast(1).toFloat()
                 drawLine(
-                    color = LightSage.copy(alpha = 0.7f),
+                    color = chartGridColor,
                     start = Offset(horizontalPadding, y),
                     end = Offset(size.width - horizontalPadding, y),
                     strokeWidth = 1.dp.toPx(),

@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -64,7 +65,9 @@ import com.google.mlkit.vision.common.InputImage
 import com.olive.app.R
 import com.olive.app.ocr.PaddleOcrManager
 import com.olive.app.ui.shared.LoadingSkeleton
+import com.olive.app.ui.shared.LocalOliveDark
 import com.olive.app.ui.shared.Muted
+import com.olive.app.ui.shared.RaisedPaper
 import com.olive.app.ui.shared.SkeletonLayout
 import java.io.File
 import java.util.UUID
@@ -94,12 +97,19 @@ internal fun ManualFoodEntryDialog(onDismiss: () -> Unit, onContinue: (Nutrition
     // Empty labels stay visually lighter than entered values; the outline identifies missing inputs.
     val hintColor = Muted
     val fieldColors = OutlinedTextFieldDefaults.colors(
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
         unfocusedLabelColor = hintColor,
         focusedLabelColor = hintColor,
         errorLabelColor = hintColor,
         unfocusedPlaceholderColor = hintColor,
         focusedPlaceholderColor = hintColor,
         errorPlaceholderColor = hintColor,
+        disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+        disabledBorderColor = MaterialTheme.colorScheme.outline,
+        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     val context = LocalContext.current
     val camera = rememberNutritionCamera(onPhoto = { bytes ->
@@ -114,7 +124,9 @@ internal fun ManualFoodEntryDialog(onDismiss: () -> Unit, onContinue: (Nutrition
     }, onError = { scanning = false; scanMessage = R.string.nutrition_scan_failed })
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.padding(16.dp).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.9f).testTag("manual_food_dialog"),
-            shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface) {
+            shape = MaterialTheme.shapes.extraLarge,
+            color = RaisedPaper,
+            border = if (LocalOliveDark.current) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)) else null) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.nutrition_manual_short), style = MaterialTheme.typography.titleLarge,
@@ -626,7 +638,7 @@ internal enum class FoodLibrarySection(val label: Int) {
 internal fun rememberSavedFoods(library: FitnessFoodLibrary?): List<SavedFood> {
     var saved by remember(library) { mutableStateOf(library?.savedFoods().orEmpty()) }
     DisposableEffect(library) {
-        val observer = library?.observeSavedFoods { saved = it }
+        val observer = library?.observeSavedFoods(emitInitial = false) { saved = it }
         onDispose { observer?.close() }
     }
     return saved

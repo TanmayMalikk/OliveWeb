@@ -45,16 +45,17 @@ export default function Settings() {
     return () => window.clearTimeout(timer);
   }, [copied]);
   return (
-    <div className="settings-grid">
+    <div className="settings-sections">
       {notice && (
         <div className="status-banner status-success full" role="status">
           <span>{notice}</span>
           <Button variant="quiet" onClick={() => setNotice("")}>Dismiss</Button>
         </div>
       )}
-      {p.role === "USER" && (
-        <section className="panel" data-walkthrough-id="settings-privacy">
-          <h2>Privacy</h2>
+      <div className="settings-row settings-row-compact">
+        {p.role === "USER" && (
+          <section className="panel" data-walkthrough-id="settings-privacy">
+            <h2>Privacy</h2>
           <label className="field">
             <span>Idle lock delay</span>
             <select
@@ -75,34 +76,27 @@ export default function Settings() {
           </label>
         </section>
       )}
-      <section className="panel" data-walkthrough-id="settings-entry-link">
-        <h2>Personal entry link</h2>
-        <p>
-          Your link opens an entry gate. A password or enrolled-browser PIN is
-          still required.
-        </p>
-        {link && (
-          <>
-            <Field label="Personal entry link" value={link} readOnly />
-            <Button
-              variant="outline"
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(link)
-                  .then(() => setCopied(true))
-                  .catch(() => {})
-              }
-            >
-              <Copy size={16} />
-              {copied ? "Copied" : "Copy link"}
-            </Button>
-          </>
-        )}
-        <Button variant="quiet" onClick={() => setConfirmRotation(true)}>
-          <RefreshCw size={16} /> Create a replacement link
-        </Button>
-      </section>
-      <section className="panel" data-walkthrough-id="settings-password">
+        <section className="panel" data-walkthrough-id="settings-account-sync">
+          <h2>Account sync</h2>
+          <p>
+            {s.cloudMode
+              ? "Your profile, notes, contacts, and activity sync with Android."
+              : "This account’s data is stored in this browser. It is separate from your Android account."}
+          </p>
+          <Button
+            variant="outline"
+            disabled={s.busy}
+            onClick={() => void s.perform(s.refresh)}
+          >
+            <RefreshCw size={16} /> Refresh account
+          </Button>
+          <p className="help-note">
+            {s.profile?.role === "USER" ? "Quick Exit does not clear browser history or prevent screen recording." : "Keep access to your account secure."}
+          </p>
+        </section>
+      </div>
+      <div className="settings-row settings-row-forms">
+        <section className="panel" data-walkthrough-id="settings-password">
         <h2>Account password</h2>
         <Form
           onSubmit={async (data, form) => {
@@ -158,9 +152,7 @@ export default function Settings() {
           </Button>
         </Form>
       </section>
-      <PasswordRecoveryCard onNotice={setNotice} />
       {p.role === "USER" && (
-        <>
           <section className="panel" data-walkthrough-id="settings-browser-pin">
             <h2>Browser PIN</h2>
             <Form
@@ -217,6 +209,40 @@ export default function Settings() {
               </Button>
             </Form>
           </section>
+      )}
+      </div>
+      <div className="settings-row settings-row-access">
+        <section className="panel" data-walkthrough-id="settings-entry-link">
+          <h2>Personal entry link</h2>
+          <p>
+            Your link opens an entry gate. A password or enrolled-browser PIN is
+            still required.
+          </p>
+          {link && (
+            <Field label="Personal entry link" value={link} readOnly />
+          )}
+          <div className="toolbar-actions">
+            {link && (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  void navigator.clipboard
+                    .writeText(link)
+                    .then(() => setCopied(true))
+                    .catch(() => {})
+                }
+              >
+                <Copy size={16} />
+                {copied ? "Copied" : "Copy link"}
+              </Button>
+            )}
+            <Button variant="quiet" onClick={() => setConfirmRotation(true)}>
+              <RefreshCw size={16} /> Create a replacement link
+            </Button>
+          </div>
+        </section>
+        <PasswordRecoveryCard onNotice={setNotice} />
+        {p.role === "USER" && (
           <section className="panel" data-walkthrough-id="settings-android-trigger">
             <h2>Android cover trigger</h2>
             <p>
@@ -257,26 +283,8 @@ export default function Settings() {
               </Button>
             </Form>
           </section>
-        </>
-      )}
-      <section className="panel" data-walkthrough-id="settings-account-sync">
-        <h2>Account sync</h2>
-        <p>
-          {s.cloudMode
-            ? "Your profile, notes, contacts, and activity sync with Android."
-            : "This account’s data is stored in this browser. It is separate from your Android account."}
-        </p>
-        <Button
-          variant="outline"
-          disabled={s.busy}
-          onClick={() => void s.perform(s.refresh)}
-        >
-          <RefreshCw size={16} /> Refresh account
-        </Button>
-        <p className="help-note">
-          {s.profile?.role === "USER" ? "Quick Exit does not clear browser history or prevent screen recording." : "Keep access to your account secure."}
-        </p>
-      </section>
+        )}
+      </div>
       {confirmRotation && (
         <Modal
           title="Replace your personal link?"

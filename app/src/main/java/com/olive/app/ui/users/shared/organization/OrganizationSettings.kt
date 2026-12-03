@@ -85,24 +85,31 @@ internal fun OrganizationSettings(session: SessionViewModel, onBack: () -> Unit)
         }
     }
     OlivePrivateDesign {
-        Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, uiText(R.string.ui_back))
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, uiText(R.string.ui_back))
+                    }
+                    SettingsHeading(Modifier.weight(1f))
                 }
-                SettingsHeading(Modifier.weight(1f))
-            }
-            SecondaryScrollableTabRow(selectedTabIndex = accountSettingsTabs.indexOf(selectedTab), edgePadding = 8.dp) {
-                accountSettingsTabs.forEach { tab ->
-                    Tab(selected = selectedTab == tab, onClick = { selectedTab = tab },
-                        modifier = Modifier.testTag(tab.tag), text = { Text(uiText(tab.label)) })
+                SecondaryScrollableTabRow(
+                    selectedTabIndex = accountSettingsTabs.indexOf(selectedTab),
+                    edgePadding = 8.dp,
+                ) {
+                    accountSettingsTabs.forEach { tab ->
+                        Tab(selected = selectedTab == tab, onClick = { selectedTab = tab },
+                            modifier = Modifier.testTag(tab.tag), text = { Text(uiText(tab.label)) })
+                    }
                 }
-            }
-            FormColumn(scrollResetKey = selectedTab) {
-                when (selectedTab) {
-                    SettingsCategory.Permissions -> SafePermissionsSettings()
-                    SettingsCategory.Profile -> SettingsSection(uiText(R.string.settings_category_profile)) {
-                        Field(
+                FormColumn(scrollResetKey = selectedTab) {
+                    when (selectedTab) {
+                        SettingsCategory.Permissions -> SafePermissionsSettings()
+                        SettingsCategory.Profile -> SettingsSection(uiText(R.string.settings_category_profile)) {
+                            Field(
                             uiText(R.string.full_name),
                             fullName,
                             "organization_settings_name",
@@ -228,6 +235,10 @@ internal fun OrganizationSettings(session: SessionViewModel, onBack: () -> Unit)
                 Status(session)
                 AppVersionFooter()
             }
+            }
+            com.olive.app.ui.shared.AppearancePullChain(
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp),
+            )
         }
     }
 }
@@ -363,9 +374,9 @@ internal fun OrganizationMap(session: SessionViewModel, onBack: () -> Unit, init
         Surface(
             modifier = Modifier.align(Alignment.TopStart).padding(12.dp).widthIn(max = 280.dp),
             shape = MaterialTheme.shapes.large,
-            color = Paper,
+            color = RaisedPaper,
             contentColor = Ink,
-            border = BorderStroke(1.dp, OliveOutline.copy(alpha = 0.55f)),
+            border = BorderStroke(1.dp, OliveOutline),
             shadowElevation = 4.dp,
         ) {
             Row(
@@ -388,9 +399,9 @@ internal fun OrganizationMap(session: SessionViewModel, onBack: () -> Unit, init
             Surface(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
-                color = Paper,
+                color = RaisedPaper,
                 contentColor = Ink,
-                border = BorderStroke(1.dp, OliveOutline.copy(alpha = 0.55f)),
+                border = BorderStroke(1.dp, OliveOutline),
                 shadowElevation = 4.dp,
             ) {
                 AccessibleMessage(

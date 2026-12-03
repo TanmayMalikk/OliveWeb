@@ -1,6 +1,7 @@
 package com.olive.app.location
 
 import android.Manifest
+import android.app.Notification
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -9,6 +10,10 @@ import android.os.Looper
 import com.google.android.gms.location.*
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.database.*
+import com.olive.app.R
+import com.olive.app.data.account.AccountRole
+import com.olive.app.data.account.CoverType
+import com.olive.app.notification.CoverNotificationIdentity
 import com.olive.app.security.EncryptionUtils
 import com.olive.app.support.TestAndroidKeyStore
 import org.json.JSONObject
@@ -50,8 +55,11 @@ class LiveLocationServiceLifecycleTest {
             }
             `when`(database.reference).thenReturn(ref(""))
             var callback: LocationCallback? = null
+            var capturedRequest: LocationRequest? = null
             `when`(fused.requestLocationUpdates(any<LocationRequest>() ?: LocationRequest.Builder(1000).build(), any<LocationCallback>() ?: object:LocationCallback(){}, any<Looper>() ?: Looper.getMainLooper())).thenAnswer {
-                callback = it.getArgument(1); Tasks.forResult<Void>(null)
+                capturedRequest = it.getArgument(0)
+                callback = it.getArgument(1)
+                Tasks.forResult<Void>(null)
             }
             mockStatic(LocationServices::class.java).use { locationServices ->
                 locationServices.`when`<FusedLocationProviderClient> { LocationServices.getFusedLocationProviderClient(any<Context>()) }.thenReturn(fused)
@@ -71,8 +79,10 @@ class LiveLocationServiceLifecycleTest {
                         .putExtra(LiveLocationService.EXPIRES_AT, System.currentTimeMillis()+60000).putExtra(LiveLocationService.RESET_TRAIL, true)
                     assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(command,0,1))
                     assertNull(service.onBind(null))
+                    assertEquals(1_000L, capturedRequest?.intervalMillis)
                     assertNotNull("Database root was not resolved: " + mockingDetails(database).invocations, LiveLocationService::class.java.getDeclaredField("rootReference").apply { isAccessible=true }.get(service))
-                    val first = Location("fixture").apply { latitude=53.0; longitude=-113.0; accuracy=5f }
+                    val baseTime = System.currentTimeMillis()
+                    val first = Location("fixture").apply { latitude=53.0; longitude=-113.0; accuracy=5f; time=baseTime }
                     callback!!.onLocationResult(LocationResult.create(listOf(first)))
                     shadowOf(Looper.getMainLooper()).idle()
                     assertEquals(1, updates.size)
@@ -81,10 +91,16 @@ class LiveLocationServiceLifecycleTest {
                     val decoded = JSONObject(EncryptionUtils.decryptText(row["ciphertext"] as String,key))
                     assertEquals("Synthetic user", decoded.getString("name"))
                     assertEquals(53.0, decoded.getDouble("latitude"),0.0)
-                    callback!!.onLocationResult(LocationResult.create(listOf(first)))
+                    // Stationary jitter (6m drift / 60m poor-accuracy spike) must not upload or extend trail.
+                    callback!!.onLocationResult(LocationResult.create(listOf(Location(first).apply { latitude=53.00005; accuracy=6f; time=baseTime + 1_000 })))
+                    callback!!.onLocationResult(LocationResult.create(listOf(Location(first).apply { latitude=53.0003; accuracy=60f; time=baseTime + 2_000 })))
+                    shadowOf(Looper.getMainLooper()).idle()
                     assertEquals(1, updates.size)
-                    callback!!.onLocationResult(LocationResult.create(listOf(Location(first).apply { latitude=53.001 })))
+                    // Genuine movement uploads with trail entry.
+                    callback!!.onLocationResult(LocationResult.create(listOf(Location(first).apply { latitude=53.001; accuracy=5f; speed=1.5f; time=baseTime + 3_000 })))
+                    shadowOf(Looper.getMainLooper()).idle()
                     assertEquals(2, updates.size)
+                    assertTrue(updates.last().keys.any { it.startsWith("liveLocationTrails/owner/") })
                     assertEquals(Service.START_REDELIVER_INTENT,service.onStartCommand(Intent().setAction(LiveLocationService.PING),0,2))
                     assertEquals(Service.START_NOT_STICKY,service.onStartCommand(Intent().setAction(LiveLocationService.STOP),0,3))
                     assertNull(LiveLocationKeyStore(service).load("owner"))
@@ -102,6 +118,55 @@ class LiveLocationServiceLifecycleTest {
             assertEquals(Service.START_NOT_STICKY,service.onStartCommand(null,0,1))
             assertFalse(service.getSharedPreferences("olive_location_sharing",0).getBoolean("live_active",true))
             service.onDestroy()
+        }
+    }
+
+    @Test
+    fun locationServicesUseCoverSpecificNotificationTextForUsers() {
+        val app = RuntimeEnvironment.getApplication()
+        val preferences = app.getSharedPreferences("olive_notification_identity", Context.MODE_PRIVATE)
+        val previous = preferences.all
+        val liveService = Robolectric.buildService(LiveLocationService::class.java).get()
+        val adminService = Robolectric.buildService(AdminLocationService::class.java).get()
+        try {
+            CoverNotificationIdentity.save(app, CoverType.FITNESS, AccountRole.USER)
+            for (serviceNotification in listOf(liveService.notification(), adminService.notification())) {
+                assertEquals("Olive Fitness", serviceNotification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+                assertEquals(
+                    app.getString(R.string.location_notification_fitness_text),
+                    serviceNotification.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
+                )
+            }
+
+            CoverNotificationIdentity.save(app, CoverType.NEWS, AccountRole.USER)
+            for (serviceNotification in listOf(liveService.notification(), adminService.notification())) {
+                assertEquals(
+                    app.getString(R.string.ui_daily_digest),
+                    serviceNotification.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+                )
+                assertEquals(
+                    app.getString(R.string.location_notification_news_text),
+                    serviceNotification.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
+                )
+            }
+
+            CoverNotificationIdentity.save(app, CoverType.NEWS, AccountRole.SAFE_CONTACT)
+            for (serviceNotification in listOf(liveService.notification(), adminService.notification())) {
+                assertEquals(
+                    app.getString(R.string.location_notification_title),
+                    serviceNotification.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+                )
+                assertEquals(
+                    app.getString(R.string.location_notification_sharing_text),
+                    serviceNotification.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
+                )
+            }
+        } finally {
+            liveService.onDestroy()
+            adminService.onDestroy()
+            preferences.edit().clear().apply {
+                previous.forEach { (key, value) -> if (value is String) putString(key, value) }
+            }.commit()
         }
     }
 }

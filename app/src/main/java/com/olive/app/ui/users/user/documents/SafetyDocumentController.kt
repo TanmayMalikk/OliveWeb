@@ -525,7 +525,7 @@ internal class SafetyDocumentsController(
                 }
                 val pressedLocation = location()
                 check(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid == ownerUid && token == generation) {
-                    "The account changed. Try again."
+                    applicationContext.getString(R.string.account_changed_try_again)
                 }
                 val incidents = emergencyIncidents(entries)
                 // A just-selected Evidence checkbox must reach the server before the export rereads it.
@@ -561,7 +561,9 @@ internal class SafetyDocumentsController(
                 val transfers = media
                 if (transfers == null) {
                     report.delete()
-                    val error = IllegalStateException("Secure document storage is not ready.")
+                    val error = IllegalStateException(
+                        applicationContext.getString(R.string.secure_document_storage_not_ready),
+                    )
                     if (token == generation) {
                         state = state.copy(loading = false, error = error.message)
                         onFinished(Result.failure(error))

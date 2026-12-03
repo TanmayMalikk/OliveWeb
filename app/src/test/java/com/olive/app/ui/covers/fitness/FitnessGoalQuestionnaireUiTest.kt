@@ -2,6 +2,8 @@ package com.olive.app.ui.covers.fitness
 
 import android.app.Application
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -88,5 +90,41 @@ class FitnessGoalQuestionnaireUiTest {
             assertEquals(listOf(savedInput to FitnessGoalCalculator.calculate(savedInput).profile), saved)
             assertEquals(2, cancellations)
         }
+    }
+
+    @Test
+    fun advancingQuestionnaireStepsResetsScrollAndMovesFocusToNextStepHeading() {
+        compose.setContent {
+            OliveUiTestHost(privateDesign = false) {
+                FitnessGoalQuestionnairePage(
+                    initialInput = FitnessGoalQuestionnaireInput(),
+                    enabled = true,
+                    padding = PaddingValues(),
+                    onSaveGoals = { _, _ -> },
+                    onCustomizeGoals = { _, _ -> },
+                    onCancel = {},
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        compose.onNodeWithTag("questionnaire_step_title").assertIsDisplayed().assertIsFocused()
+
+        compose.onNodeWithTag("questionnaire_next").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("questionnaire_step_title").assertIsDisplayed().assertIsFocused()
+
+        compose.onNodeWithTag("questionnaire_nutrition_HIGH_PROTEIN").performScrollTo().performClick()
+        compose.onNodeWithTag("questionnaire_next").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("questionnaire_step_title").assertIsDisplayed().assertIsFocused()
+
+        compose.onNodeWithTag("questionnaire_next").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("questionnaire_step_title").assertIsDisplayed().assertIsFocused()
+
+        compose.onNodeWithTag("questionnaire_back").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("questionnaire_step_title").assertIsDisplayed().assertIsFocused()
     }
 }

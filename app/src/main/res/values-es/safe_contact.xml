@@ -73,7 +73,7 @@
     <string name="documents_choose_source">Elige qué subir</string>
     <string name="documents_choose_source_help">Abre la cámara privada para tomar una foto, grabar un video o escanear un documento, o selecciona un archivo existente de tu dispositivo.</string>
     <string name="documents_choose_media">Foto o video</string>
-    <string name="documents_choose_document">Documento PDF, de texto o Word</string>
+    <string name="documents_choose_document">Explorar archivos (PNG, MP4, PDF, docs)</string>
     <string name="camera_flip">Cambiar entre cámara frontal y trasera</string>
     <string name="location_share_in_chat_help">Comparte tu ubicación en vivo cifrada con este contacto.</string>
     <string name="shared_live_location">Ubicación en vivo compartida</string>

@@ -88,7 +88,7 @@ internal fun BlurredDocumentPreviewSurface(
         modifier = modifier.clip(shape),
         shape = shape,
         color = LightSage,
-        border = BorderStroke(1.dp, OliveOutline.copy(alpha = 0.5f)),
+        border = BorderStroke(1.dp, OliveOutline),
     ) {
         Box(Modifier.fillMaxSize()) {
             val bitmap = preview?.bitmap
@@ -112,21 +112,21 @@ internal fun BlurredDocumentPreviewSurface(
                 Icon(
                     imageVector = previewFallbackIcon(mimeType, name),
                     contentDescription = null,
-                    tint = OliveGreen.copy(alpha = if (loading) 0.55f else 0.85f),
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(34.dp).align(Alignment.Center),
                 )
                 if (loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp).align(Alignment.BottomEnd).padding(6.dp),
                         strokeWidth = 2.dp,
-                        color = OliveGreen,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     )
                 }
             }
             if (isVideo) {
                 Surface(
                     shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.48f),
+                    color = Color.Black.copy(alpha = 0.76f),
                     contentColor = Color.White,
                     modifier = Modifier.size(32.dp).align(Alignment.Center),
                 ) {
@@ -138,7 +138,7 @@ internal fun BlurredDocumentPreviewSurface(
             if (showTypeBadge) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = Color.Black.copy(alpha = 0.56f),
+                    color = Color.Black.copy(alpha = 0.76f),
                     contentColor = Color.White,
                     modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
                 ) {
@@ -158,8 +158,8 @@ internal fun BlurredDocumentPreviewSurface(
                     if (offlineCached) {
                         Surface(
                             shape = CircleShape,
-                            color = OliveGreen,
-                            contentColor = Color.White,
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                         ) {
                             Icon(
                                 Icons.Outlined.OfflinePin,
@@ -171,8 +171,8 @@ internal fun BlurredDocumentPreviewSurface(
                     if (showEvidenceBadge && document?.evidence == true) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = OliveGreen,
-                            contentColor = Color.White,
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                         ) {
                             Text(
                                 text = stringResource(R.string.evidence),
@@ -185,7 +185,7 @@ internal fun BlurredDocumentPreviewSurface(
             }
             if (opening) {
                 Box(
-                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)),
+                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.76f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator(
@@ -197,7 +197,7 @@ internal fun BlurredDocumentPreviewSurface(
             }
             if (extraCountBadge > 0) {
                 Box(
-                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)),
+                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.76f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -397,7 +397,7 @@ internal fun SharedEntryAttachmentsSection(
             text = "${stringResource(R.string.attachments)} (${distinctIds.size})",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            color = OliveGreen,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { heading() },
         )
         distinctIds.chunked(2).forEach { rowIds ->
@@ -428,7 +428,7 @@ internal fun SharedEntryAttachmentsSection(
                                 )
                                 if (opening) {
                                     Box(
-                                        Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.25f)),
+                                        Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.76f)),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.5.dp, color = Color.White)

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Apariencia</string>
+    <string name="appearance_system">Usar configuración del sistema</string>
+    <string name="appearance_light">Claro</string>
+    <string name="appearance_dark">Oscuro</string>
+    <string name="appearance_pull_chain_to_dark">Tira de la cadena para cambiar al modo oscuro</string>
+    <string name="appearance_pull_chain_to_light">Tira de la cadena para cambiar al modo claro</string>
+</resources>

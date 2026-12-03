@@ -201,9 +201,11 @@ export default function OrganizationSupportInbox() {
   if (!identity) return null;
   if (!cloudMode)
     return (
-      <Empty title="Support inbox needs a shared account.">
-        Sign in through Firebase to load assigned tickets.
-      </Empty>
+      <section className="panel compact-empty-card">
+        <Empty title="Support inbox needs a shared account.">
+          Sign in through Firebase to load assigned tickets.
+        </Empty>
+      </section>
     );
 
   return (
@@ -427,52 +429,52 @@ export default function OrganizationSupportInbox() {
               <div ref={logEndRef} />
             </div>
             {!selected.closedAt && (
-              <VoiceMessageComposer
-                key={`${identity.uid}:${selected.id}`}
-                identity={identity}
-                conversation={selected}
-                roomKey={roomKey}
-                disabled={session.busy || !roomKey || selected.participantIds.length < 2}
-              />
-            )}
-            {!selected.closedAt && (
-              <Form
-                className="chat-compose"
-                onSubmit={async () =>
-                  session.perform(async () => {
-                    if (!roomKey)
-                      throw new Error(
-                        "Open this conversation on an approved device before sending messages.",
-                      );
-                    await messaging.sendMessage(
-                      selected.id,
-                      identity,
-                      draft,
-                      roomKey,
-                    );
-                    setDrafts((current) => ({ ...current, [selected.id]: "" }));
-                  })
-                }
-              >
-                <label className="sr-only" htmlFor="organization-message">
-                  Write a secure reply
-                </label>
-                <textarea
-                  id="organization-message"
-                  value={draft}
-                  maxLength={2000}
-                  onChange={(event) => setDrafts({ ...drafts, [selected.id]: event.target.value })}
-                  placeholder="Write a secure reply…"
-                  required
+              <div className="chat-composer-dock">
+                <VoiceMessageComposer
+                  key={`${identity.uid}:${selected.id}`}
+                  identity={identity}
+                  conversation={selected}
+                  roomKey={roomKey}
+                  disabled={session.busy || !roomKey || selected.participantIds.length < 2}
                 />
-                <Button
-                  type="submit"
-                  disabled={session.busy || !draft.trim() || !roomKey}
+                <Form
+                  className="chat-compose"
+                  onSubmit={async () =>
+                    session.perform(async () => {
+                      if (!roomKey)
+                        throw new Error(
+                          "Open this conversation on an approved device before sending messages.",
+                        );
+                      await messaging.sendMessage(
+                        selected.id,
+                        identity,
+                        draft,
+                        roomKey,
+                      );
+                      setDrafts((current) => ({ ...current, [selected.id]: "" }));
+                    })
+                  }
                 >
-                  <Send size={18} />
-                  <span className="sr-only">Send reply</span>
-                </Button>
-              </Form>
+                  <label className="sr-only" htmlFor="organization-message">
+                    Write a secure reply
+                  </label>
+                  <textarea
+                    id="organization-message"
+                    value={draft}
+                    maxLength={2000}
+                    onChange={(event) => setDrafts({ ...drafts, [selected.id]: event.target.value })}
+                    placeholder="Write a secure reply…"
+                    required
+                  />
+                  <Button
+                    type="submit"
+                    disabled={session.busy || !draft.trim() || !roomKey}
+                  >
+                    <Send size={18} />
+                    <span className="sr-only">Send reply</span>
+                  </Button>
+                </Form>
+              </div>
             )}
           </>
         )}

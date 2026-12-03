@@ -91,9 +91,8 @@ import com.olive.app.ui.shared.Ink
 import com.olive.app.ui.shared.LoadingSkeleton
 import com.olive.app.ui.shared.LocalWalkthroughDirective
 import com.olive.app.ui.shared.Muted
-import com.olive.app.ui.shared.OliveGreen
 import com.olive.app.ui.shared.OliveOutline
-import com.olive.app.ui.shared.Paper
+import com.olive.app.ui.shared.RaisedPaper
 import com.olive.app.ui.shared.SkeletonLayout
 import com.olive.app.ui.shared.SoftCardSurface
 import com.olive.app.ui.shared.oliveScrollbar
@@ -253,6 +252,10 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
     val liveUsers = state.contacts.filter { it.live }
     val origin = state.ownPoint
 
+    LaunchedEffect(state.navigating) {
+        headingUp = state.navigating
+    }
+
     LaunchedEffect(origin != null, state.privateDestination) {
         if (controller.consumePendingAutoStart()) {
             controller.startNavigation(routeNotConfigured, routeUnavailable, routeFailed)
@@ -374,6 +377,7 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
             onToggleSavedOnly = if (profile.role == AccountRole.USER) ({ showSavedOnly = !showSavedOnly }) else null,
             routeProfile = state.routeProfile,
             onUserGesture = { if (headingUp) headingUp = false },
+            showFollowButton = profile.role != AccountRole.USER,
         )
         return
     }
@@ -441,15 +445,16 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
                     onToggleHeadingUp = { headingUp = !headingUp },
                     fitSupportServices = showSavedOnly && savedMappedCount > 0,
                     onUserGesture = { if (headingUp) headingUp = false },
+                    showFollowButton = profile.role != AccountRole.USER,
                 )
                 IconButton(
                     onClick = { fullScreenMap = true },
                     modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
                         .shadow(4.dp, CircleShape)
-                        .border(BorderStroke(1.dp, OliveOutline.copy(alpha = 0.55f)), CircleShape)
+                        .border(BorderStroke(1.dp, OliveOutline), CircleShape)
                         .testTag("location_expand_map"),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = Paper,
+                        containerColor = RaisedPaper,
                         contentColor = Ink,
                     ),
                 ) {
@@ -502,7 +507,7 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
                     if (state.liveActive) Text(
                         stringResource(R.string.location_sharing_until, formatShareTime(state.expiresAt)),
                         style = MaterialTheme.typography.bodySmall,
-                        color = OliveGreen,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     )
                     if (!state.liveActive) Button(
                         onClick = { durationDialog = true },
@@ -524,14 +529,6 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
                     )
                 }
             }
-            if (durationDialog) ShareDurationDialog(
-                inWindow = wtPopup == "dur",
-                onDismiss = { durationDialog = false; wtPopup = null },
-                onSelected = { durationMillis ->
-                    durationDialog = false; wtPopup = null
-                    controller.startSharing(configuration, durationMillis, requestPermission, permissionRequired, startFailed)
-                },
-            )
         } else {
             Surface(
                 Modifier.fillMaxWidth(),
@@ -549,37 +546,6 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
                             stringResource(R.string.safe_contact_live_location),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f),
-                        )
-                        FilterChip(
-                            selected = headingUp,
-                            onClick = { headingUp = !headingUp },
-                            label = {
-                                Text(
-                                    stringResource(
-                                        if (headingUp) R.string.location_compass_heading_up
-                                        else R.string.location_compass_north_up
-                                    ),
-                                    maxLines = 1,
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Explore, contentDescription = null, modifier = Modifier.size(16.dp))
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = Paper,
-                                labelColor = Ink,
-                                iconColor = OliveGreen,
-                                selectedContainerColor = OliveGreen,
-                                selectedLabelColor = Paper,
-                                selectedLeadingIconColor = Paper,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = headingUp,
-                                borderColor = OliveOutline.copy(alpha = 0.65f),
-                                selectedBorderColor = OliveGreen,
-                            ),
-                            modifier = Modifier.testTag("map_heading_chip"),
                         )
                     }
                     Text(stringResource(R.string.safe_contact_live_location_help), style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -684,6 +650,16 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
         }
         state.error?.let { AccessibleMessage(it) }
         state.routeError?.let { AccessibleMessage(it) }
+    }
+    if (profile.role == AccountRole.USER && durationDialog) {
+        ShareDurationDialog(
+            inWindow = wtPopup == "dur",
+            onDismiss = { durationDialog = false; wtPopup = null },
+            onSelected = { durationMillis ->
+                durationDialog = false; wtPopup = null
+                controller.startSharing(configuration, durationMillis, requestPermission, permissionRequired, startFailed)
+            },
+        )
     }
     if (showDirectoryList) {
         DirectoryPlacesListDialog(

@@ -138,7 +138,7 @@ class LocationDestinationAndDialogsUiDeepTest {
         compose.onNodeWithTag("map_saved_empty_hint").assertExists()
         compose.onNodeWithTag("map_filter_saved_only").performClick()
         compose.mainClock.advanceTimeBy(150)
-        compose.onNodeWithTag("map_heading_chip").performClick()
+        compose.onNodeWithTag("map_heading_chip").assertDoesNotExist()
         compose.onNodeWithTag("nearby_support_list").performClick()
         assertEquals(1, openedList)
 

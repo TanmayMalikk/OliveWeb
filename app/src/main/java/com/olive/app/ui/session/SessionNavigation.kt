@@ -466,7 +466,7 @@ internal class StaffSupportController(
             } catch (exception: Exception) { // Keep the members unchanged and explain the server's actual reason.
                 if (runtime.coverAccountId == actor) {
                     addParticipantError = exception.message?.takeIf(String::isNotBlank)
-                        ?: "This person could not be added."
+                        ?: runtime.application.getString(R.string.chat_add_person_failed)
                 }
             } finally {
                 if (runtime.coverAccountId == actor) saving = (saving - 1).coerceAtLeast(0)
@@ -493,7 +493,7 @@ internal class StaffSupportController(
             } catch (exception: Exception) { // Keep the member visible when the server rejects the removal.
                 if (runtime.coverAccountId == actor) {
                     addParticipantError = exception.message?.takeIf(String::isNotBlank)
-                        ?: "This person could not be removed."
+                        ?: runtime.application.getString(R.string.chat_remove_person_failed)
                 }
             } finally {
                 if (runtime.coverAccountId == actor) saving = (saving - 1).coerceAtLeast(0)
@@ -624,7 +624,7 @@ internal class FriendActions(private val runtime: SessionRuntime) {
     fun searchUsers(query: String) {
         with(runtime) {
             with(state) {
-                return messaging.runMessagingAction("Unable to search for users.") { repository, device, token ->
+                return messaging.runMessagingAction(runtime.application.getString(R.string.friends_search_failed)) { repository, device, token ->
                     val rows = repository.searchUsers(query, device.uid)
                     if (epoch == token) {
                         userSearchResults = rows
@@ -663,7 +663,7 @@ internal class FriendActions(private val runtime: SessionRuntime) {
     fun sendFriendRequest(user: DirectoryUser) {
         with(runtime) {
             with(state) {
-                return messaging.runMessagingAction("Unable to send this friend request.") { repository, device, _ ->
+                return messaging.runMessagingAction(runtime.application.getString(R.string.friends_request_send_failed)) { repository, device, _ ->
                     val identity = AccountIdentity(device.uid, coverUsername)
                     messaging.registerMessagingIdentity(identity)
                     if (enrollment?.uid == identity.uid) repository.sendFriendRequest(identity, user)

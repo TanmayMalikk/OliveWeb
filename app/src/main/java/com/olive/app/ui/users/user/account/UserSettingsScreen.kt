@@ -5,6 +5,7 @@ package com.olive.app.ui.users.user.account
 import com.olive.app.ui.shared.OliveButton as Button
 import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,7 +29,7 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.olive.app.ui.shared.OliveTextButton as TextButton
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,8 +64,8 @@ import com.olive.app.ui.shared.AddressFields
 import com.olive.app.ui.shared.AppVersionFooter
 import com.olive.app.ui.shared.CardTintEnabled
 import com.olive.app.ui.shared.Cream
+import com.olive.app.ui.shared.LocalOliveDark
 import com.olive.app.ui.shared.Muted
-import com.olive.app.ui.shared.OliveGreen
 import com.olive.app.ui.shared.OlivePrivateLayout
 import com.olive.app.ui.shared.rememberResourceText
 import com.olive.app.ui.shared.walkthroughTarget
@@ -149,38 +150,39 @@ internal fun SettingsEditor(session: SessionViewModel, profile: UserProfile) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SafeBack(session)
-            SettingsHeading(Modifier.weight(1f))
-        }
-        SecondaryScrollableTabRow(
-            selectedTabIndex = tabs.indexOf(activeTab),
-            edgePadding = 8.dp
-        ) {
-            tabs.forEach { tab ->
-                Tab(
-                    selected = tab == activeTab,
-                    onClick = {
-                        if (tab != activeTab) {
-                            keyboard?.hide()
-                            focus.clearFocus()
-                            selectedTab = tab
-                        }
-                    },
-                    modifier = Modifier.walkthroughTarget(tab.tag).testTag(tab.tag),
-                    text = { Text(uiText(tab.label)) }
-                )
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SafeBack(session)
+                SettingsHeading(Modifier.weight(1f))
             }
-        }
-        key(activeTab) {
-            FormColumn {
-                when (activeTab) {
-                    SettingsCategory.Profile -> {
-                        if (userRole) SettingsSection(uiText(R.string.settings_category_cover_entry), targetId = "settings_card_cover_entry") {
+            SecondaryScrollableTabRow(
+                selectedTabIndex = tabs.indexOf(activeTab),
+                edgePadding = 8.dp
+            ) {
+                tabs.forEach { tab ->
+                    Tab(
+                        selected = tab == activeTab,
+                        onClick = {
+                            if (tab != activeTab) {
+                                keyboard?.hide()
+                                focus.clearFocus()
+                                selectedTab = tab
+                            }
+                        },
+                        modifier = Modifier.walkthroughTarget(tab.tag).testTag(tab.tag),
+                        text = { Text(uiText(tab.label)) }
+                    )
+                }
+            }
+            key(activeTab) {
+                FormColumn {
+                    when (activeTab) {
+                        SettingsCategory.Profile -> {
+                            if (userRole) SettingsSection(uiText(R.string.settings_category_cover_entry), targetId = "settings_card_cover_entry") {
                             // Change the visible app and launcher icon here; add new covers to CoverType and CoverLauncher.
                             CoverPicker(
                                 session.coverType,
@@ -531,6 +533,10 @@ internal fun SettingsEditor(session: SessionViewModel, profile: UserProfile) {
                 AppVersionFooter()
             }
         }
+        }
+        com.olive.app.ui.shared.AppearancePullChain(
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp),
+        )
     }
 
 }
@@ -573,12 +579,14 @@ internal fun SettingsSection(
     headerTargetId: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val dark = LocalOliveDark.current
     Surface(
         modifier = Modifier.fillMaxWidth().then(if (targetId != null) Modifier.walkthroughTarget(targetId) else Modifier),
         shape = OlivePrivateLayout.GroupShape,
         color = CardTintEnabled,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, if (dark) colors.outlineVariant.copy(alpha = 0.5f) else colors.outlineVariant),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -628,7 +636,7 @@ private fun IdleTimeoutSetting(session: SessionViewModel) {
     sliderState.value = options.indexOf(timeout).coerceAtLeast(0).toFloat()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        Text(selectedLabel, style = MaterialTheme.typography.bodyLarge, color = OliveGreen)
+        Text(selectedLabel, style = MaterialTheme.typography.bodyLarge, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
         Slider(
             state = sliderState,
             onValueChange = { timeout = options[it.roundToInt().coerceIn(options.indices)] },
@@ -673,20 +681,19 @@ internal fun CoverPicker(selected: CoverType, enabled: Boolean, onSelect: (Cover
             CoverType.NEWS -> uiText(R.string.news_app_daily_digest)
             CoverType.FITNESS -> uiText(R.string.olive_fitness)
         }
+        val dark = LocalOliveDark.current
         OutlinedButton(
             onClick = { onSelect(type) },
             enabled = enabled,
             colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = if (isSelected) OliveGreen else Cream,
-                contentColor = if (isSelected) Cream else OliveGreen,
-                disabledContainerColor = if (isSelected) OliveGreen.copy(alpha = 0.55f)
-                else Cream,
-                disabledContentColor = if (isSelected) Cream.copy(alpha = 0.75f)
-                else OliveGreen.copy(alpha = 0.55f),
+                containerColor = if (isSelected) MaterialTheme.colorScheme.primary else if (dark) MaterialTheme.colorScheme.surfaceContainerHighest else Cream,
+                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else if (dark) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
             border = BorderStroke(
                 1.dp,
-                if (isSelected) OliveGreen else MaterialTheme.colorScheme.outline,
+                if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
             ),
             modifier = Modifier.fillMaxWidth()
                 .testTag("cover_choice_${type.name.lowercase()}")

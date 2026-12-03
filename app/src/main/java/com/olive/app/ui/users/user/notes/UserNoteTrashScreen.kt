@@ -62,12 +62,22 @@ import com.olive.app.data.safety.SharedPrivateEntry
 import com.olive.app.ui.users.user.documents.NoteAttachmentPreviewStrip
 import com.olive.app.ui.users.user.documents.SafetyDocumentsController
 
-private data class EntryCardPalette(val container: Color, val accent: Color)
+private data class EntryCardPalette(val container: Color, val accent: Color, val border: Color)
 
-private val notePalette = EntryCardPalette(PaleOlive, DarkOlive)
-private val incidentPalette = EntryCardPalette(IncidentPaper, IncidentAccent)
+private val notePalette: EntryCardPalette
+    @Composable get() = EntryCardPalette(
+        container = PaleOlive,
+        accent = DarkOlive,
+        border = if (LocalOliveDark.current) DarkOlive.copy(alpha = 0.42f) else DarkOlive,
+    )
+private val incidentPalette: EntryCardPalette
+    @Composable get() = EntryCardPalette(
+        container = IncidentPaper,
+        accent = IncidentAccent,
+        border = if (LocalOliveDark.current) IncidentAccent.copy(alpha = 0.42f) else IncidentAccent,
+    )
 private val PrivateEntryKind.cardPalette: EntryCardPalette
-    get() = if (this == PrivateEntryKind.Incident) incidentPalette else notePalette
+    @Composable get() = if (this == PrivateEntryKind.Incident) incidentPalette else notePalette
 
 
 
@@ -128,7 +138,7 @@ internal fun Trash(
             val palette = entry.kind.cardPalette
             Card(
                 Modifier.animateItem().fillMaxWidth().testTag("scratchpad_entry"),
-                border = BorderStroke(1.dp, palette.accent),
+                border = BorderStroke(1.dp, palette.border),
                 colors = CardDefaults.cardColors(containerColor = palette.container, contentColor = Ink)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -251,8 +261,8 @@ internal fun PrivateEntryEditLog(
             val revision = entry.edits.indexOf(edit) + 1
             Card(
                 Modifier.animateItem().fillMaxWidth(),
-                border = BorderStroke(1.dp, Color.Black),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = ElevatedPaper)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -261,7 +271,7 @@ internal fun PrivateEntryEditLog(
                                 revision.toString(),
                                 Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                                 fontWeight = FontWeight.Bold,
-                                color = OliveGreen
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.primary
                             )
                         }
                         Spacer(Modifier.width(10.dp))
@@ -290,7 +300,7 @@ internal fun PrivateEntryEditLog(
                                 Text(
                                     change.field,
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = OliveGreen
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary
                                 )
                                 Text(
                                     stringResource(R.string.before),
@@ -347,7 +357,7 @@ internal fun PrivateNoteCard(
         onClick = open,
         modifier = modifier.fillMaxWidth().testTag("private_entry_row")
             .semantics { stateDescription = entryDetails },
-        border = BorderStroke(1.dp, palette.accent),
+        border = BorderStroke(1.dp, palette.border),
         colors = CardDefaults.cardColors(containerColor = palette.container, contentColor = Ink)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -531,7 +541,7 @@ internal fun IncidentDateTimeFields(
                 Surface(
                     modifier = Modifier.padding(16.dp).widthIn(max = 400.dp).fillMaxWidth(),
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surface
+                    color = RaisedPaper
                 ) {
                     Column(
                         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -652,8 +662,9 @@ internal fun SharedPrivateNoteCard(
 ) {
     val entry = item.entry
     val isIncident = entry.kind == PrivateEntryKind.Incident
-    val container = if (isIncident) IncidentPaper else PaleOlive
-    val accent = if (isIncident) IncidentAccent else DarkOlive
+    val palette = entry.kind.cardPalette
+    val container = palette.container
+    val accent = palette.accent
     val sharedByLabel = stringResource(R.string.notes_shared_by, ownerDisplayName)
     val timestampLabel = formatter.format(Instant.ofEpochMilli(entry.updatedAt))
     Card(
@@ -662,7 +673,7 @@ internal fun SharedPrivateNoteCard(
             .fillMaxWidth()
             .testTag("shared_private_entry_${entry.id}")
             .semantics { stateDescription = "$sharedByLabel, $timestampLabel" },
-        border = BorderStroke(1.dp, accent),
+        border = BorderStroke(1.dp, palette.border),
         colors = CardDefaults.cardColors(containerColor = container, contentColor = Ink),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -710,7 +721,7 @@ internal fun SharedPrivateNoteCard(
             Text(
                 sharedByLabel,
                 style = MaterialTheme.typography.labelMedium,
-                color = OliveGreen,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Medium,
             )
             Text(

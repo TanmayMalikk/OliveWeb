@@ -57,9 +57,12 @@ export default function HotlinesPage() {
   };
 
   return (
-    <section className="safe-feature-page">
-      <div className="panel">
-        <h2>Support hotlines and shelters</h2>
+    <section className="safe-feature-page hotlines-page">
+      <div className="panel hotlines-hero">
+        <div className="hotlines-hero-head">
+          <h2>Support hotlines and shelters</h2>
+          <p>Reach 24/7 crisis support or browse verified Canadian helplines and shelters by region.</p>
+        </div>
         <div className="toolbar-actions">
           <a className="button outline" href="tel:911"><Phone size={17} /> Emergency services (911)</a>
           <a className="button outline" href="tel:211"><Phone size={17} /> 211 Canada</a>
@@ -71,7 +74,7 @@ export default function HotlinesPage() {
           </a>
         </div>
       </div>
-      <div className="panel form-grid">
+      <div className="panel form-grid hotlines-filters">
         <div className="field">
           <label htmlFor="hotlines-search">Search resources</label>
           <input id="hotlines-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
@@ -98,7 +101,7 @@ export default function HotlinesPage() {
             <option>Shelters</option>
           </select>
         </div>
-        <div className="full toolbar-actions">
+        <div className="full toolbar-actions hotlines-filter-status">
           <small role="status">
             Showing {visible.length} of {resources.length} verified resources
           </small>
@@ -112,12 +115,15 @@ export default function HotlinesPage() {
       {visible.length ? (
         <div className="safe-resource-grid">
           {visible.map((resource) => (
-            <article className="panel" key={JSON.stringify([resource.region, resource.city, resource.group, resource.name])}>
-              <h3>{resource.name}</h3>
-              <p>{resource.group === "Hotlines" ? "Hotline" : "Shelter"} · {resource.city}, {regions[resource.region]}</p>
-              <p>{resource.description}</p>
-              {resource.hours && <p>Hours: {resource.hours}</p>}
-              <div className="toolbar-actions">
+            <article className="panel hotline-card" key={JSON.stringify([resource.region, resource.city, resource.group, resource.name])}>
+              <div className="hotline-card-head">
+                <h3 className="hotline-name">{resource.name}</h3>
+                <span className="tag hotline-badge">{resource.group === "Hotlines" ? "Hotline" : "Shelter"}</span>
+              </div>
+              <p className="hotline-meta">{resource.group === "Hotlines" ? "Hotline" : "Shelter"} · {resource.city}, {regions[resource.region]}</p>
+              <p className="hotline-description">{resource.description}</p>
+              {resource.hours && <p className="hotline-hours">Hours: {resource.hours}</p>}
+              <div className="toolbar-actions hotline-actions">
                 <a className="button outline" href={`tel:${resource.phone.replace(/[^+\d]/g, "")}`}>
                   <Phone size={17} /> {resource.phone}
                 </a>

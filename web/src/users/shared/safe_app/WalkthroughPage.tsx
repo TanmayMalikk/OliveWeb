@@ -74,22 +74,15 @@ export default function WalkthroughPage({
 
   return (
     <div className="safe-dashboard" data-testid="walkthrough-page">
-      <section className="panel" aria-labelledby="walkthrough-toc-heading">
-        <h2 id="walkthrough-toc-heading">Table of contents</h2>
-        <p>
-          Pick any feature below to open the live Olive Branch screens and step through every tool
-          with floating guided popups.
-        </p>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.75rem",
-            flexWrap: "wrap",
-            marginTop: "0.75rem",
-          }}
-        >
+      <section className="panel walkthrough-toc-header" aria-labelledby="walkthrough-toc-heading">
+        <div>
+          <h2 id="walkthrough-toc-heading">Table of contents</h2>
+          <p>
+            Pick any feature below to open the live Olive Branch screens and step through every tool
+            with floating guided popups.
+          </p>
+        </div>
+        <div className="walkthrough-toc-actions">
           <span className="tag">{steps.length} guided steps</span>
           <Button
             data-testid="walkthrough-start-tour"
@@ -106,7 +99,7 @@ export default function WalkthroughPage({
         data-testid="walkthrough-toc"
       >
         {groups.map((group) => (
-          <div key={group.category.id} style={{ marginBottom: "1.5rem" }}>
+          <div className="walkthrough-toc-group" key={group.category.id}>
             <h3>{group.category.label}</h3>
             <div className="safe-shortcuts">
               {group.topics.map((topic) => {
@@ -125,8 +118,8 @@ export default function WalkthroughPage({
                       <TopicIcon size={21} />
                     </span>
                     <span className="safe-task-copy">
-                      <strong>
-                        {displayIndex}. {topic.title}{" "}
+                      <strong className="walkthrough-toc-title">
+                        <span>{displayIndex}. {topic.title}</span>
                         <span className="tag">{stepCount} steps</span>
                       </strong>
                       <span>{topic.summary}</span>

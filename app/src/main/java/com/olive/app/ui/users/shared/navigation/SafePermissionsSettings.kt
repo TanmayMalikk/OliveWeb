@@ -7,6 +7,7 @@ import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
 import com.olive.app.ui.shared.OliveTextButton as TextButton
 import com.olive.app.ui.shared.oliveErrorShake
 import com.olive.app.ui.shared.rememberFieldErrorShakeTrigger
+import com.olive.app.ui.shared.requestFocusSafely
 import android.Manifest
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
@@ -429,15 +430,24 @@ internal fun rememberSafeAppUpdate(
  * Shows a badged download button when a newer release is available.
  */
 @Composable
-internal fun SafeAppUpdateReminder() {
+internal fun SafeAppUpdateReminder(tonal: Boolean = false) {
     val update = LocalSafeUpdateReminder.current ?: return
     val status = stringResource(
         if (update.required) R.string.app_update_required else R.string.ui_a_new_update_is_available
     )
-    IconButton(onClick = update.onDownload, modifier = Modifier.testTag("safe_update_reminder")) {
+    val content: @Composable () -> Unit = {
         BadgedBox(badge = { Badge(Modifier.testTag("safe_update_badge")) }) {
             Icon(Icons.Outlined.FileDownload, contentDescription = status)
         }
+    }
+    if (tonal) {
+        OliveFilledTonalIconButton(
+            onClick = update.onDownload,
+            modifier = Modifier.size(OlivePrivateLayout.HeaderActionSize).testTag("safe_update_reminder"),
+            content = content,
+        )
+    } else {
+        IconButton(onClick = update.onDownload, modifier = Modifier.testTag("safe_update_reminder"), content = content)
     }
 }
 
@@ -493,10 +503,10 @@ internal fun Heading(
     LaunchedEffect(focusKey) {
         if (focusKey != null) {
             withFrameNanos { }
-            focusRequester.requestFocus()
+            focusRequester.requestFocusSafely()
         }
     }
-    Text(appName, fontFamily = FontFamily.Serif, fontSize = 30.sp, color = OliveGreen)
+    Text(appName, fontFamily = FontFamily.Serif, fontSize = 30.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
     Text(
         title,
         modifier = Modifier.focusRequester(focusRequester).focusable().semantics { heading() },
@@ -610,6 +620,7 @@ internal fun Field(
             .onFocusChanged { if (it.isFocused) onFocus?.invoke() }.keepVisibleWhileTyping(),
         enabled = enabled,
         singleLine = !multiline,
+        colors = com.olive.app.ui.shared.oliveTextFieldColors(),
         minLines = if (multiline) 3 else 1,
         isError = error != null,
         supportingText = error?.let { message ->

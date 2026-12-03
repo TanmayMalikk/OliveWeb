@@ -148,7 +148,8 @@ export function Modal({
             position: "relative",
             margin: 0,
             maxHeight: "min(54vh, 400px)",
-            background: "#ffffff",
+            background: "var(--white)",
+            color: "var(--ink)",
             boxShadow: "0 18px 48px rgba(0, 0, 0, 0.24)",
           }}
         >

@@ -786,10 +786,10 @@ internal class MediaTransferController(
         uri:Uri, owner:AccountIdentity, ocrReview:OcrReview, tags:Set<String>
     ):MediaUploadJob {
         val resolver=applicationContext.contentResolver
-        val mime=resolver.getType(uri)?.take(120)?.ifBlank { null } ?: "application/octet-stream"
         val name=resolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use { cursor ->
             if(cursor.moveToFirst()) cursor.getString(0) else null
         }?.trim()?.take(160).orEmpty().ifBlank { "Document" }
+        val mime=resolvePickerMimeType(resolver.getType(uri),name)
         // Images selected here remain document scans for OCR, while videos use the video pipeline.
         val kind=pickerMediaKind(mime)
         return prepare(
@@ -1087,5 +1087,40 @@ internal class MediaTransferController(
          */
         fun sizeMismatch(expected:Long,received:Long)=
             "Encrypted download size does not match (expected $expected bytes, received $received bytes)"
+    }
+}
+
+/**
+ * Resolves the normalized MIME type from a content resolver type or falls back to the file extension
+ * when file managers report null, blank, a wildcard MIME type, or `application/octet-stream`.
+ *
+ * @param reportedMime Raw MIME type returned by [android.content.ContentResolver.getType].
+ * @param displayName Display file name used for extension fallback inference.
+ * @return Normalized MIME type string.
+ */
+internal fun resolvePickerMimeType(reportedMime: String?, displayName: String): String {
+    val normalized = reportedMime
+        ?.substringBefore(';')
+        ?.trim()
+        ?.lowercase()
+        ?.take(120)
+        ?.takeIf { it.isNotBlank() && it != "application/octet-stream" && it != "*/*" }
+    if (normalized != null) return normalized
+    return when (displayName.substringAfterLast('.', "").lowercase()) {
+        "png" -> "image/png"
+        "jpg", "jpeg" -> "image/jpeg"
+        "webp" -> "image/webp"
+        "heic" -> "image/heic"
+        "heif" -> "image/heif"
+        "mp4" -> "video/mp4"
+        "mov" -> "video/quicktime"
+        "webm" -> "video/webm"
+        "3gp" -> "video/3gpp"
+        "mkv" -> "video/x-matroska"
+        "pdf" -> "application/pdf"
+        "txt" -> "text/plain"
+        "doc" -> "application/msword"
+        "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        else -> "application/octet-stream"
     }
 }

@@ -110,7 +110,7 @@ class LocationScreensUiTest {
             compose.waitForIdle()
             compose.onNodeWithTag("map_gps_destination_card").assertExists()
             compose.onNodeWithTag("map_filter_saved_only").performScrollTo().performClick()
-            compose.onNodeWithTag("map_heading_chip").performScrollTo().performClick()
+            compose.onNodeWithTag("map_heading_chip").assertDoesNotExist()
             compose.onNodeWithTag("location_expand_map").assertExists()
             compose.onNodeWithTag("start_location_sharing").assertExists()
         }

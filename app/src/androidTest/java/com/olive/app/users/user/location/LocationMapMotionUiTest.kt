@@ -47,7 +47,8 @@ class LocationMapMotionUiTest {
                 InteractiveLocationMap(
                     points.value,
                     Modifier.fillMaxSize(),
-                    "moving-user"
+                    "moving-user",
+                    showFollowButton = true,
                 )
             }
         }

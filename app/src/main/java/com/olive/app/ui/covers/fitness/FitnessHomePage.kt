@@ -18,6 +18,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
@@ -81,8 +83,8 @@ internal fun FitnessHomePage(
     showGoalQuestionnairePrompt: Boolean = false,
     onStartQuestionnaire: () -> Unit = {},
     onDismissQuestionnaire: () -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
 ) {
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val summaryDescription = buildString {
         append(stringResource(R.string.today_summary))
         append(". ${snapshot.stepsToday} ${stringResource(R.string.steps_today)}. ")
@@ -245,12 +247,13 @@ private fun SummaryMetric(value: String, label: String, icon: ImageVector) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(40.dp).clip(CircleShape).background(Paper),
+            Modifier.size(40.dp).clip(CircleShape)
+                .background(if (LocalOliveDark.current) IconBadgeEnabled else Paper),
             contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = OliveGreen) }
+        ) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) }
         Text(label, color = Ink, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Text(
-            value, color = DarkOlive, style = MaterialTheme.typography.titleLarge,
+            value, color = androidx.compose.material3.MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold, modifier = Modifier.widthIn(max = 160.dp),
         )
     }
@@ -507,6 +510,7 @@ private fun WaterLogDialog(
                     suffix = { Text(stringResource(R.string.nutrition_volume_unit)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = updatedGoal == null || updatedGoal !in 250..10_000,
+                    colors = oliveTextFieldColors(),
                 )
             }
             Button(

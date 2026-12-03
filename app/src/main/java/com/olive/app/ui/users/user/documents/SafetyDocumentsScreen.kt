@@ -54,6 +54,15 @@ import com.olive.app.data.messaging.Friend
 
 private enum class DocumentFilter { All, Photos, Videos, Documents }
 
+internal val SUPPORTED_UPLOAD_FILE_MIME_TYPES = arrayOf(
+    "image/*",
+    "video/*",
+    "application/pdf",
+    "text/plain",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+)
+
 /**
  * Lists encrypted documents and provides upload, filter, open, and share actions.
  *
@@ -205,7 +214,7 @@ internal fun SafetyDocumentsScreen(session: SessionViewModel) {
                 Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(Icons.Outlined.FolderOpen, null, Modifier.size(36.dp), tint = OliveGreen)
+                Icon(Icons.Outlined.FolderOpen, null, Modifier.size(36.dp), tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                 Text(
                     stringResource(R.string.documents_empty),
                     style = MaterialTheme.typography.titleMedium
@@ -441,12 +450,7 @@ internal fun SafetyDocumentUploadFlow(
                 }
                 OutlinedButton(onClick = {
                     launchProtectedPicker {
-                        documentPicker.launch(
-                            arrayOf(
-                                "application/pdf", "text/plain", "application/msword",
-                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                            )
-                        )
+                        documentPicker.launch(SUPPORTED_UPLOAD_FILE_MIME_TYPES)
                     }
                 }, modifier = Modifier.fillMaxWidth().walkthroughTarget("documents_choose_document").testTag("documents_choose_document")) {
                     Icon(Icons.Outlined.Description, null)
@@ -553,7 +557,7 @@ internal fun PendingUploadCard(
                 Icon(
                     Icons.Outlined.CloudUpload,
                     null,
-                    tint = if (retryable) MaterialTheme.colorScheme.error else OliveGreen
+                    tint = if (retryable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
                 Column(Modifier.weight(1f)) {
                     Text(upload.name, style = MaterialTheme.typography.titleMedium, maxLines = 2)
@@ -757,7 +761,7 @@ internal fun SafetyDocumentCard(
                     OfflineMediaAvailability.AVAILABLE -> Text(
                         stringResource(R.string.documents_available_offline),
                         style = MaterialTheme.typography.labelSmall,
-                        color = OliveGreen,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                     )
                     OfflineMediaAvailability.RECENT_AVAILABLE -> Text(
                         stringResource(R.string.documents_recently_cached),

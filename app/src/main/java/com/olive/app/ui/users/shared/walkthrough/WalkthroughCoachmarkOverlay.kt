@@ -1,4 +1,4 @@
-// Safe-app users and safe contacts: non-overlapping OliveGreen coachmark popup with red target highlight.
+// Safe-app users and safe contacts: theme-aware coachmark popup with red target highlight.
 package com.olive.app.ui.users.shared.walkthrough
 
 import androidx.compose.animation.core.RepeatMode
@@ -67,6 +67,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.isTraversalGroup
+import com.olive.app.ui.shared.AccessibilityTraversalOrder
 import com.olive.app.ui.shared.DarkOlive
 import com.olive.app.ui.shared.Ink
 import com.olive.app.ui.shared.Muted
@@ -74,6 +77,9 @@ import com.olive.app.ui.shared.OliveIconButton
 import com.olive.app.ui.shared.OliveOutlinedCard
 import com.olive.app.ui.shared.PaleOlive
 import com.olive.app.ui.shared.SageGreen
+import com.olive.app.ui.shared.accessibilityTraversal
+import com.olive.app.ui.shared.accessibilityTraversalGroup
+import kotlin.math.abs
 import com.olive.app.ui.users.shared.navigation.FormColumn
 import com.olive.app.ui.users.shared.navigation.Heading
 import com.olive.app.ui.users.shared.navigation.SessionViewModel
@@ -81,7 +87,6 @@ import com.olive.app.ui.users.shared.navigation.SessionViewModel
 internal val LocalWalkthroughTour = staticCompositionLocalOf<((String) -> Unit)?> { null }
 internal val LocalWalkthroughSettingsTab = staticCompositionLocalOf<String?> { null }
 
-private val WalkthroughHighlightRed = Color(0xFFDC2626)
 
 /**
  * Computed top-left overlay coordinates (in pixels) keeping the walkthrough popup completely clear
@@ -139,7 +144,7 @@ internal fun computeCoachmarkPlacement(
 }
 
 /**
- * Renders the floating OliveGreen walkthrough coachmark popup positioned strictly above or below
+ * Renders the floating theme-aware walkthrough coachmark popup positioned strictly above or below
  * the active UI feature and draws a non-blocking red highlight frame directly around that feature.
  *
  * @param role Account role used to resolve role-allowed tour steps.
@@ -238,15 +243,26 @@ internal fun WalkthroughCoachmarkOverlay(
         animationSpec = infiniteRepeatable(tween(850), RepeatMode.Reverse),
         label = "highlight alpha",
     )
+    val coachmarkColors = walkthroughCoachmarkColors(MaterialTheme.colorScheme, com.olive.app.ui.shared.LocalOliveDark.current)
     val titleText = stringResource(step.titleRes)
 
     Box(
         modifier = modifier
             .fillMaxSize()
+            .accessibilityTraversal(AccessibilityTraversalOrder.OverlayContent)
             .onGloballyPositioned { coords ->
                 if (coords.isAttached) {
-                    containerSize = coords.size
-                    containerRootTopLeft = coords.positionInRoot()
+                    if (coords.size != containerSize) {
+                        containerSize = coords.size
+                    }
+                    runCatching { coords.positionInRoot() }.getOrNull()?.let { pos ->
+                        if (
+                            pos.x.isFinite() && pos.y.isFinite() &&
+                            (abs(pos.x - containerRootTopLeft.x) >= 1f || abs(pos.y - containerRootTopLeft.y) >= 1f)
+                        ) {
+                            containerRootTopLeft = pos
+                        }
+                    }
                 }
             },
     ) {
@@ -257,7 +273,8 @@ internal fun WalkthroughCoachmarkOverlay(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .testTag("walkthrough_target_highlight"),
+                    .testTag("walkthrough_target_highlight")
+                    .semantics { hideFromAccessibility() },
             ) {
                 val left = (localTarget.left - padPx).coerceAtLeast(2f)
                 val top = (localTarget.top - padPx).coerceAtLeast(2f)
@@ -268,13 +285,13 @@ internal fun WalkthroughCoachmarkOverlay(
                     val boxSize = Size(right - left, bottom - top)
                     val corner = CornerRadius(radiusPx, radiusPx)
                     drawRoundRect(
-                        color = WalkthroughHighlightRed.copy(alpha = 0.14f * highlightAlpha),
+                        color = coachmarkColors.highlight.copy(alpha = 0.10f * highlightAlpha),
                         topLeft = boxOffset,
                         size = boxSize,
                         cornerRadius = corner,
                     )
                     drawRoundRect(
-                        color = WalkthroughHighlightRed.copy(alpha = highlightAlpha),
+                        color = coachmarkColors.highlight,
                         topLeft = boxOffset,
                         size = boxSize,
                         cornerRadius = corner,
@@ -284,27 +301,34 @@ internal fun WalkthroughCoachmarkOverlay(
             }
         }
 
-        val fallbackBottomDp = if (showBottomControls) OlivePrivateLayout.FloatingActionClearance + 8.dp else 16.dp
-        val cardModifier = if (placement != null) {
-            Modifier
-                .offset { IntOffset(placement.leftPx.roundToInt(), placement.topPx.roundToInt()) }
-        } else {
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 16.dp, vertical = fallbackBottomDp)
-                .alpha(if (localAvoid == null || cardSize.height == 0) 1f else 0f)
+        val fallbackLeftPx = if (containerSize.width > 0 && cardSize.width > 0) {
+            ((containerSize.width - cardSize.width) / 2f).coerceAtLeast(marginPx)
+        } else 0f
+        val fallbackTopPx = if (containerSize.height > 0 && cardSize.height > 0) {
+            (containerSize.height - cardSize.height - bottomClearancePx).coerceAtLeast(safeTopPx)
+        } else 0f
+        val resolvedOffset = when {
+            placement != null && placement.leftPx.isFinite() && placement.topPx.isFinite() ->
+                IntOffset(placement.leftPx.roundToInt(), placement.topPx.roundToInt())
+            containerSize.width > 0 && cardSize.height > 0 && fallbackLeftPx.isFinite() && fallbackTopPx.isFinite() ->
+                IntOffset(fallbackLeftPx.roundToInt(), fallbackTopPx.roundToInt())
+            else -> IntOffset.Zero
         }
+        val cardVisible = containerSize.width > 0 && cardSize.height > 0 && (localAvoid == null || placement != null)
 
         Surface(
             shape = MaterialTheme.shapes.large,
-            color = OliveGreen,
-            contentColor = Color.White,
+            color = coachmarkColors.container,
+            contentColor = coachmarkColors.content,
             shadowElevation = 14.dp,
-            border = BorderStroke(2.dp, Color.White.copy(alpha = 0.9f)),
-            modifier = cardModifier
+            border = BorderStroke(1.dp, coachmarkColors.outline),
+            modifier = Modifier
+                .offset { resolvedOffset }
                 .widthIn(min = 276.dp, max = 356.dp)
-                .onSizeChanged { cardSize = it }
+                .onSizeChanged { if (it != cardSize) cardSize = it }
+                .alpha(if (cardVisible) 1f else 0f)
                 .testTag("walkthrough_active_feature")
+                .accessibilityTraversalGroup()
                 .semantics { paneTitle = titleText },
         ) {
             Column(
@@ -319,11 +343,11 @@ internal fun WalkthroughCoachmarkOverlay(
                     Text(
                         stringResource(R.string.walkthrough_tour_step_counter, activeIndex + 1, steps.size),
                         style = MaterialTheme.typography.labelLarge,
-                        color = Color.White.copy(alpha = 0.9f),
+                        color = coachmarkColors.content,
                     )
                     OliveTextButton(
                         onClick = onSkip,
-                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                        colors = ButtonDefaults.textButtonColors(contentColor = coachmarkColors.content),
                         modifier = Modifier.testTag("walkthrough_tour_skip"),
                     ) {
                         Text(stringResource(R.string.walkthrough_tour_skip))
@@ -334,22 +358,22 @@ internal fun WalkthroughCoachmarkOverlay(
                     fontSize = 20.sp,
                     lineHeight = 25.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = coachmarkColors.content,
                 )
                 Text(
                     stringResource(step.bodyRes),
                     fontSize = 15.sp,
                     lineHeight = 21.sp,
-                    color = Color.White,
+                    color = coachmarkColors.content,
                 )
                 FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics { isTraversalGroup = true },
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     OliveTextButton(
                         onClick = onOpenContents,
-                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                        colors = ButtonDefaults.textButtonColors(contentColor = coachmarkColors.content),
                         modifier = Modifier.testTag("walkthrough_tour_toc"),
                     ) {
                         Text(stringResource(R.string.walkthrough_tour_contents))
@@ -357,7 +381,7 @@ internal fun WalkthroughCoachmarkOverlay(
                     if (prevId != null) {
                         OliveTextButton(
                             onClick = { onAdvance(prevId) },
-                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                            colors = ButtonDefaults.textButtonColors(contentColor = coachmarkColors.content),
                             modifier = Modifier.testTag("walkthrough_tour_prev"),
                         ) {
                             Text(stringResource(R.string.walkthrough_tour_back))
@@ -366,8 +390,8 @@ internal fun WalkthroughCoachmarkOverlay(
                     OliveButton(
                         onClick = { onAdvance(nextId) },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.White,
-                            contentColor = OliveGreen,
+                            containerColor = coachmarkColors.action,
+                            contentColor = coachmarkColors.onAction,
                         ),
                         modifier = Modifier.testTag("walkthrough_tour_next"),
                     ) {
@@ -459,7 +483,7 @@ internal fun SafeWalkthroughScreen(
                         stringResource(group.category.labelRes),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = DarkOlive,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         modifier = Modifier.semantics { heading() },
                     )
                     group.topics.forEach { topic ->
@@ -533,7 +557,7 @@ private fun WalkthroughTocCard(
                         Text(
                             stringResource(R.string.walkthrough_toc_step_count, stepCount),
                             style = MaterialTheme.typography.labelSmall,
-                            color = DarkOlive,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         )
                     }
@@ -542,7 +566,7 @@ private fun WalkthroughTocCard(
             Icon(
                 Icons.AutoMirrored.Outlined.ArrowForward,
                 contentDescription = null,
-                tint = OliveGreen,
+                tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
             )
         }
