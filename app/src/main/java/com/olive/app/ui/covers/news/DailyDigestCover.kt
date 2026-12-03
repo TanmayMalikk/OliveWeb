@@ -473,6 +473,13 @@ internal fun NewsCover(
                 }
             }
         }
+        if (tab == "Account" && !reading) {
+            com.olive.app.ui.shared.AppearancePullChain(
+                modifier = Modifier.align(Alignment.TopEnd)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(end = 8.dp),
+            )
+        }
         AnimatedContent(
             targetState = selected,
             modifier = Modifier.matchParentSize(),

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowRight, Leaf, LogOut, type LucideIcon } from "lucide-react";
-import { ThemePullChain, ThemeToggle } from "../../components/AppearanceSettings";
+import { ThemePullChain } from "../../components/AppearanceSettings";
 import { useSession } from "../../session/SessionProvider";
 
 export interface WorkspacePage<View extends string> {
@@ -53,12 +53,12 @@ export function OrganizationWorkspace<View extends string>({ role, pages, view, 
         </div>
       </aside>
       <div className="safe-main organization-main">
-        <header className="organization-header" data-settings-header={view === "settings" ? "true" : undefined}>
+        <header className="organization-header" data-settings-header="true">
           <div>
             <h1 tabIndex={-1} ref={heading}>{page?.title ?? page?.label}</h1>
             <p>{page?.description}</p>
           </div>
-          {view === "settings" ? <ThemePullChain /> : <ThemeToggle />}
+          <ThemePullChain />
         </header>
         <main id="main" tabIndex={-1}>
           {session.message && <p role="alert" className="form-error">{session.message}</p>}

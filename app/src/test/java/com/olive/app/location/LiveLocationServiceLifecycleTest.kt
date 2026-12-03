@@ -1,6 +1,7 @@
 package com.olive.app.location
 
 import android.Manifest
+import android.app.Notification
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -9,6 +10,10 @@ import android.os.Looper
 import com.google.android.gms.location.*
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.database.*
+import com.olive.app.R
+import com.olive.app.data.account.AccountRole
+import com.olive.app.data.account.CoverType
+import com.olive.app.notification.CoverNotificationIdentity
 import com.olive.app.security.EncryptionUtils
 import com.olive.app.support.TestAndroidKeyStore
 import org.json.JSONObject
@@ -113,6 +118,55 @@ class LiveLocationServiceLifecycleTest {
             assertEquals(Service.START_NOT_STICKY,service.onStartCommand(null,0,1))
             assertFalse(service.getSharedPreferences("olive_location_sharing",0).getBoolean("live_active",true))
             service.onDestroy()
+        }
+    }
+
+    @Test
+    fun locationServicesUseCoverSpecificNotificationTextForUsers() {
+        val app = RuntimeEnvironment.getApplication()
+        val preferences = app.getSharedPreferences("olive_notification_identity", Context.MODE_PRIVATE)
+        val previous = preferences.all
+        val liveService = Robolectric.buildService(LiveLocationService::class.java).get()
+        val adminService = Robolectric.buildService(AdminLocationService::class.java).get()
+        try {
+            CoverNotificationIdentity.save(app, CoverType.FITNESS, AccountRole.USER)
+            for (serviceNotification in listOf(liveService.notification(), adminService.notification())) {
+                assertEquals("Olive Fitness", serviceNotification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+                assertEquals(
+                    app.getString(R.string.location_notification_fitness_text),
+                    serviceNotification.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
+                )
+            }
+
+            CoverNotificationIdentity.save(app, CoverType.NEWS, AccountRole.USER)
+            for (serviceNotification in listOf(liveService.notification(), adminService.notification())) {
+                assertEquals(
+                    app.getString(R.string.ui_daily_digest),
+                    serviceNotification.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+                )
+                assertEquals(
+                    app.getString(R.string.location_notification_news_text),
+                    serviceNotification.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
+                )
+            }
+
+            CoverNotificationIdentity.save(app, CoverType.NEWS, AccountRole.SAFE_CONTACT)
+            for (serviceNotification in listOf(liveService.notification(), adminService.notification())) {
+                assertEquals(
+                    app.getString(R.string.location_notification_title),
+                    serviceNotification.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+                )
+                assertEquals(
+                    app.getString(R.string.location_notification_sharing_text),
+                    serviceNotification.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
+                )
+            }
+        } finally {
+            liveService.onDestroy()
+            adminService.onDestroy()
+            preferences.edit().clear().apply {
+                previous.forEach { (key, value) -> if (value is String) putString(key, value) }
+            }.commit()
         }
     }
 }

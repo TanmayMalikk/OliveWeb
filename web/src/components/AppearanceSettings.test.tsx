@@ -148,15 +148,24 @@ it("computes damped pull offset and 2D all-direction vector with slack", () => {
   expect(pureUp.slackCompressionPx).toBeLessThan(0);
 });
 
-it("wires ThemePullChain into Settings headers, removes old radios, and keeps dark-mode CSS overrides", () => {
+it("wires ThemePullChain across all website page headers, removes old radios, and keeps dark-mode CSS overrides", () => {
   const settingsTsx = readFileSync(resolve(process.cwd(), "src/users/shared/safe_app/AccountSettingsPage.tsx"), "utf8");
   const orgSettingsTsx = readFileSync(resolve(process.cwd(), "src/users/shared/OrganizationSettingsPanel.tsx"), "utf8");
-  const safeLayoutTsx = readFileSync(resolve(process.cwd(), "src/users/shared/safe_app/SafeAppLayout.tsx"), "utf8");
-  const orgWorkspaceTsx = readFileSync(resolve(process.cwd(), "src/users/shared/OrganizationWorkspace.tsx"), "utf8");
   expect(settingsTsx).not.toContain("AppearanceSettings");
   expect(orgSettingsTsx).not.toContain("AppearanceSettings");
-  expect(safeLayoutTsx).toContain("ThemePullChain");
-  expect(orgWorkspaceTsx).toContain("ThemePullChain");
+  for (const pagePath of [
+    "src/users/shared/safe_app/SafeAppLayout.tsx",
+    "src/users/shared/OrganizationWorkspace.tsx",
+    "src/public/PublicCoverPage.tsx",
+    "src/public/AppDownloadInstructions.tsx",
+    "src/users/shared/auth/AccountEntryPage.tsx",
+    "src/users/shared/auth/BrowserPinGate.tsx",
+    "src/users/shared/auth/PrivateEntryLink.tsx",
+  ]) {
+    const content = readFileSync(resolve(process.cwd(), pagePath), "utf8");
+    expect(content).toContain("ThemePullChain");
+    expect(content).not.toContain("<ThemeToggle");
+  }
 
   const css = readFileSync(resolve(process.cwd(), "src/styles/appearance.css"), "utf8");
   for (const selector of [

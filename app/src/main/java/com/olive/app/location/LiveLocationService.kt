@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.google.android.gms.location.*
@@ -31,6 +32,7 @@ import com.olive.app.data.location.LocationStabilityFilter
 import com.olive.app.data.location.LocationTrailPoint
 import com.olive.app.data.location.MapLocationPoint
 import com.olive.app.data.location.toDeviceCoordinates
+import com.olive.app.notification.CoverNotificationIdentity
 import com.olive.app.notification.OliveNotificationManager
 import com.olive.app.security.EncryptedVault
 import com.olive.app.security.EncryptionUtils
@@ -140,6 +142,7 @@ class LiveLocationService : Service() {
         }
         liveReference?.onDisconnect()?.updateChildren(mapOf("active" to false))
         startForeground(NOTIFICATION_ID, notification())
+        activeService = this
         if (!hasPermission()) {
             stopSharing()
             return START_NOT_STICKY
@@ -279,6 +282,7 @@ class LiveLocationService : Service() {
                 .remove("live_contacts").remove("live_expires_at")
         }
         LiveLocationState.update(null)
+        if (activeService === this) activeService = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -300,6 +304,7 @@ class LiveLocationService : Service() {
      * Stops GPS callbacks when Android destroys the live-location service.
      */
     override fun onDestroy() {
+        if (activeService === this) activeService = null
         expiryHandler.removeCallbacks(expireSharing)
         if (::fused.isInitialized) fused.removeLocationUpdates(callback)
         super.onDestroy()
@@ -324,11 +329,11 @@ class LiveLocationService : Service() {
      *
      * @return The resulting [Notification] instance.
      */
-    private fun notification(): Notification {
+    internal fun notification(): Notification {
         return NotificationCompat.Builder(this, OliveNotificationManager.CHANNEL_LOCATION)
             .setSmallIcon(R.drawable.ic_notification_olive_branch)
-            .setContentTitle(if (com.olive.app.notification.CoverNotificationIdentity.isDisguised(this)) com.olive.app.notification.CoverNotificationIdentity.title(this) else getString(R.string.location_notification_title))
-            .setContentText(getString(R.string.location_notification_sharing_text))
+            .setContentTitle(if (CoverNotificationIdentity.isDisguised(this)) CoverNotificationIdentity.title(this) else getString(R.string.location_notification_title))
+            .setContentText(CoverNotificationIdentity.locationText(this))
             .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -336,6 +341,13 @@ class LiveLocationService : Service() {
     }
 
     companion object {
+        @Volatile
+        private var activeService: LiveLocationService? = null
+
+        internal fun refreshNotificationIfRunning() {
+            val service = activeService ?: return
+            runCatching { NotificationManagerCompat.from(service).notify(NOTIFICATION_ID, service.notification()) }
+        }
         const val OWNER_UID = "owner_uid"
         const val DISPLAY_NAME = "display_name"
         const val EXPIRES_AT = "expires_at"
@@ -414,6 +426,7 @@ class AdminLocationService : Service() {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, notification())
+        activeService = this
         preferences.edit {
             putBoolean(KEY_ACTIVE, true)
             putString(KEY_UID, ownerUid)
@@ -491,6 +504,7 @@ class AdminLocationService : Service() {
             remove(KEY_UID)
             remove(KEY_NAME)
         }
+        if (activeService === this) activeService = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -499,6 +513,7 @@ class AdminLocationService : Service() {
      * Cleans up listeners and allocated resources before the component is destroyed.
      */
     override fun onDestroy() {
+        if (activeService === this) activeService = null
         if (fusedDelegate.isInitialized()) fused.removeLocationUpdates(callback)
         super.onDestroy()
     }
@@ -519,10 +534,10 @@ class AdminLocationService : Service() {
      *
      * @return The resulting [Notification] instance.
      */
-    private fun notification(): Notification = NotificationCompat.Builder(this, OliveNotificationManager.CHANNEL_LOCATION)
+    internal fun notification(): Notification = NotificationCompat.Builder(this, OliveNotificationManager.CHANNEL_LOCATION)
         .setSmallIcon(R.drawable.ic_notification_olive_branch)
-        .setContentTitle(if (com.olive.app.notification.CoverNotificationIdentity.isDisguised(this)) com.olive.app.notification.CoverNotificationIdentity.title(this) else getString(R.string.location_notification_title))
-        .setContentText(getString(R.string.location_notification_sharing_text))
+        .setContentTitle(if (CoverNotificationIdentity.isDisguised(this)) CoverNotificationIdentity.title(this) else getString(R.string.location_notification_title))
+        .setContentText(CoverNotificationIdentity.locationText(this))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setSilent(true)
@@ -531,6 +546,13 @@ class AdminLocationService : Service() {
         .build()
 
     companion object {
+        @Volatile
+        private var activeService: AdminLocationService? = null
+
+        internal fun refreshNotificationIfRunning() {
+            val service = activeService ?: return
+            runCatching { NotificationManagerCompat.from(service).notify(NOTIFICATION_ID, service.notification()) }
+        }
         private const val PREFERENCES = "olive_admin_location"
         private const val KEY_ACTIVE = "active"
         private const val KEY_UID = "uid"

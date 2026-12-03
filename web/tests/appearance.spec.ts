@@ -48,6 +48,21 @@ for (const mode of ["LIGHT", "DARK"] as const) {
   });
 }
 
+test("appearance pull chain works on public cover and download pages too", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await expect(page.getByTestId("appearance-pull-chain")).toBeVisible();
+  await page.getByTestId("appearance-pull-chain").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  await page.goto("/get");
+  const downloadPullChain = page.getByTestId("appearance-pull-chain");
+  await expect(downloadPullChain).toBeVisible();
+  await expect(downloadPullChain).toHaveAttribute("aria-pressed", "true");
+  await downloadPullChain.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
 test("appearance control persists and follows live system changes", async ({ page }) => {
   await page.emulateMedia({colorScheme: "light"});
   await page.goto("/tests/appearance.html");

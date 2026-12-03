@@ -236,6 +236,16 @@
 [data-settings-header="true"] {
   position: relative;
   overflow: visible;
+  z-index: 20;
+  padding-right: 3.75rem;
+}
+.cover-top-bar[data-settings-header="true"] {
+  padding-right: calc(clamp(0.75rem, 3vw, 2.5rem) + 3.5rem);
+}
+@media (max-width: 48rem), (max-height: 46rem) {
+  .cover-top-bar[data-settings-header="true"] {
+    padding-right: 4.25rem;
+  }
 }
 .theme-pull-chain-anchor {
   position: absolute;
