@@ -350,10 +350,16 @@ class SafetyDocumentRepository(
                 else DocumentListSource.FIRESTORE_CACHE
                 val rows = snapshot?.documents.orEmpty()
                 resolution = scope.launch {
-                    val documents = resolveDocuments(rows, uid)
-                    onUpdate(DocumentListSnapshot(
-                        documents, source, System.currentTimeMillis().takeIf { source == DocumentListSource.SERVER },
-                    ))
+                    try {
+                        val documents = resolveDocuments(rows, uid)
+                        onUpdate(DocumentListSnapshot(
+                            documents, source, System.currentTimeMillis().takeIf { source == DocumentListSource.SERVER },
+                        ))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        onError(error.localizedMessage.orEmpty())
+                    }
                 }
             }
         return ChatSubscription { listener.remove(); scope.cancel() }
@@ -1070,6 +1076,7 @@ class IndexedSafetyDocumentRepository(
             uid,
             current.documents.filterNot { it.id == document.id } + document,
             current.lastSyncedAt ?: clock(),
+            preferredDeviceKey = "$uid--${deviceId()}",
         )
     }
 
@@ -1188,7 +1195,12 @@ class IndexedSafetyDocumentRepository(
                 deviceWrappedKeys = incoming.deviceWrappedKeys + (deviceKey to localWrapper),
             )
         }
-        val saved = index.replace(uid, merged, snapshot.lastSyncedAt ?: clock())
+        val saved = index.replace(
+            uid,
+            merged,
+            snapshot.lastSyncedAt ?: clock(),
+            preferredDeviceKey = deviceKey,
+        )
         return DocumentListSnapshot(saved.documents, DocumentListSource.SERVER, saved.lastSyncedAt)
     }
 }

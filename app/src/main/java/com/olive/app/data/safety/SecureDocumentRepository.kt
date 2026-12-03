@@ -773,9 +773,15 @@ interface DocumentIndexDataSource {
      * @param uid Firebase UID of the target user account.
      * @param documents Collection of documents values to process.
      * @param syncedAt Synced at supplied to [replace].
+     * @param preferredDeviceKey Current device wrapper key to prioritize if device keys are capped.
      * @return The resulting [IndexedDocuments] instance.
      */
-    fun replace(uid: String, documents: List<SafetyDocument>, syncedAt: Long): IndexedDocuments
+    fun replace(
+        uid: String,
+        documents: List<SafetyDocument>,
+        syncedAt: Long,
+        preferredDeviceKey: String? = null,
+    ): IndexedDocuments
     /**
      * Removes the document index data source.
      *
@@ -818,17 +824,29 @@ class DocumentIndexStore(private val vault: JsonVault) : DocumentIndexDataSource
      * @param uid Firebase UID of the target user account.
      * @param documents Collection of documents values to process.
      * @param syncedAt Synced at supplied to [replace].
+     * @param preferredDeviceKey Current device wrapper key to prioritize if device keys are capped.
      * @return The resulting [IndexedDocuments] instance.
      */
-    override fun replace(uid: String, documents: List<SafetyDocument>, syncedAt: Long): IndexedDocuments {
+    override fun replace(
+        uid: String,
+        documents: List<SafetyDocument>,
+        syncedAt: Long,
+        preferredDeviceKey: String?,
+    ): IndexedDocuments {
         requireIdentity(uid)
         require(syncedAt > 0)
         val accessible = documents.filter { uid in it.allowedUsers }.distinctBy(SafetyDocument::id)
-        vault.update { root ->
-            val accounts = root.child(ACCOUNTS)
-            val rows = JSONObject()
-            accessible.forEach { rows.put(it.id, it.toIndexJson(uid)) }
-            accounts.put(uid, JSONObject().put(LAST_SYNCED_AT, syncedAt).put(DOCUMENTS, rows))
+        runCatching {
+            vault.update { root ->
+                val accounts = root.child(ACCOUNTS)
+                val rows = JSONObject()
+                accessible.forEach { document ->
+                    runCatching { document.toIndexJson(uid, preferredDeviceKey) }
+                        .getOrNull()
+                        ?.let { rows.put(document.id, it) }
+                }
+                accounts.put(uid, JSONObject().put(LAST_SYNCED_AT, syncedAt).put(DOCUMENTS, rows))
+            }
         }
         return IndexedDocuments(accessible.sortedByDescending(SafetyDocument::createdAt), syncedAt)
     }
@@ -879,32 +897,48 @@ class DocumentIndexStore(private val vault: JsonVault) : DocumentIndexDataSource
  *
  * @receiver The document whose index metadata or sharing scope is read.
  * @param viewerUid Firebase UID of the viewing account.
+ * @param preferredDeviceKey Current device wrapper key to prioritize if device keys are capped.
  * @return JSON object representing to index JSON.
  */
-private fun SafetyDocument.toIndexJson(viewerUid: String): JSONObject {
+private fun SafetyDocument.toIndexJson(
+    viewerUid: String,
+    preferredDeviceKey: String? = null,
+): JSONObject {
     requireIdentity(viewerUid, id)
     require(ownerUid.isNotBlank() && ownerUid.length <= MAX_ID_LENGTH)
-    require(viewerUid in allowedUsers && allowedUsers.size <= 25)
-    require(name.isNotBlank() && name.length <= 512)
-    require(mimeType.isNotBlank() && mimeType.length <= 160)
-    require(ciphertextSize in 0..MAX_CIPHERTEXT_BYTES)
-    require(ciphertextSha256.isBlank() || ciphertextSha256.matches(SHA_256))
-    val viewerDeviceKeys = deviceWrappedKeys.filterKeys { it.startsWith("$viewerUid--") }
-    require(viewerDeviceKeys.size <= 25 && viewerDeviceKeys.values.all { it.length <= 4096 })
+    require(viewerUid in allowedUsers)
+    val normalizedAllowed = (listOf(viewerUid) + allowedUsers.filter(String::isNotBlank))
+        .distinct()
+        .take(MAX_INDEXED_ALLOWED_USERS)
+    val normalizedName = name.ifBlank { "Document" }.take(512)
+    val normalizedMimeType = mimeType.ifBlank { "application/octet-stream" }.take(160)
+    val normalizedCiphertextSize = ciphertextSize.coerceIn(0L, MAX_CIPHERTEXT_BYTES)
+    val normalizedChecksum = ciphertextSha256.takeIf { it.matches(SHA_256) }.orEmpty().lowercase()
+    val validViewerDeviceKeys = deviceWrappedKeys.filter { (key, value) ->
+        key.startsWith("$viewerUid--") && value.isNotBlank() && value.length <= MAX_WRAPPED_KEY_LENGTH
+    }
+    val viewerDeviceKeys = linkedMapOf<String, String>()
+    if (!preferredDeviceKey.isNullOrBlank()) {
+        validViewerDeviceKeys[preferredDeviceKey]?.let { viewerDeviceKeys[preferredDeviceKey] = it }
+    }
+    for ((key, value) in validViewerDeviceKeys) {
+        if (viewerDeviceKeys.size >= MAX_INDEXED_DEVICE_KEYS) break
+        viewerDeviceKeys.putIfAbsent(key, value)
+    }
     return JSONObject()
         .put("ownerUid", ownerUid)
         .put("storagePath", storagePath.take(1024))
-        .put("name", name)
-        .put("mimeType", mimeType)
-        .put("allowedUsers", JSONArray(allowedUsers.distinct()))
+        .put("name", normalizedName)
+        .put("mimeType", normalizedMimeType)
+        .put("allowedUsers", JSONArray(normalizedAllowed))
         .put("createdAt", createdAt)
         .put("objectKey", objectKey.take(1024))
         .put("encryptedMetadata", encryptedMetadata.take(64 * 1024))
         .put("viewerWrappedKey", wrappedKeys[viewerUid].orEmpty())
         .put("viewerAccountWrappedKey", accountWrappedKeys[viewerUid]?.toJson())
         .put("deviceWrappedKeys", JSONObject(viewerDeviceKeys))
-        .put("ciphertextSize", ciphertextSize)
-        .put("ciphertextSha256", ciphertextSha256.lowercase())
+        .put("ciphertextSize", normalizedCiphertextSize)
+        .put("ciphertextSha256", normalizedChecksum)
         .put("encryptionVersion", encryptionVersion)
         .put("accountRecoveryReady", accountRecoveryReady)
         .put("evidence", evidence)
@@ -930,7 +964,7 @@ private fun JSONObject.toDocument(viewerUid: String, id: String): SafetyDocument
     val allowed = getJSONArray("allowedUsers").let { values ->
         (0 until values.length()).mapNotNull { values.optString(it).takeIf(String::isNotBlank) }
     }.distinct()
-    require(viewerUid in allowed && allowed.size <= 25)
+    require(viewerUid in allowed && allowed.size <= MAX_INDEXED_ALLOWED_USERS)
     val accountKey = optString("viewerWrappedKey").takeIf(String::isNotBlank)
     val accountWrappedKey = optJSONObject("viewerAccountWrappedKey")?.let {
         AccountKeysetWrappedKey.fromJson(it)
@@ -975,6 +1009,9 @@ private fun JSONObject.toDocument(viewerUid: String, id: String): SafetyDocument
 }
 
 private const val MAX_ID_LENGTH = 160
+private const val MAX_INDEXED_ALLOWED_USERS = 200
+private const val MAX_INDEXED_DEVICE_KEYS = 100
+private const val MAX_WRAPPED_KEY_LENGTH = 4096
 private const val MAX_OCR_TEXT = 50_000
 private const val MAX_CIPHERTEXT_BYTES = 250L * 1024L * 1024L
 private val SHA_256 = Regex("^[0-9a-fA-F]{64}$")

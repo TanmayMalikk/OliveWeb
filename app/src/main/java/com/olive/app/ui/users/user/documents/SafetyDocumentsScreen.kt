@@ -54,6 +54,15 @@ import com.olive.app.data.messaging.Friend
 
 private enum class DocumentFilter { All, Photos, Videos, Documents }
 
+internal val SUPPORTED_UPLOAD_FILE_MIME_TYPES = arrayOf(
+    "image/*",
+    "video/*",
+    "application/pdf",
+    "text/plain",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+)
+
 /**
  * Lists encrypted documents and provides upload, filter, open, and share actions.
  *
@@ -441,12 +450,7 @@ internal fun SafetyDocumentUploadFlow(
                 }
                 OutlinedButton(onClick = {
                     launchProtectedPicker {
-                        documentPicker.launch(
-                            arrayOf(
-                                "application/pdf", "text/plain", "application/msword",
-                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                            )
-                        )
+                        documentPicker.launch(SUPPORTED_UPLOAD_FILE_MIME_TYPES)
                     }
                 }, modifier = Modifier.fillMaxWidth().walkthroughTarget("documents_choose_document").testTag("documents_choose_document")) {
                     Icon(Icons.Outlined.Description, null)

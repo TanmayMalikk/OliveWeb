@@ -73,7 +73,7 @@
     <string name="documents_choose_source">选择要上传的内容</string>
     <string name="documents_choose_source_help">打开私人相机拍照、录制视频或扫描文档，或者从设备中选择现有文件。</string>
     <string name="documents_choose_media">照片或视频</string>
-    <string name="documents_choose_document">PDF、文本或 Word 文档</string>
+    <string name="documents_choose_document">浏览文件（PNG、MP4、PDF、文档）</string>
     <string name="camera_flip">切换前置或后置摄像头</string>
     <string name="location_share_in_chat_help">与此联系人共享加密的实时位置。</string>
     <string name="shared_live_location">已共享实时位置</string>
