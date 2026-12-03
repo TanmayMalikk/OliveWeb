@@ -756,7 +756,11 @@ private fun FoodSearchResultCard(food: NutritionFood, enabled: Boolean, onAdd: (
                     style = MaterialTheme.typography.bodySmall,
                     color = FitnessSubtle,
                 )
-                Text(food.source.displayName, style = MaterialTheme.typography.labelSmall, color = FitnessSubtle)
+                val sourceLabel = when (food.source) {
+                    FoodDataSource.MANUAL -> stringResource(R.string.nutrition_manual_short)
+                    else -> food.source.displayName
+                }
+                Text(sourceLabel, style = MaterialTheme.typography.labelSmall, color = FitnessSubtle)
             }
             OutlinedButton(
                 onClick = onAdd,

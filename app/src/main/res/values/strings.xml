@@ -611,4 +611,23 @@
     <string name="password_recovery_sync">Verify and synchronize recovery</string>
     <string name="password_recovery_sync_complete">Encrypted access is unlocked and recovery is synchronized with the password you entered.</string>
     <string name="password_update_uncertain">The password update could not be confirmed. Keep both passwords until you can sign in again. If the new password works, use it to unlock encrypted access and finish recovery synchronization.</string>
+    <string name="entry_trash_failed">Unable to move this entry to Trash. Please retry.</string>
+    <string name="entry_moved_to_trash_short">Moved to Trash for 10 seconds.</string>
+    <string name="entry_moved_to_trash_days">Moved to Trash for 30 days.</string>
+    <string name="chat_add_person_failed">This person could not be added.</string>
+    <string name="chat_remove_person_failed">This person could not be removed.</string>
+    <string name="friends_search_failed">Unable to search for users.</string>
+    <string name="friends_request_send_failed">Unable to send this friend request.</string>
+    <string name="message_unsend_failed">Unable to unsend this message.</string>
+    <string name="secure_messaging_unavailable">Secure messaging unavailable</string>
+    <string name="voip_check_calls_failed">Could not check incoming calls</string>
+    <string name="voip_personal_chats_only">Voice calls are available only in personal User and Safe Contact chats</string>
+    <string name="voip_private_call">Private call</string>
+    <string name="voip_call_failed">The voice call could not be completed</string>
+    <string name="account_changed_try_again">The account changed. Try again.</string>
+    <string name="secure_document_storage_not_ready">Secure document storage is not ready.</string>
+    <string name="camera_unavailable">Camera unavailable</string>
+    <string name="camera_zoom_unavailable">Camera zoom is unavailable</string>
+    <string name="camera_photo_failed">Photo capture failed</string>
+    <string name="camera_video_failed">Video capture failed</string>
 </resources>

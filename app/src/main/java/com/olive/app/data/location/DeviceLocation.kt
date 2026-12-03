@@ -530,7 +530,7 @@ internal object MapboxDirectionsClient {
             "geometries=geojson",
             "overview=full",
             "steps=true",
-            "language=en",
+            "language=${encode(Locale.getDefault().language.ifBlank { "en" })}",
             "voice_units=metric",
             "access_token=${encode(BuildConfig.MAPBOX_ACCESS_TOKEN)}",
         ).joinToString("&")

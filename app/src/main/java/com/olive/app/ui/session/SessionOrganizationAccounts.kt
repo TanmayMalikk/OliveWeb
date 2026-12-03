@@ -396,11 +396,12 @@ internal class SessionNotes(private val runtime: SessionRuntime) {
                 val now = System.currentTimeMillis()
                 updatePrivateEntry(
                     existing.copy(updatedAt = now, pinned = false, deletedAt = now),
-                    "Unable to move this entry to Trash. Please retry.",
+                    runtime.application.getString(R.string.entry_trash_failed),
                     when {
                         onTrashed != null -> null
-                        PRIVATE_ENTRY_TRASH_RETENTION_MS < 60_000L -> "Moved to Trash for 10 seconds."
-                        else -> "Moved to Trash for 30 days."
+                        PRIVATE_ENTRY_TRASH_RETENTION_MS < 60_000L ->
+                            runtime.application.getString(R.string.entry_moved_to_trash_short)
+                        else -> runtime.application.getString(R.string.entry_moved_to_trash_days)
                     },
                     onTrashed,
                 )
