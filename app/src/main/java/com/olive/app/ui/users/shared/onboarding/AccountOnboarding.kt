@@ -205,7 +205,8 @@ internal fun OnboardingProgress(
             val stepOffsets =
                 naturalStepOffsets.map { it / naturalStepOffsets.last() * availableSpan }
             Box(Modifier.fillMaxWidth().height(104.dp)) {
-                val drawSageGreen = SageGreen
+                val dark = LocalOliveDark.current
+                val drawSageGreen = if (dark) Color(0xFF394A34) else SageGreen
                 val drawOliveBrown = OliveBrown
                 val drawMossGreen = MossGreen
                 val drawLeafVein = MaterialTheme.colorScheme.primary.copy(alpha = .35f)
@@ -435,18 +436,39 @@ internal class OnboardingBranchLayout(pages: Int) {
  */
 @Composable
 private fun OnboardingOlive(index: Int, done: Boolean, active: Boolean, stepOffset: Float) {
+    val dark = LocalOliveDark.current
     val oliveColor by animateColorAsState(
-        if (done) OliveGreen else PaleOlive,
+        when {
+            dark && done -> Color(0xFF4A6E3B)
+            dark && active -> Color(0xFF2B4224)
+            dark -> Color(0xFF1B241A)
+            done -> OliveGreen
+            active -> OliveLight.SageGreen
+            else -> Color(0xFFF3F6EE)
+        },
         tween(300),
         label = "step_fill_$index"
     )
     val borderColor by animateColorAsState(
-        if (done || active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        when {
+            dark && done && active -> Color(0xFFEDF4E8)
+            dark && (done || active) -> MaterialTheme.colorScheme.primary
+            dark -> Color(0xFF53694D)
+            done || active -> MaterialTheme.colorScheme.primary
+            else -> Color(0xFF9EB095)
+        },
         tween(300),
         label = "step_border_$index"
     )
     val numberColor by animateColorAsState(
-        if (done) Paper else if (active) MaterialTheme.colorScheme.primary else Muted,
+        when {
+            dark && done -> Paper
+            dark && active -> Color(0xFFE4F4DA)
+            dark -> Color(0xFF93AB8B)
+            done -> Paper
+            active -> OliveLight.Ink
+            else -> Muted
+        },
         tween(300),
         label = "step_number_$index"
     )
@@ -461,7 +483,11 @@ private fun OnboardingOlive(index: Int, done: Boolean, active: Boolean, stepOffs
         label = "step_height_$index"
     )
     val borderWidth by animateDpAsState(
-        if (active) 2.dp else 1.dp,
+        when {
+            active -> 2.5.dp
+            done -> 1.5.dp
+            else -> 1.dp
+        },
         tween(250),
         label = "step_border_width_$index"
     )
@@ -479,7 +505,8 @@ private fun OnboardingOlive(index: Int, done: Boolean, active: Boolean, stepOffs
         ) {
             Box(Modifier.rotate(-oliveAngle), contentAlignment = Alignment.Center) {
                 Text(
-                    "${index + 1}", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    "${index + 1}",
+                    fontWeight = if (done || active) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
                     color = numberColor
                 )
             }
