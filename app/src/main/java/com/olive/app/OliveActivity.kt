@@ -27,7 +27,6 @@ import com.olive.app.location.LiveLocationService
 import com.olive.app.location.AdminLocationService
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.fragment.app.FragmentActivity
@@ -154,7 +153,6 @@ class OliveActivity : FragmentActivity() {
     private var recentPrivacyCover: View? = null
     private var privacyCoverEpoch = 0
     private var appliedTaskIdentity: Pair<CoverType, AccountRole>? = null
-    private var lastTaskTranslationVersion = -1
     private var activityStarted = false
     private var activityStopped = false
     private lateinit var accessibilityContent: ViewGroup
@@ -166,11 +164,6 @@ class OliveActivity : FragmentActivity() {
             session.syncLocalNotificationHandler()
         }
 
-    override fun getResources(): android.content.res.Resources {
-        if (baseContext == null) return super.getResources()
-        return com.olive.app.ui.shared.OnDeviceAppTranslator.wrapResourcesIfNeeded(super.getResources())
-    }
-
     /**
      * Starts the root Compose UI and restores the correct cover or account screen.
      *
@@ -178,7 +171,6 @@ class OliveActivity : FragmentActivity() {
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        com.olive.app.ui.shared.OnDeviceAppTranslator.syncWithSystemLocale(applicationContext)
         OliveNotificationManager.createNotificationChannels(this)
         ContextCompat.registerReceiver(
             this,
@@ -219,7 +211,6 @@ class OliveActivity : FragmentActivity() {
             val selectedRole = session.accountRole
             val notificationAccountId = session.coverAccountId
             val locationAccountName = session.coverFullName.ifBlank { session.coverUsername }
-            val translationVersion by com.olive.app.ui.shared.OnDeviceAppTranslator.version.collectAsState()
             LaunchedEffect(
                 selectedCover,
                 selectedRole,
@@ -230,14 +221,10 @@ class OliveActivity : FragmentActivity() {
                 applyScreenCaptureProtection()
             }
             // Keep the current activity available to privacy and permission callbacks.
-            LaunchedEffect(notificationAccountId, selectedCover, selectedRole, translationVersion) {
+            LaunchedEffect(notificationAccountId, selectedCover, selectedRole) {
                 // Update the open task now; the Home-screen alias changes after the user leaves the app.
                 applyScreenCaptureProtection()
                 syncScreenCaptureCallbacks()
-                if (translationVersion != lastTaskTranslationVersion) {
-                    lastTaskTranslationVersion = translationVersion
-                    appliedTaskIdentity = null
-                }
                 updateRecentAppIdentity(selectedCover, selectedRole)
                 if (notificationAccountId != null) permissions.afterOnboarding()
                 session.syncLocalNotificationHandler()
@@ -614,17 +601,11 @@ class OliveActivity : FragmentActivity() {
 // All app roles: sets up app-wide services before any screen opens.
 
 class OliveApplication : Application() {
-    override fun getResources(): android.content.res.Resources {
-        if (baseContext == null) return super.getResources()
-        return com.olive.app.ui.shared.OnDeviceAppTranslator.wrapResourcesIfNeeded(super.getResources())
-    }
-
     /**
      * Creates app-wide notification channels and background services at startup.
      */
     override fun onCreate() {
         super.onCreate()
-        com.olive.app.ui.shared.OnDeviceAppTranslator.syncWithSystemLocale(this)
         cacheDir.listFiles { file ->
             file.name.startsWith(com.olive.app.ui.users.shared.messaging.VOICE_DRAFT_PREFIX)
         }?.forEach(java.io.File::delete)

@@ -49,7 +49,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -88,8 +87,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterIsInstance
 import android.content.res.Resources
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import java.util.Locale
 
 /**
@@ -260,28 +257,10 @@ internal val oliveDarkColors = androidx.compose.material3.darkColorScheme(
  */
 @Composable
 internal fun OliveTheme(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val locale = systemLocale()
-    val rawBaseResources = LocalResources.current.let {
-        if (it is TranslatingResources) it.delegate else it
-    }
-    val targetLang = remember(locale) { resolveMlKitLanguage(locale) }
-    val translationVersion by OnDeviceAppTranslator.version.collectAsState()
-    LaunchedEffect(targetLang, context.applicationContext) {
-        OnDeviceAppTranslator.syncWithSystemLocale(context.applicationContext, locale)
-    }
-    val effectiveResources = remember(rawBaseResources, targetLang, locale, translationVersion) {
-        if (targetLang == null) rawBaseResources
-        else OnDeviceAppTranslator.wrapResourcesIfNeeded(rawBaseResources, locale)
-    }
     val mode = rememberAppearanceMode()
     val dark = mode.isDark(androidx.compose.foundation.isSystemInDarkTheme())
     val colors = if (dark) oliveDarkColors else oliveLightColors
-    CompositionLocalProvider(
-        LocalMinimumInteractiveComponentSize provides 48.dp,
-        LocalOliveDark provides dark,
-        LocalResources provides effectiveResources,
-    ) {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 48.dp, LocalOliveDark provides dark) {
         MaterialTheme(colorScheme = colors, typography = OliveTypography, shapes = oliveShapes) {
             CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
         }
