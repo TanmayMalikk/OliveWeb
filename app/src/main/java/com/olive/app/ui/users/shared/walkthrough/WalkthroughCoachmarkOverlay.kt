@@ -67,6 +67,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.isTraversalGroup
+import com.olive.app.ui.shared.AccessibilityTraversalOrder
 import com.olive.app.ui.shared.DarkOlive
 import com.olive.app.ui.shared.Ink
 import com.olive.app.ui.shared.Muted
@@ -74,6 +77,9 @@ import com.olive.app.ui.shared.OliveIconButton
 import com.olive.app.ui.shared.OliveOutlinedCard
 import com.olive.app.ui.shared.PaleOlive
 import com.olive.app.ui.shared.SageGreen
+import com.olive.app.ui.shared.accessibilityTraversal
+import com.olive.app.ui.shared.accessibilityTraversalGroup
+import kotlin.math.abs
 import com.olive.app.ui.users.shared.navigation.FormColumn
 import com.olive.app.ui.users.shared.navigation.Heading
 import com.olive.app.ui.users.shared.navigation.SessionViewModel
@@ -243,10 +249,20 @@ internal fun WalkthroughCoachmarkOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .accessibilityTraversal(AccessibilityTraversalOrder.OverlayContent)
             .onGloballyPositioned { coords ->
                 if (coords.isAttached) {
-                    containerSize = coords.size
-                    containerRootTopLeft = coords.positionInRoot()
+                    if (coords.size != containerSize) {
+                        containerSize = coords.size
+                    }
+                    runCatching { coords.positionInRoot() }.getOrNull()?.let { pos ->
+                        if (
+                            pos.x.isFinite() && pos.y.isFinite() &&
+                            (abs(pos.x - containerRootTopLeft.x) >= 1f || abs(pos.y - containerRootTopLeft.y) >= 1f)
+                        ) {
+                            containerRootTopLeft = pos
+                        }
+                    }
                 }
             },
     ) {
@@ -257,7 +273,8 @@ internal fun WalkthroughCoachmarkOverlay(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .testTag("walkthrough_target_highlight"),
+                    .testTag("walkthrough_target_highlight")
+                    .semantics { hideFromAccessibility() },
             ) {
                 val left = (localTarget.left - padPx).coerceAtLeast(2f)
                 val top = (localTarget.top - padPx).coerceAtLeast(2f)
@@ -284,16 +301,20 @@ internal fun WalkthroughCoachmarkOverlay(
             }
         }
 
-        val fallbackBottomDp = if (showBottomControls) OlivePrivateLayout.FloatingActionClearance + 8.dp else 16.dp
-        val cardModifier = if (placement != null) {
-            Modifier
-                .offset { IntOffset(placement.leftPx.roundToInt(), placement.topPx.roundToInt()) }
-        } else {
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 16.dp, vertical = fallbackBottomDp)
-                .alpha(if (localAvoid == null || cardSize.height == 0) 1f else 0f)
+        val fallbackLeftPx = if (containerSize.width > 0 && cardSize.width > 0) {
+            ((containerSize.width - cardSize.width) / 2f).coerceAtLeast(marginPx)
+        } else 0f
+        val fallbackTopPx = if (containerSize.height > 0 && cardSize.height > 0) {
+            (containerSize.height - cardSize.height - bottomClearancePx).coerceAtLeast(safeTopPx)
+        } else 0f
+        val resolvedOffset = when {
+            placement != null && placement.leftPx.isFinite() && placement.topPx.isFinite() ->
+                IntOffset(placement.leftPx.roundToInt(), placement.topPx.roundToInt())
+            containerSize.width > 0 && cardSize.height > 0 && fallbackLeftPx.isFinite() && fallbackTopPx.isFinite() ->
+                IntOffset(fallbackLeftPx.roundToInt(), fallbackTopPx.roundToInt())
+            else -> IntOffset.Zero
         }
+        val cardVisible = containerSize.width > 0 && cardSize.height > 0 && (localAvoid == null || placement != null)
 
         Surface(
             shape = MaterialTheme.shapes.large,
@@ -301,10 +322,13 @@ internal fun WalkthroughCoachmarkOverlay(
             contentColor = coachmarkColors.content,
             shadowElevation = 14.dp,
             border = BorderStroke(1.dp, coachmarkColors.outline),
-            modifier = cardModifier
+            modifier = Modifier
+                .offset { resolvedOffset }
                 .widthIn(min = 276.dp, max = 356.dp)
-                .onSizeChanged { cardSize = it }
+                .onSizeChanged { if (it != cardSize) cardSize = it }
+                .alpha(if (cardVisible) 1f else 0f)
                 .testTag("walkthrough_active_feature")
+                .accessibilityTraversalGroup()
                 .semantics { paneTitle = titleText },
         ) {
             Column(
@@ -343,7 +367,7 @@ internal fun WalkthroughCoachmarkOverlay(
                     color = coachmarkColors.content,
                 )
                 FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics { isTraversalGroup = true },
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {

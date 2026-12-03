@@ -94,7 +94,7 @@ internal fun Welcome(session: SessionViewModel) {
     // Moves TalkBack focus to the Welcome heading when the screen opens.
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        headingFocus.requestFocus()
+        headingFocus.requestFocusSafely()
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val hasBoundedHeight = constraints.hasBoundedHeight
@@ -771,7 +771,7 @@ internal fun SystemPinPrompt(session: SessionViewModel, challenge: Int) {
         // The cover editor can finish hiding its IME after the PIN editor has taken focus.
         for (attempt in 0 until 4) {
             if (attempt > 0 && imeInsets.getBottom(density) > 0) break
-            if (focus.requestFocus()) {
+            if (focus.requestFocusSafely()) {
                 withFrameNanos { }
                 keyboard.show()
             }

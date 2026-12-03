@@ -21,6 +21,8 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -75,6 +77,9 @@ internal class WalkthroughTargetRegistry {
      * @param rect Measured root-coordinate bounds of the composable.
      */
     fun update(id: String, rect: Rect) {
+        if (!rect.left.isFinite() || !rect.top.isFinite() || !rect.right.isFinite() || !rect.bottom.isFinite()) {
+            return
+        }
         val current = bounds[id]
         if (current != null &&
             abs(current.left - rect.left) < 1f &&
@@ -114,7 +119,13 @@ internal fun Modifier.walkthroughTarget(id: String): Modifier = composed {
     LaunchedEffect(directive?.stepId, directive?.targetId) {
         if (directive?.targetId == id) {
             withFrameNanos { }
-            runCatching { bringIntoViewRequester.bringIntoView() }
+            try {
+                bringIntoViewRequester.bringIntoView()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // Ignore detached or disposed layout nodes during rapid walkthrough transitions.
+            }
         }
     }
     DisposableEffect(registry, id) {
@@ -125,7 +136,9 @@ internal fun Modifier.walkthroughTarget(id: String): Modifier = composed {
     } else {
         Modifier.onGloballyPositioned { coords ->
             if (coords.isAttached) {
-                registry.update(id, coords.boundsInRoot())
+                runCatching { coords.boundsInRoot() }.getOrNull()?.let { rect ->
+                    registry.update(id, rect)
+                }
             }
         }
     }
@@ -150,6 +163,7 @@ internal fun WalkthroughInWindowBottomSheet(
         Box(
             Modifier.fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.28f))
+                .clearAndSetSemantics {}
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -165,11 +179,8 @@ internal fun WalkthroughInWindowBottomSheet(
                 .widthIn(max = 520.dp)
                 .heightIn(max = 390.dp)
                 .walkthroughTarget(sheetTargetId)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {},
-                ),
+                .accessibilityTraversalGroup()
+                .pointerInput(Unit) {},
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -222,6 +233,7 @@ internal fun WalkthroughInWindowDialog(
         Box(
             Modifier.fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.28f))
+                .clearAndSetSemantics {}
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -237,11 +249,8 @@ internal fun WalkthroughInWindowDialog(
                 .widthIn(max = 420.dp)
                 .heightIn(max = 380.dp)
                 .walkthroughTarget(dialogTargetId)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {},
-                ),
+                .accessibilityTraversalGroup()
+                .pointerInput(Unit) {},
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,

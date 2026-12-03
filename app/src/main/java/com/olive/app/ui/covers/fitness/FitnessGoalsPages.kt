@@ -7,6 +7,7 @@ import com.olive.app.ui.shared.OliveIconButton as IconButton
 import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
 import com.olive.app.ui.shared.oliveErrorShake
 import com.olive.app.ui.shared.rememberFieldErrorShakeTrigger
+import com.olive.app.ui.shared.requestFocusSafely
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,10 +52,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -104,7 +109,7 @@ internal fun FitnessGoalsPage(
     // Move TalkBack to the goals heading after the submenu opens.
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        headingFocus.requestFocus()
+        headingFocus.requestFocusSafely()
     }
     val listState = rememberLazyListState()
     LazyColumn(
@@ -234,11 +239,9 @@ internal fun FitnessGoalQuestionnairePage(
         metabolicBasis = metabolicBasis,
     )
     val bodyValid = FitnessGoalCalculator.isValid(currentInput)
-    val stepHeadingFocus = remember { FocusRequester() }
-    LaunchedEffect(step) {
-        withFrameNanos { }
-        stepHeadingFocus.requestFocus()
-    }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val stepProgress = stringResource(R.string.fitness_questionnaire_step_progress, step + 1, 4)
 
     val (stepTitle, stepSubtitle) = when (step) {
         0 -> stringResource(R.string.fitness_questionnaire_step_goal_title) to
@@ -262,7 +265,7 @@ internal fun FitnessGoalQuestionnairePage(
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    stringResource(R.string.fitness_questionnaire_step_progress, step + 1, 4),
+                    stepProgress,
                     style = MaterialTheme.typography.labelLarge,
                     color = FitnessAccent,
                     fontWeight = FontWeight.SemiBold,
@@ -281,132 +284,154 @@ internal fun FitnessGoalQuestionnairePage(
             }
         }
 
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                stepTitle,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.focusRequester(stepHeadingFocus).focusable().semantics { heading() },
-            )
-            Text(stepSubtitle, style = MaterialTheme.typography.bodyMedium, color = FitnessSubtle)
+        key(step) {
+            val scrollState = rememberScrollState()
+            val stepHeadingFocus = remember { FocusRequester() }
+            LaunchedEffect(Unit) {
+                focusManager.clearFocus(force = true)
+                keyboard?.hide()
+                scrollState.scrollTo(0)
+                withFrameNanos { }
+                stepHeadingFocus.requestFocusSafely()
+            }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .oliveScrollbar(scrollState)
+                    .verticalScroll(scrollState)
+                    .semantics { paneTitle = "$stepProgress. $stepTitle" },
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    stepTitle,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .testTag("questionnaire_step_title")
+                        .focusRequester(stepHeadingFocus)
+                        .focusable()
+                        .semantics { heading() },
+                )
+                Text(stepSubtitle, style = MaterialTheme.typography.bodyMedium, color = FitnessSubtle)
 
-            when (step) {
-                0 -> Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FitnessPrimaryGoal.entries.forEach { goal ->
-                        val (titleRes, descRes) = primaryGoalStrings(goal)
-                        QuestionnaireOptionCard(
-                            title = stringResource(titleRes),
-                            description = stringResource(descRes),
-                            selected = primaryGoal == goal,
-                            enabled = enabled,
-                            tag = "questionnaire_goal_${goal.name}",
-                            onClick = { primaryGoalName = goal.name },
+                when (step) {
+                    0 -> Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FitnessPrimaryGoal.entries.forEach { goal ->
+                            val (titleRes, descRes) = primaryGoalStrings(goal)
+                            QuestionnaireOptionCard(
+                                title = stringResource(titleRes),
+                                description = stringResource(descRes),
+                                selected = primaryGoal == goal,
+                                enabled = enabled,
+                                tag = "questionnaire_goal_${goal.name}",
+                                onClick = { primaryGoalName = goal.name },
+                            )
+                        }
+                    }
+
+                    1 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            stringResource(R.string.fitness_questionnaire_activity_label),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
                         )
-                    }
-                }
-
-                1 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        stringResource(R.string.fitness_questionnaire_activity_label),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FitnessActivityLevel.entries.forEach { level ->
-                            val (titleRes, descRes) = activityLevelStrings(level)
-                            QuestionnaireOptionCard(
-                                title = stringResource(titleRes),
-                                description = stringResource(descRes),
-                                selected = activityLevel == level,
-                                enabled = enabled,
-                                tag = "questionnaire_activity_${level.name}",
-                                onClick = { activityLevelName = level.name },
-                            )
+                        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FitnessActivityLevel.entries.forEach { level ->
+                                val (titleRes, descRes) = activityLevelStrings(level)
+                                QuestionnaireOptionCard(
+                                    title = stringResource(titleRes),
+                                    description = stringResource(descRes),
+                                    selected = activityLevel == level,
+                                    enabled = enabled,
+                                    tag = "questionnaire_activity_${level.name}",
+                                    onClick = { activityLevelName = level.name },
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = OliveDivider)
+                        Text(
+                            stringResource(R.string.fitness_questionnaire_nutrition_label),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FitnessNutritionStyle.entries.forEach { style ->
+                                val (titleRes, descRes) = nutritionStyleStrings(style)
+                                QuestionnaireOptionCard(
+                                    title = stringResource(titleRes),
+                                    description = stringResource(descRes),
+                                    selected = nutritionStyle == style,
+                                    enabled = enabled,
+                                    tag = "questionnaire_nutrition_${style.name}",
+                                    onClick = { nutritionStyleName = style.name },
+                                )
+                            }
                         }
                     }
-                    HorizontalDivider(color = OliveDivider)
-                    Text(
-                        stringResource(R.string.fitness_questionnaire_nutrition_label),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+
+                    2 -> BodyDetailsStep(
+                        ageText = ageText,
+                        onAgeChange = { ageText = it },
+                        ageError = parsedAge == null || parsedAge !in FitnessGoalCalculator.MIN_AGE..FitnessGoalCalculator.MAX_AGE,
+                        heightText = heightText,
+                        onHeightChange = { heightText = it },
+                        heightError = parsedHeight == null || !parsedHeight.isFinite() ||
+                            parsedHeight !in FitnessGoalCalculator.MIN_HEIGHT_CM..FitnessGoalCalculator.MAX_HEIGHT_CM,
+                        weightText = weightText,
+                        onWeightChange = { weightText = it },
+                        weightError = parsedWeight == null || !parsedWeight.isFinite() ||
+                            parsedWeight !in FitnessGoalCalculator.MIN_WEIGHT_KG..FitnessGoalCalculator.MAX_WEIGHT_KG,
+                        metabolicBasis = metabolicBasis,
+                        onBasisSelect = { metabolicBasisName = it.name },
+                        enabled = enabled,
+                        shakeTrigger = bodyShake,
                     )
-                    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FitnessNutritionStyle.entries.forEach { style ->
-                            val (titleRes, descRes) = nutritionStyleStrings(style)
-                            QuestionnaireOptionCard(
-                                title = stringResource(titleRes),
-                                description = stringResource(descRes),
-                                selected = nutritionStyle == style,
-                                enabled = enabled,
-                                tag = "questionnaire_nutrition_${style.name}",
-                                onClick = { nutritionStyleName = style.name },
-                            )
-                        }
-                    }
+
+                    else -> RecommendationReviewStep(
+                        recommendation = FitnessGoalCalculator.calculate(currentInput),
+                    )
                 }
-
-                2 -> BodyDetailsStep(
-                    ageText = ageText,
-                    onAgeChange = { ageText = it },
-                    ageError = parsedAge == null || parsedAge !in FitnessGoalCalculator.MIN_AGE..FitnessGoalCalculator.MAX_AGE,
-                    heightText = heightText,
-                    onHeightChange = { heightText = it },
-                    heightError = parsedHeight == null || !parsedHeight.isFinite() ||
-                        parsedHeight !in FitnessGoalCalculator.MIN_HEIGHT_CM..FitnessGoalCalculator.MAX_HEIGHT_CM,
-                    weightText = weightText,
-                    onWeightChange = { weightText = it },
-                    weightError = parsedWeight == null || !parsedWeight.isFinite() ||
-                        parsedWeight !in FitnessGoalCalculator.MIN_WEIGHT_KG..FitnessGoalCalculator.MAX_WEIGHT_KG,
-                    metabolicBasis = metabolicBasis,
-                    onBasisSelect = { metabolicBasisName = it.name },
-                    enabled = enabled,
-                    shakeTrigger = bodyShake,
-                )
-
-                else -> RecommendationReviewStep(
-                    recommendation = FitnessGoalCalculator.calculate(currentInput),
-                )
             }
         }
 
-        if (step < 3) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    onClick = { if (step == 0) onCancel() else step-- },
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f).testTag("questionnaire_back"),
-                ) { Text(stringResource(R.string.fitness_questionnaire_back)) }
-                Button(
-                    onClick = {
-                        if (step == 2 && !bodyValid) bodyShake += 1
-                        else step++
-                    },
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f).testTag("questionnaire_next"),
-                ) { Text(stringResource(R.string.fitness_questionnaire_next)) }
-            }
-        } else {
-            val recommendation = FitnessGoalCalculator.calculate(currentInput)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { onSaveGoals(currentInput, recommendation.profile) },
-                    enabled = enabled,
-                    modifier = Modifier.fillMaxWidth().testTag("questionnaire_save_goals"),
-                ) { Text(stringResource(R.string.fitness_questionnaire_save_goals)) }
+        key(step) {
+            if (step < 3) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
-                        onClick = { step-- },
+                        onClick = { if (step == 0) onCancel() else step-- },
                         enabled = enabled,
                         modifier = Modifier.weight(1f).testTag("questionnaire_back"),
                     ) { Text(stringResource(R.string.fitness_questionnaire_back)) }
-                    OutlinedButton(
-                        onClick = { onCustomizeGoals(currentInput, recommendation.profile) },
+                    Button(
+                        onClick = {
+                            if (step == 2 && !bodyValid) bodyShake += 1
+                            else step++
+                        },
                         enabled = enabled,
-                        modifier = Modifier.weight(2f).testTag("questionnaire_customize_goals"),
-                    ) { Text(stringResource(R.string.fitness_questionnaire_customize_goals)) }
+                        modifier = Modifier.weight(1f).testTag("questionnaire_next"),
+                    ) { Text(stringResource(R.string.fitness_questionnaire_next)) }
+                }
+            } else {
+                val recommendation = FitnessGoalCalculator.calculate(currentInput)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { onSaveGoals(currentInput, recommendation.profile) },
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth().testTag("questionnaire_save_goals"),
+                    ) { Text(stringResource(R.string.fitness_questionnaire_save_goals)) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = { step-- },
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f).testTag("questionnaire_back"),
+                        ) { Text(stringResource(R.string.fitness_questionnaire_back)) }
+                        OutlinedButton(
+                            onClick = { onCustomizeGoals(currentInput, recommendation.profile) },
+                            enabled = enabled,
+                            modifier = Modifier.weight(2f).testTag("questionnaire_customize_goals"),
+                        ) { Text(stringResource(R.string.fitness_questionnaire_customize_goals)) }
+                    }
                 }
             }
         }

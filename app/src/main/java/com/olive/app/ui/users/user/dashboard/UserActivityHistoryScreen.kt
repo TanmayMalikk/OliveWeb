@@ -209,7 +209,15 @@ internal fun ActivityHistory(session: SessionViewModel) {
     var lastCategory by remember { mutableStateOf(selected) }
     val wt = LocalWalkthroughDirective.current
     LaunchedEffect(wt?.stepId, wt?.action) {
-        if (wt?.action == "activity_scroll_logs") listState.animateScrollToItem(3)
+        if (wt?.action == "activity_scroll_logs") {
+            try {
+                listState.animateScrollToItem(3)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // Ignore scroll cancellation or layout changes during rapid walkthrough navigation.
+            }
+        }
     }
     LaunchedEffect(selected) {
         if (selected != lastCategory) {

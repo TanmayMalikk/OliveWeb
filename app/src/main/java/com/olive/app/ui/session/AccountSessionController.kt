@@ -613,7 +613,7 @@ internal class SessionPrivacy(private val runtime: SessionRuntime) {
             with(state) {
                 if (screen != SessionScreen.Safe || accountRole != AccountRole.USER) return
                 lastTouchAt = SystemClock.elapsedRealtime()
-                idleCountdownSeconds = null
+                if (idleCountdownSeconds != null) idleCountdownSeconds = null
             }
         }
     }

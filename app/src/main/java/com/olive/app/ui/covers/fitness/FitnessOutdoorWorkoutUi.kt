@@ -105,7 +105,7 @@ internal fun FitnessOutdoorWorkoutCard(
         if (workout.active != previousActive) {
             previousActive = workout.active
             withFrameNanos { }
-            workoutHeadingFocus.requestFocus()
+            workoutHeadingFocus.requestFocusSafely()
         }
     }
 
