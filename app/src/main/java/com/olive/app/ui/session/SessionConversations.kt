@@ -475,9 +475,11 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
             with(state) {
                 val conversation = activeConversation ?: return
                 if (chat.deliveryStatus != MessageDeliveryStatus.SENT) return
-                messaging.runMessagingAction("Unable to unsend this message.") { _, device, _ ->
+                messaging.runMessagingAction(runtime.application.getString(R.string.message_unsend_failed)) { _, device, _ ->
                     secureSharing.revokeIfShared(chat, conversation, device.uid)
-                    checkNotNull(secureChatRepository) { "Secure messaging unavailable" }
+                    checkNotNull(secureChatRepository) {
+                        runtime.application.getString(R.string.secure_messaging_unavailable)
+                    }
                         .unsend(conversation.id, chat, device.uid)
                 }
             }

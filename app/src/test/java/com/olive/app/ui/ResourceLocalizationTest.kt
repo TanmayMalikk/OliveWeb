@@ -74,4 +74,26 @@ class ResourceLocalizationTest {
                 }.toList()
         assertTrue("Use string resources for app copy: $violations", violations.isEmpty())
     }
+
+    @Test
+    fun nonLatinLocalesDoNotLeaveTranslatableEnglishStringsUntranslated() {
+        val allowedEnglishBrands = setOf(
+            "app_permissions_health",
+            "support_chat_name",
+            "support_admin_chat_name",
+            "ui_daily_digest",
+        )
+        val base = strings("values")
+        val nonTranslatable = nonTranslatableStrings() + allowedEnglishBrands
+        val englishWord = Regex("[a-z]{3}")
+        for (locale in listOf("values-ar", "values-zh-rCN")) {
+            val translated = strings(locale)
+            val untranslated = base.entries.mapNotNull { (key, baseValue) ->
+                if (key in nonTranslatable) return@mapNotNull null
+                if (!englishWord.containsMatchIn(baseValue)) return@mapNotNull null
+                if (translated[key] == baseValue) key else null
+            }
+            assertTrue("Untranslated English strings in $locale: $untranslated", untranslated.isEmpty())
+        }
+    }
 }

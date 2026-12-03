@@ -1227,7 +1227,12 @@ internal class SessionCalls(
                     // Metadata polling is independent of the live audio room. Retain history,
                     // retry in the background, and do not queue an unrelated call-error popup.
                     if (isActive && observedUid == uid) {
-                        updateUiState { it.copy(pollingError = error.message ?: "Could not check incoming calls") }
+                        updateUiState {
+                            it.copy(
+                                pollingError = error.message
+                                    ?: application.getString(R.string.voip_check_calls_failed),
+                            )
+                        }
                     }
                 }
                 val callIsOpen = state.value is VoipSessionState.Connecting ||
@@ -1246,19 +1251,20 @@ internal class SessionCalls(
      */
     fun start(conversation: ChatConversation, callerUid: String, role: AccountRole) {
         if (!canCallFromConversation(role, conversation, callerUid, available)) {
-            message = "Voice calls are available only in personal User and Safe Contact chats"
+            message = application.getString(R.string.voip_personal_chats_only)
             return
         }
         val recipients = conversation.participantIds.filterNot { it == callerUid }.distinct()
+        val privateCallLabel = application.getString(R.string.voip_private_call)
         val recipientName = conversation.participantIds
             .filterNot { it == callerUid }
             .mapNotNull(conversation.participantUsernames::get)
             .filter(String::isNotBlank)
             .joinToString(", ")
-            .ifBlank { "Private call" }
+            .ifBlank { privateCallLabel }
         val callerName = conversation.participantUsernames[callerUid]
             .orEmpty()
-            .ifBlank { "Private call" }
+            .ifBlank { privateCallLabel }
         launchCallJoin {
             controller.startAndJoin(
                 recipientName,
@@ -1501,7 +1507,7 @@ internal class SessionCalls(
             message = if (error is VoipApiException && error.statusCode == 401) {
                 application.getString(R.string.voip_sign_in_again)
             } else if (error is java.net.SocketTimeoutException) application.getString(R.string.voip_timeout)
-            else error.message ?: "The voice call could not be completed"
+            else error.message ?: application.getString(R.string.voip_call_failed)
             // A failed API or room request returns to chat so its error cannot cover unrelated support screens.
             if (state.value is VoipSessionState.Error) controller.dismiss()
         }
