@@ -73,7 +73,7 @@
     <string name="documents_choose_source">اختر ما تريد رفعه</string>
     <string name="documents_choose_source_help">افتح الكاميرا الخاصة لالتقاط صورة أو تسجيل فيديو أو مسح مستند، أو اختر ملفًا موجودًا من جهازك.</string>
     <string name="documents_choose_media">صورة أو فيديو</string>
-    <string name="documents_choose_document">مستند PDF أو نص أو Word</string>
+    <string name="documents_choose_document">تصفح الملفات (PNG وMP4 وPDF والمستندات)</string>
     <string name="camera_flip">التبديل بين الكاميرا الأمامية والخلفية</string>
     <string name="location_share_in_chat_help">شارك موقعك المباشر المشفر مع جهة الاتصال هذه.</string>
     <string name="shared_live_location">موقع مباشر مشترك</string>
