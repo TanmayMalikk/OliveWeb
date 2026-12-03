@@ -1,7 +1,7 @@
 // The public cover owns no private session; private entry opens a fresh document.
 import { useRef, useState } from "react";
 import { Leaf } from "lucide-react";
-import { ThemeToggle } from "../components/AppearanceSettings";
+import { ThemePullChain } from "../components/AppearanceSettings";
 import Game from "./covers/OliveGamesCover";
 
 export default function PublicCoverPage({ onPrivateEntry }: { onPrivateEntry: () => void }) {
@@ -21,7 +21,7 @@ export default function PublicCoverPage({ onPrivateEntry }: { onPrivateEntry: ()
       id="main"
       className="cover-container game-cover"
     >
-      <div className="cover-top-bar">
+      <div className="cover-top-bar" data-settings-header="true">
         <nav
           className="cover-account-tabs"
           role="tablist"
@@ -46,7 +46,7 @@ export default function PublicCoverPage({ onPrivateEntry }: { onPrivateEntry: ()
             Account
           </button>
         </nav>
-        <ThemeToggle />
+        <ThemePullChain />
       </div>
       <div
         id="cover-display-panel"

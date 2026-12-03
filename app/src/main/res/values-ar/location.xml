@@ -46,6 +46,8 @@
     <string name="location_sharing_until">تتم المشاركة حتى %1$s</string>
     <string name="location_ten_seconds_testing">10 ثوانٍ (للاختبار)</string>
     <string name="location_notification_sharing_text">مشاركة موقعك المباشر نشطة.</string>
+    <string name="location_notification_fitness_text">جارٍ تتبّع خطواتك.</string>
+    <string name="location_notification_news_text">جارٍ البحث عن أخبار محلية بالقرب منك.</string>
     <string name="location_gps_destination_title">وجهة GPS حرة</string>
     <string name="location_gps_destination_hint">ابحث عن مكان أو عنوان أو إحداثيات</string>
     <string name="location_gps_start_route">بدء المسار</string>

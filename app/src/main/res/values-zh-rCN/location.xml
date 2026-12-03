@@ -41,6 +41,8 @@
     <string name="location_sharing_until">共享至 %1$s</string>
     <string name="location_ten_seconds_testing">10 秒（测试）</string>
     <string name="location_notification_sharing_text">您的实时位置共享正在进行。</string>
+    <string name="location_notification_fitness_text">正在记录您的步数。</string>
+    <string name="location_notification_news_text">正在查找您附近的本地新闻。</string>
     <string name="location_gps_destination_title">自由 GPS 目的地</string>
     <string name="location_gps_destination_hint">搜索地点、地址或坐标</string>
     <string name="location_gps_start_route">开始导航</string>

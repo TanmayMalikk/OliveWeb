@@ -46,6 +46,8 @@
     <string name="location_sharing_until">Sharing until %1$s</string>
     <string name="location_ten_seconds_testing">10 seconds (testing)</string>
     <string name="location_notification_sharing_text">Your live location share is active.</string>
+    <string name="location_notification_fitness_text">Tracking your steps.</string>
+    <string name="location_notification_news_text">Finding local news near you.</string>
     <string name="location_gps_destination_title">Free-use GPS destination</string>
     <string name="location_gps_destination_hint">Search places, addresses, or coordinates</string>
     <string name="location_gps_start_route">Start route</string>

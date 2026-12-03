@@ -63,7 +63,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.olive.app.R
 import kotlinx.coroutines.launch
@@ -85,6 +84,7 @@ private const val APPEARANCE_KEY = "appearance"
 internal const val PULL_CHAIN_THRESHOLD_DP = 26f
 internal const val PULL_CHAIN_MAX_DP = 52f
 internal const val PULL_CHAIN_MAX_ANGLE_DEG = 78f
+internal val PULL_CHAIN_LENGTH_DP = 96.dp
 
 internal data class PullChainVector(
     val angleDeg: Float,
@@ -161,17 +161,16 @@ internal fun rememberAppearanceMode(): AppearanceMode {
 }
 
 /**
- * Interactive lamp pull-chain control hanging from the top-right of Settings to toggle light/dark mode.
+ * Interactive lamp pull-chain control hanging from the top-right corner to toggle light/dark mode.
  * Only the dangling fob carries the interactive hitbox so touches over the upper cord pass through.
  *
  * @param modifier Compose modifier applied to the root layout.
- * @param chainLength Vertical resting distance from the ceiling mount to the top of the pull fob.
  */
 @Composable
 internal fun AppearancePullChain(
     modifier: Modifier = Modifier,
-    chainLength: Dp = 96.dp,
 ) {
+    val chainLength = PULL_CHAIN_LENGTH_DP
     val context = LocalContext.current
     val view = LocalView.current
     val density = LocalDensity.current

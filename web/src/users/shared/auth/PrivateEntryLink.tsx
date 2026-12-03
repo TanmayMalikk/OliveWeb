@@ -1,7 +1,7 @@
 // All safe-app roles: opens the safe-app entry page from a private link.
 import { useState } from "react";
 import { Copy, Check, ArrowRight } from "lucide-react";
-import { ThemeToggle } from "../../../components/AppearanceSettings";
+import { ThemePullChain } from "../../../components/AppearanceSettings";
 import { Button, Logo, Branch } from "../../../components/SharedComponents";
 import { useSession } from "../../../session/SessionProvider";
 export default function EntryLink() {
@@ -10,11 +10,9 @@ export default function EntryLink() {
   const [copyError, setCopyError] = useState(false);
   return (
     <div className="access-page access-page-link">
-      <header className="access-header">
+      <header className="access-header" data-settings-header="true">
         <Logo small />
-        <div className="access-header-actions">
-          <ThemeToggle />
-        </div>
+        <ThemePullChain />
       </header>
       <main id="main" className="link-page">
       <div className="panel personal-link-panel">
