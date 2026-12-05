@@ -11,7 +11,7 @@ const RELEASE_PREFIX = "public/android/releases/";
 const MANIFEST_PATH = "public/android/latest.json";
 
 // The manifest's APK is authoritative. Keep the highest version below it as a fallback.
-async function pruneOldReleases(bucket, manifest) {
+async function pruneOldReleases(bucket, manifest, { allowVersionReset = false } = {}) {
   const latestPath = decodeURIComponent(new URL(manifest.apkUrl).pathname.split("/o/")[1] || "");
   const [files] = await bucket.getFiles({ prefix: RELEASE_PREFIX });
   const releases = files.flatMap(file => {
@@ -23,12 +23,26 @@ async function pruneOldReleases(bucket, manifest) {
   }
   const older = releases.filter(release => release.versionCode < manifest.versionCode)
     .sort((a, b) => b.versionCode - a.versionCode || a.file.name.localeCompare(b.file.name));
-  const obsolete = [...older.slice(1), ...releases.filter(release =>
-    release.versionCode === manifest.versionCode && release.file.name !== latestPath)];
+  const sameVersionDuplicates = releases.filter(release =>
+    release.versionCode === manifest.versionCode && release.file.name !== latestPath);
+  const supersededHigher = allowVersionReset
+    ? releases.filter(release => release.versionCode > manifest.versionCode)
+    : [];
+  const obsolete = [...older.slice(1), ...sameVersionDuplicates, ...supersededHigher];
   for (const {file} of obsolete) {
     await file.delete({ ignoreNotFound: true, ifGenerationMatch: file.metadata.generation });
   }
   return obsolete.length;
+}
+
+function assertPublishableVersion(current, { versionCode, apkUrl, sha256 }, { allowVersionReset = false } = {}) {
+  if (!current || allowVersionReset) {
+    return;
+  }
+  if (versionCode < current.versionCode ||
+      (versionCode === current.versionCode && (current.apkUrl !== apkUrl || current.sha256 !== sha256))) {
+    throw new Error("A release must be newer than the published build. A retry must use the same APK.");
+  }
 }
 
 function buildReleaseRecord({ versionCode, versionName, mandatory, releaseNotes, publishedAt }) {
@@ -73,8 +87,8 @@ function parseManifestConfig(env = process.env) {
     throw new Error("OLIVE_VERSION_NAME may contain only letters, numbers, periods, underscores, and hyphens.");
   }
   const minimumSupportedVersionCode = Number(env.OLIVE_MINIMUM_VERSION_CODE || 1);
-  if (!Number.isSafeInteger(minimumSupportedVersionCode) || minimumSupportedVersionCode < 1) {
-    throw new Error("OLIVE_MINIMUM_VERSION_CODE must be a positive whole number.");
+  if (!Number.isSafeInteger(minimumSupportedVersionCode) || minimumSupportedVersionCode < 1 || minimumSupportedVersionCode > versionCode) {
+    throw new Error("OLIVE_MINIMUM_VERSION_CODE must be a positive whole number no greater than OLIVE_VERSION_CODE.");
   }
   return {
     projectId,
@@ -83,6 +97,7 @@ function parseManifestConfig(env = process.env) {
     versionName,
     bucketName,
     minimumSupportedVersionCode,
+    allowVersionReset: env.OLIVE_ALLOW_VERSION_RESET === "true",
     mandatory: env.OLIVE_RELEASE_MANDATORY === "true",
     notes: (env.OLIVE_RELEASE_NOTES || "")
       .split("\n")
@@ -101,6 +116,7 @@ async function publish(env = process.env) {
     versionName,
     bucketName,
     minimumSupportedVersionCode,
+    allowVersionReset,
     mandatory,
     notes,
   } = config;
@@ -133,14 +149,11 @@ async function publish(env = process.env) {
     .catch(error => { if (error.code !== 404) throw error; });
   const current = currentMetadata && await bucket.file(MANIFEST_PATH, { generation: currentMetadata.generation })
     .download().then(([contents]) => JSON.parse(contents.toString()));
-  if (current && (versionCode < current.versionCode ||
-      (versionCode === current.versionCode && (current.apkUrl !== apkUrl || current.sha256 !== sha256)))) {
-    throw new Error("A release must be newer than the published build. A retry must use the same APK.");
-  }
+  assertPublishableVersion(current, { versionCode, apkUrl, sha256 }, { allowVersionReset });
   await bucket.upload(apkPath, {
     destination: objectName,
     resumable: false,
-    preconditionOpts: { ifGenerationMatch: 0 },
+    ...(allowVersionReset ? {} : { preconditionOpts: { ifGenerationMatch: 0 } }),
     metadata: {
       contentType: "application/vnd.android.package-archive",
       // Mobile browsers otherwise name the download after the encoded Storage path.
@@ -159,7 +172,7 @@ async function publish(env = process.env) {
     contentType: "application/json; charset=utf-8",
     metadata: { cacheControl: "public,max-age=60" },
   });
-  const pruned = await pruneOldReleases(bucket, manifest);
+  const pruned = await pruneOldReleases(bucket, manifest, { allowVersionReset });
   console.log(`Published Olive ${versionName} (${versionCode}) with SHA-256 ${sha256}.`);
   console.log(`Removed ${pruned} obsolete Android release APK(s).`);
 
@@ -192,6 +205,7 @@ if (require.main === module) {
 
 module.exports = {
   TOPIC_APP_UPDATES,
+  assertPublishableVersion,
   buildReleaseRecord,
   buildUpdateNotification,
   parseManifestConfig,

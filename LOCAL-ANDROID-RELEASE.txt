@@ -1,31 +1,166 @@
 & {
-    $version = 'v4.2.6.101'
-    $releaseNotes = @('Improve light and charcoal dark mode contrast across screens, forms, controls and walkthroughs')
+    $version = ''
+    $allowVersionReset = $false
+    $releaseNotes = @('')
     $mandatory = $true
+    $repoRoot = ''
 
-    Set-Location -LiteralPath 'C:/Users/Tanma/StudioProjects/FinalPres'
     $ErrorActionPreference = 'Stop'
-    $javaHomes = @(
-        $env:JAVA_HOME,
-        (Join-Path $env:ProgramFiles 'Android/Android Studio/jbr'),
-        'D:/Android Studio/jbr',
-        (Join-Path $env:LOCALAPPDATA 'Programs/AndroidStudio-Rabbit2-Clean/android-studio/jbr')
-    )
-    $env:JAVA_HOME = $javaHomes | Where-Object {
-        $_ -and
-        (Test-Path -LiteralPath (Join-Path $_ 'bin/java.exe') -PathType Leaf) -and
-        (Test-Path -LiteralPath (Join-Path $_ 'lib/jvm.cfg') -PathType Leaf)
-    } | Select-Object -First 1
-    if (-not $env:JAVA_HOME) {
-        throw 'Set JAVA_HOME to your Android Studio jbr folder or installed JDK.'
+    $isWin = ([System.IO.Path]::DirectorySeparatorChar -eq '\')
+
+    # Locate the repository root dynamically without any machine-specific paths.
+    if (-not $repoRoot -and $PSScriptRoot) {
+        if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'scripts/Package-Release.ps1') -PathType Leaf) {
+            $repoRoot = $PSScriptRoot
+        }
+    }
+    if (-not $repoRoot -and (Get-Command git -ErrorAction SilentlyContinue)) {
+        $gitTop = (& git rev-parse --show-toplevel 2>$null | Select-Object -First 1)
+        if ($LASTEXITCODE -eq 0 -and $gitTop -and
+            (Test-Path -LiteralPath (Join-Path $gitTop 'scripts/Package-Release.ps1') -PathType Leaf)) {
+            $repoRoot = $gitTop
+        }
+    }
+    if (-not $repoRoot) {
+        $cursor = (Get-Location).Path
+        while ($cursor) {
+            if (Test-Path -LiteralPath (Join-Path $cursor 'scripts/Package-Release.ps1') -PathType Leaf) {
+                $repoRoot = $cursor
+                break
+            }
+            $parent = Split-Path -Parent $cursor
+            if (-not $parent -or $parent -eq $cursor) { break }
+            $cursor = $parent
+        }
+    }
+    if (-not $repoRoot -or -not (Test-Path -LiteralPath (Join-Path $repoRoot 'scripts/Package-Release.ps1') -PathType Leaf)) {
+        throw 'Run this script from inside the Olive Branch repository (or set $repoRoot to your checkout folder).'
+    }
+    Set-Location -LiteralPath $repoRoot
+
+    # Discover a compatible JDK (preferring Android Studio's bundled JBR / JDK 24+ -> 21+ -> 17+).
+    $javaExeName = if ($isWin) { 'java.exe' } else { 'java' }
+    $jdkCandidates = [System.Collections.Generic.List[string]]::new()
+    if ($env:JAVA_HOME) { $jdkCandidates.Add($env:JAVA_HOME) }
+
+    if ($isWin) {
+        $driveRoots = Get-PSDrive -PSProvider FileSystem | ForEach-Object { $_.Root }
+        foreach ($root in $driveRoots) {
+            foreach ($glob in @(
+                (Join-Path $root 'Android/Android Studio*/jbr'),
+                (Join-Path $root 'Android Studio*/jbr'),
+                (Join-Path $root 'Program Files/Android/Android Studio*/jbr'),
+                (Join-Path $root 'Program Files/Eclipse Adoptium/jdk-*'),
+                (Join-Path $root 'Program Files/Microsoft/jdk-*'),
+                (Join-Path $root 'Program Files/Java/jdk*'),
+                (Join-Path $root 'Program Files/Zulu/zulu-*')
+            )) {
+                Get-ChildItem -Path $glob -Directory -ErrorAction SilentlyContinue |
+                    ForEach-Object { $jdkCandidates.Add($_.FullName) }
+            }
+        }
+        if ($env:LOCALAPPDATA) {
+            foreach ($glob in @(
+                (Join-Path $env:LOCALAPPDATA 'Programs/Android*Studio*/jbr'),
+                (Join-Path $env:LOCALAPPDATA 'Programs/Android*Studio*/android-studio/jbr'),
+                (Join-Path $env:LOCALAPPDATA 'JetBrains/Toolbox/apps/AndroidStudio/*/*/jbr')
+            )) {
+                Get-ChildItem -Path $glob -Directory -ErrorAction SilentlyContinue |
+                    ForEach-Object { $jdkCandidates.Add($_.FullName) }
+            }
+        }
+    } else {
+        foreach ($path in @(
+            '/Applications/Android Studio.app/Contents/jbr/Contents/Home',
+            (Join-Path $HOME 'Applications/Android Studio.app/Contents/jbr/Contents/Home'),
+            (Join-Path $HOME 'android-studio/jbr'),
+            '/usr/local/android-studio/jbr',
+            '/opt/android-studio/jbr'
+        )) {
+            if ($path) { $jdkCandidates.Add($path) }
+        }
     }
 
-    . .\release-publish.local.ps1
-    if (-not (Test-Path -LiteralPath $env:GOOGLE_APPLICATION_CREDENTIALS -PathType Leaf)) {
-        throw 'Set the Firebase service account JSON path in release-publish.local.ps1.'
+    $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $HOME '.gradle' }
+    Get-ChildItem -Path (Join-Path $gradleHome 'jdks/*') -Directory -ErrorAction SilentlyContinue |
+        ForEach-Object { $jdkCandidates.Add($_.FullName) }
+    Get-Command java -ErrorAction SilentlyContinue | ForEach-Object {
+        $binDir = Split-Path -Parent $_.Source
+        if ($binDir) { $jdkCandidates.Add((Split-Path -Parent $binDir)) }
     }
+
+    $resolvedJdk = $jdkCandidates |
+        Where-Object { $_ } |
+        ForEach-Object { $_.TrimEnd('\', '/') } |
+        Select-Object -Unique |
+        ForEach-Object {
+            $javaBin = Join-Path $_ "bin/$javaExeName"
+            $hasCfg = (-not $isWin) -or (Test-Path -LiteralPath (Join-Path $_ 'lib/jvm.cfg') -PathType Leaf)
+            if ((Test-Path -LiteralPath $javaBin -PathType Leaf) -and $hasCfg) {
+                $major = 0
+                $releaseFile = Join-Path $_ 'release'
+                if (Test-Path -LiteralPath $releaseFile -PathType Leaf) {
+                    $m = Select-String -LiteralPath $releaseFile -Pattern '^JAVA_VERSION="(\d+)' | Select-Object -First 1
+                    if ($m) { $major = [int]$m.Matches[0].Groups[1].Value }
+                }
+                if ($major -ge 17) {
+                    [pscustomobject]@{ Path = $_; Major = $major; IsJbr = ($_ -match 'Android.*Studio.*jbr') }
+                }
+            }
+        } |
+        Sort-Object -Property @{ Expression = 'Major'; Descending = $true }, @{ Expression = 'IsJbr'; Descending = $true } |
+        Select-Object -First 1 -ExpandProperty Path
+
+    if (-not $resolvedJdk) {
+        throw 'No JDK 17+ found. Set JAVA_HOME to an Android Studio JBR or JDK 21+ installation.'
+    }
+    $env:JAVA_HOME = $resolvedJdk
+    $env:Path = (Join-Path $env:JAVA_HOME 'bin') + [System.IO.Path]::PathSeparator + $env:Path
+
+    # Discover ANDROID_HOME from environment, local.properties, or default SDK install paths.
+    if (-not $env:ANDROID_HOME -or -not (Test-Path -LiteralPath (Join-Path $env:ANDROID_HOME 'build-tools') -PathType Container)) {
+        $sdkCandidates = [System.Collections.Generic.List[string]]::new()
+        if ($env:ANDROID_HOME) { $sdkCandidates.Add($env:ANDROID_HOME) }
+        if ($env:ANDROID_SDK_ROOT) { $sdkCandidates.Add($env:ANDROID_SDK_ROOT) }
+        if (Test-Path -LiteralPath 'local.properties' -PathType Leaf) {
+            $sdkLine = Get-Content -LiteralPath 'local.properties' | Where-Object { $_ -match '^\s*sdk\.dir\s*=' } | Select-Object -First 1
+            if ($sdkLine) {
+                $rawSdk = ($sdkLine -replace '^\s*sdk\.dir\s*=\s*', '').Trim()
+                $rawSdk = $rawSdk -replace '\\:', ':' -replace '\\\\', '\'
+                if ($rawSdk) { $sdkCandidates.Add($rawSdk) }
+            }
+        }
+        if ($env:LOCALAPPDATA) { $sdkCandidates.Add((Join-Path $env:LOCALAPPDATA 'Android/Sdk')) }
+        if ($HOME) {
+            $sdkCandidates.Add((Join-Path $HOME 'Library/Android/sdk'))
+            $sdkCandidates.Add((Join-Path $HOME 'Android/Sdk'))
+        }
+        $resolvedSdk = $sdkCandidates |
+            Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $_ 'build-tools') -PathType Container) } |
+            Select-Object -First 1
+        if (-not $resolvedSdk) {
+            throw 'Android SDK build-tools not found. Set ANDROID_HOME or configure sdk.dir in local.properties.'
+        }
+        $env:ANDROID_HOME = $resolvedSdk
+    }
+
+    if (Test-Path -LiteralPath '.\release-publish.local.ps1' -PathType Leaf) {
+        . .\release-publish.local.ps1
+    } elseif (-not $env:GOOGLE_APPLICATION_CREDENTIALS) {
+        throw 'Missing release-publish.local.ps1. Copy release-publish.ps1.example to release-publish.local.ps1 and configure GOOGLE_APPLICATION_CREDENTIALS.'
+    }
+    if (-not $env:GOOGLE_APPLICATION_CREDENTIALS -or -not (Test-Path -LiteralPath $env:GOOGLE_APPLICATION_CREDENTIALS -PathType Leaf)) {
+        throw 'Set the Firebase service account JSON path in release-publish.local.ps1 (GOOGLE_APPLICATION_CREDENTIALS).'
+    }
+    foreach ($requiredFile in @('keystore.properties', 'app/google-services.json')) {
+        if (-not (Test-Path -LiteralPath $requiredFile -PathType Leaf)) {
+            throw "Missing required release configuration file: $requiredFile (see docs/DISTRIBUTION.md)."
+        }
+    }
+
     $env:OLIVE_RELEASE_NOTES = $releaseNotes -join [Environment]::NewLine
     $env:OLIVE_RELEASE_MANDATORY = $mandatory.ToString().ToLowerInvariant()
+    $env:OLIVE_ALLOW_VERSION_RESET = $allowVersionReset.ToString().ToLowerInvariant()
 
     $releaseUrl = 'https://yourolivebranch.ca/api/android/releases/latest'
     $current = Invoke-RestMethod $releaseUrl
@@ -35,6 +170,9 @@
 
     $versionPattern = '^v([1-9][0-9]?)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]{0,3})$'
     if (-not $version) {
+        if ($allowVersionReset) {
+            throw 'Set $version explicitly (for example v1.0.0.0) when $allowVersionReset is $true.'
+        }
         if ($current.versionName -notmatch $versionPattern -or [int]$Matches[4] -ge 9999) {
             throw 'Set $version manually to the next release version.'
         }
@@ -45,22 +183,29 @@
     }
     $versionCode = 100000000L * [int]$Matches[1] + 1000000L * [int]$Matches[2] +
         10000L * [int]$Matches[3] + [int]$Matches[4]
-    if ($versionCode -le $current.versionCode -or $versionCode -gt 2100000000) {
-        throw 'Choose a supported version newer than the live release.'
+    if ($versionCode -lt 1 -or $versionCode -gt 2100000000) {
+        throw 'Choose a supported version within Android versionCode bounds (1..2100000000).'
+    }
+    if (-not $allowVersionReset -and $versionCode -le $current.versionCode) {
+        throw 'Choose a supported version newer than the live release (or set $allowVersionReset = $true for a fresh-install reset).'
     }
 
+    $minimumVersionCode = if ($allowVersionReset -or [long]$current.minimumSupportedVersionCode -gt $versionCode) {
+        1L
+    } else {
+        [long]$current.minimumSupportedVersionCode
+    }
     $env:OLIVE_VERSION_NAME = $version
     $env:OLIVE_VERSION_CODE = [string]$versionCode
-    $env:OLIVE_MINIMUM_VERSION_CODE = [string]$current.minimumSupportedVersionCode
-    Write-Host "Building $env:OLIVE_VERSION_NAME ($env:OLIVE_VERSION_CODE)"
+    $env:OLIVE_MINIMUM_VERSION_CODE = [string]$minimumVersionCode
+    Write-Host "Building $env:OLIVE_VERSION_NAME ($env:OLIVE_VERSION_CODE) using JDK at $env:JAVA_HOME"
     .\scripts\Package-Release.ps1
-
 
     $metadata = Get-Content -LiteralPath 'app/build/outputs/apk/release/output-metadata.json' -Raw | ConvertFrom-Json
     $built = $metadata.elements | Select-Object -First 1
     if (-not $env:OLIVE_VERSION_CODE -or [string]$built.versionCode -ne $env:OLIVE_VERSION_CODE -or
         $built.versionName -ne $env:OLIVE_VERSION_NAME) {
-        throw 'The release output does not match the version selected in step 2.'
+        throw 'The release output does not match the version selected.'
     }
     $env:OLIVE_RELEASE_APK = (Resolve-Path -LiteralPath 'distribution/Olive-release.apk').Path
     $releaseApk = (Resolve-Path -LiteralPath (Join-Path 'app/build/outputs/apk/release' $built.outputFile)).Path
@@ -74,7 +219,6 @@
     .\scripts\Invoke-ReleaseNpm.ps1 --prefix functions run publish-android-release
     if ($LASTEXITCODE -ne 0) { throw 'Publishing reported an error. Check the live manifest before retrying.' }
 
-
     for ($attempt = 1; $attempt -le 6; $attempt++) {
         $live = Invoke-RestMethod $releaseUrl
         if ([string]$live.versionCode -eq $env:OLIVE_VERSION_CODE -and $live.sha256 -eq $localHash) {
@@ -86,6 +230,8 @@
         throw 'Publishing finished, but the website has not picked up the expected APK yet. Check the live manifest.'
     }
     $live | Select-Object versionName, versionCode, mandatory, sha256
-    curl.exe --fail --silent --show-error --head https://yourolivebranch.ca/download/android
-    if ($LASTEXITCODE -ne 0) { throw 'Check the live download URL.' }
+    $headResponse = Invoke-WebRequest -Uri 'https://yourolivebranch.ca/download/android' -Method Head -UseBasicParsing
+    if ($headResponse.StatusCode -lt 200 -or $headResponse.StatusCode -ge 400) {
+        throw "Check the live download URL (HTTP $($headResponse.StatusCode))."
+    }
 }
