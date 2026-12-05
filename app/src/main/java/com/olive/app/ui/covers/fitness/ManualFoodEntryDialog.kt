@@ -8,7 +8,6 @@ import com.olive.app.ui.shared.oliveErrorShake
 import com.olive.app.ui.shared.rememberFieldErrorShakeTrigger
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -47,7 +46,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -58,12 +56,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.common.InputImage
 import com.olive.app.R
-import com.olive.app.ocr.PaddleOcrManager
 import com.olive.app.ui.shared.LoadingSkeleton
 import com.olive.app.ui.shared.LocalOliveDark
 import com.olive.app.ui.shared.Muted
@@ -73,7 +66,6 @@ import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.tasks.await
 
 /**
  * Displays the manual food entry dialog overlay.
@@ -392,127 +384,6 @@ internal fun rememberNutritionCamera(onPhoto: suspend (ByteArray) -> Unit, onErr
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) launch()
         else permission.launch(Manifest.permission.CAMERA)
     }
-}
-
-/**
- * Reads nutrition photo.
- *
- * @param context Android context used to access system services, resources, or storage.
- * @param bytes Raw byte array payload.
- * @return The resulting read nutrition photo string.
- */
-internal suspend fun readNutritionPhoto(context: android.content.Context, bytes: ByteArray): String {
-    val engine = PaddleOcrManager(context.applicationContext)
-    try {
-        val result = engine.recognizeDocument(bytes)
-        check(result.success)
-        return result.extractedText
-    } finally { withContext(NonCancellable) { engine.release() } }
-}
-
-/**
- * Reads barcode photo.
- *
- * @param context Android context used to access system services, resources, or storage.
- * @param bytes Raw byte array payload.
- * @return The resulting read barcode photo string, or `null` when unavailable.
- */
-internal suspend fun readBarcodePhoto(context: android.content.Context, bytes: ByteArray): String? {
-    // Decode the bars first; OCR of printed digits is a fallback for a damaged barcode.
-    val options = BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13,
-        Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A).build()
-    val scanner = BarcodeScanning.getClient(options)
-    val bitmap = withContext(Dispatchers.IO) {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2048) sample *= 2
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-    } ?: return null
-    try {
-        val results = withContext(NonCancellable) { scanner.process(InputImage.fromBitmap(bitmap, 0)).await() }
-        val codes = results.mapNotNull { it.rawValue }.filter(::validFoodBarcode).map { it.padStart(13, '0') }.distinct()
-        if (codes.size == 1) return codes.single()
-        if (codes.size > 1) return null // Let the user reframe one label instead of choosing the wrong product.
-    } finally { scanner.close(); bitmap.recycle() }
-    return barcodeFromLabelText(readNutritionPhoto(context, bytes))?.padStart(13, '0')
-}
-
-/**
- * Validates food barcode.
- *
- * @param value Input value to store, parse, or format.
- * @return `true` if valid food barcode, or `false` otherwise.
- */
-internal fun validFoodBarcode(value: String): Boolean {
-    if (value.length !in listOf(8, 12, 13) || value.any { !it.isDigit() }) return false
-    val sum = value.dropLast(1).reversed().mapIndexed { index, digit -> digit.digitToInt() * if (index % 2 == 0) 3 else 1 }.sum()
-    return (10 - sum % 10) % 10 == value.last().digitToInt()
-}
-
-/**
- * Computes barcode from label text.
- *
- * @param text Text string to display, parse, or send.
- * @return The resulting barcode from label text string, or `null` when unavailable.
- */
-internal fun barcodeFromLabelText(text: String): String? {
-    val candidates = Regex("""(?<![0-9])(?:[0-9][ \t-]*){8,}(?![0-9])""")
-        .findAll(text).map { it.value.filter(Char::isDigit) }.filter(::validFoodBarcode).distinct().toList()
-    return candidates.singleOrNull()
-}
-
-/**
- * Match the diary storage range and accept the decimal separator used by the keyboard locale.
- *
- * @param value Input value to store, parse, or format.
- * @return The computed parse serving amount number, or `null` if unavailable.
- */
-internal fun parseServingAmount(value: String): Float? {
-    val clean = value.trim()
-    if (!Regex("""(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)""").matches(clean)) return null
-    return clean.replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() && it in 0.0001f..10_000f }
-}
-
-internal data class FoodPortion(val food: NutritionFood, val servings: Float)
-internal data class ServingBasis(val amount: Float, val unit: String)
-/**
- * Computes serving basis.
- *
- * @param description Description supplied to [servingBasis].
- * @return The resulting [ServingBasis], or `null` if unavailable.
- */
-internal fun servingBasis(description: String): ServingBasis? {
-    val match = Regex("""([0-9]+(?:[.,][0-9]+)?)\s*(kg|ml|oz|g|l)\b""", RegexOption.IGNORE_CASE).find(description) ?: return null
-    val raw = match.groupValues[1].replace(',', '.').toFloatOrNull() ?: return null
-    val unit = match.groupValues[2].lowercase()
-    val amount = raw * if (unit == "kg" || unit == "l") 1000f else 1f
-    return ServingBasis(amount, when(unit) { "kg" -> "g"; "l" -> "ml"; else -> unit }).takeIf { amount.isFinite() && amount > 0 }
-}
-/**
- * Collects the distinct measurement units available across a food's serving options.
- *
- * @param food Food supplied to [servingUnits].
- * @return The resulting serving units.
- */
-internal fun servingUnits(food: NutritionFood) = (listOf(food) + food.servingOptions)
-    .mapNotNull { servingBasis(it.servingDescription)?.unit }.distinct()
-/**
- * Computes custom food portion.
- *
- * @param food Food supplied to [customFoodPortion].
- * @param amount Amount supplied to [customFoodPortion].
- * @param unit Unit supplied to [customFoodPortion].
- * @return The resulting [FoodPortion], or `null` if unavailable.
- */
-internal fun customFoodPortion(food: NutritionFood, amount: String, unit: String): FoodPortion? {
-    val quantity = parseServingAmount(amount) ?: return null
-    if (unit == "serving") return FoodPortion(food, quantity)
-    val base = (listOf(food) + food.servingOptions).mapNotNull { option ->
-        servingBasis(option.servingDescription)?.takeIf { it.unit == unit }?.let { option to it.amount }
-    }.maxByOrNull { it.second } ?: return null
-    val factor = quantity / base.second
-    return FoodPortion(base.first, factor).takeIf { factor.isFinite() && factor in 0.0001f..10_000f }
 }
 
 /**

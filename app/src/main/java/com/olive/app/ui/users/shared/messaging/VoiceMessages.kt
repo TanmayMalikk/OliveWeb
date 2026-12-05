@@ -5,10 +5,7 @@ import com.olive.app.ui.shared.OliveTextButton as TextButton
 import kotlin.time.Duration.Companion.milliseconds
 
 import android.content.Context
-import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
-import android.media.MediaRecorder
-import android.os.Build
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -26,8 +23,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import java.util.Locale
-import kotlin.math.sqrt
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
@@ -51,9 +46,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import com.olive.app.ui.users.shared.navigation.SessionViewModel
 import java.io.File
-
-private const val VOICE_MESSAGE_LIMIT_MS = 5 * 60_000L
-internal const val VOICE_DRAFT_PREFIX = "voice-draft-"
 
 /**
  * Composes the voice message upload status UI element.
@@ -275,86 +267,6 @@ internal fun VoiceMessageComposer(
     }
 }
 
-private const val WAVEFORM_BARS = 24
-
-// Coarsen older samples as the recording grows so the waveform uses bounded memory.
-private class VoiceSamples {
-    private val peaks = mutableListOf<Int>()
-    private var samplesPerPeak = 1
-    private var seen = 0
-    private var peak = 0
-
-    /**
-     * Adds the voice samples.
-     *
-     * @param sample Sample supplied to [add].
-     */
-    fun add(sample: Int) {
-        peak = maxOf(peak, sample)
-        if (++seen < samplesPerPeak) return
-        peaks.add(peak)
-        seen = 0
-        peak = 0
-        if (peaks.size == WAVEFORM_BARS * 4) {
-            val compacted = peaks.chunked(2).map { it.max() }
-            peaks.clear()
-            peaks.addAll(compacted)
-            samplesPerPeak *= 2
-        }
-    }
-
-    /**
-     * Clears the voice samples.
-     */
-    fun clear() {
-        peaks.clear()
-        samplesPerPeak = 1
-        seen = 0
-        peak = 0
-    }
-
-    /**
-     * Returns the waveform.
-     *
-     * @return List of resulting waveform items.
-     */
-    fun waveform(): List<Int> {
-        val samples = if (seen > 0) peaks + peak else peaks
-        val count = minOf(samples.size, WAVEFORM_BARS)
-        return List(count) { index ->
-            val from = index * samples.size / count
-            val until = (index + 1) * samples.size / count
-            samples.subList(from, until).max()
-        }
-    }
-}
-
-/**
- * Reads voice duration.
- *
- * @param file Local file to read, hash, process, or write.
- * @return The computed read voice duration number, or `null` if unavailable.
- */
-private fun readVoiceDuration(file: File): Int? = runCatching {
-    val metadata = MediaMetadataRetriever()
-    try {
-        metadata.setDataSource(file.absolutePath)
-        metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toIntOrNull()
-            ?.takeIf { it > 0 }
-    } finally {
-        metadata.release()
-    }
-}.getOrNull()
-
-/**
- * Computes voice time.
- *
- * @param millis Milliseconds supplied to [voiceTime].
- * @return The resulting voice time string.
- */
-private fun voiceTime(millis: Int): String =
-    String.format(Locale.getDefault(), "%d:%02d", millis / 60_000, millis / 1000 % 60)
-
 /**
  * Composes the voice waveform UI element.
  *
@@ -379,71 +291,6 @@ private fun VoiceWaveform(samples: List<Int>, progress: Float, modifier: Modifie
                 cap = StrokeCap.Round,
             )
         }
-    }
-}
-
-private class VoiceRecording(private val context: Context) {
-    private var recorder: MediaRecorder? = null
-    private var file: File? = null
-
-    /**
-     * Starts voice recording.
-     *
-     * @return `true` if start, or `false` otherwise.
-     */
-    @Suppress("DEPRECATION")
-    fun start(): Boolean = runCatching {
-        val output = File.createTempFile(VOICE_DRAFT_PREFIX, ".m4a", context.cacheDir)
-        file = output
-        val capture = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
-        recorder = capture
-        capture.setAudioSource(MediaRecorder.AudioSource.MIC)
-        capture.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-        capture.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-        capture.setAudioChannels(1)
-        capture.setAudioEncodingBitRate(32_000)
-        capture.setAudioSamplingRate(24_000)
-        capture.setOutputFile(output.absolutePath)
-        capture.prepare()
-        capture.start()
-    }.onFailure { discard() }.isSuccess
-
-    /**
-     * Stops voice recording.
-     *
-     * @return The resulting [File], or `null` if unavailable.
-     */
-    fun stop(): File? {
-        val capture = recorder ?: return null
-        recorder = null
-        val stopped = runCatching { capture.stop() }.isSuccess
-        capture.release()
-        return file?.takeIf { stopped && it.length() > 0 }
-    }
-
-    /**
-     * Returns the amplitude.
-     *
-     * @return The computed amplitude numeric value.
-     */
-    fun amplitude(): Int = runCatching {
-        val peak = recorder?.maxAmplitude ?: 0
-        (sqrt(peak / 32767f) * 9).toInt().coerceIn(0, 9)
-    }.getOrDefault(0)
-
-    /**
-     * Computes detach.
-     */
-    fun detach() { file = null }
-
-    /**
-     * Discards the voice recording.
-     */
-    fun discard() {
-        recorder?.release()
-        recorder = null
-        file?.delete()
-        file = null
     }
 }
 

@@ -419,6 +419,7 @@ internal fun SafeSupportControls(
  * @param enabled Whether this feature or control is currently enabled.
  * @param delayMillis Delay duration before running or animating, in milliseconds.
  * @param modifier Compose modifier applied to the root layout.
+ * @param emergency Whether to apply high-emphasis emergency alert styling.
  * @param onClick Callback invoked when the control is activated.
  */
 @Composable

@@ -501,7 +501,12 @@ internal class StaffSupportController(
         }
     }
 
-    /** Any personal member can leave a group; the owner role is transferred server-side. */
+    /**
+     * Any personal member can leave a group; the owner role is transferred server-side.
+     *
+     * @param conversationId Unique identifier of the group conversation to leave.
+     * @param onLeft Callback invoked after successfully leaving the group on the active account.
+     */
     fun leaveGroup(conversationId: String, onLeft: () -> Unit) {
         if (runtime.localMode || saving > 0 || conversationId.isBlank() ||
             runtime.state.accountRole !in setOf(AccountRole.USER, AccountRole.SAFE_CONTACT)) return

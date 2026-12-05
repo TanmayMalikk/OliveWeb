@@ -3,7 +3,6 @@ package com.olive.app.ui.shared
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
-import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -65,86 +64,15 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.olive.app.R
-import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.hypot
+import kotlinx.coroutines.launch
 
-internal enum class AppearanceMode {
-    SYSTEM, LIGHT, DARK;
-
-    fun isDark(systemDark: Boolean) = this == DARK || (this == SYSTEM && systemDark)
-
-    companion object {
-        fun fromStored(value: String?) = entries.firstOrNull { it.name == value } ?: SYSTEM
-    }
-}
-
-private const val APPEARANCE_KEY = "appearance"
-internal const val PULL_CHAIN_THRESHOLD_DP = 26f
-internal const val PULL_CHAIN_MAX_DP = 52f
-internal const val PULL_CHAIN_MAX_ANGLE_DEG = 78f
-internal val PULL_CHAIN_LENGTH_DP = 96.dp
-
-internal data class PullChainVector(
-    val angleDeg: Float,
-    val stretchPx: Float,
-    val slackCompressionPx: Float,
-    val triggered: Boolean,
-)
-
-internal fun nextAppearanceModeForToggle(currentlyDark: Boolean): AppearanceMode =
-    if (currentlyDark) AppearanceMode.LIGHT else AppearanceMode.DARK
-
-internal fun dampedPullChainOffset(rawDeltaPx: Float, thresholdPx: Float, maxPullPx: Float): Float = when {
-    rawDeltaPx <= 0f -> 0f
-    rawDeltaPx <= thresholdPx -> rawDeltaPx
-    else -> (thresholdPx + (rawDeltaPx - thresholdPx) * 0.42f).coerceAtMost(maxPullPx)
-}
-
-internal fun resolvePullChainVector(
-    dx: Float,
-    dy: Float,
-    restLengthPx: Float,
-    thresholdPx: Float,
-    maxPullPx: Float,
-    maxAngleDeg: Float = PULL_CHAIN_MAX_ANGLE_DEG,
-): PullChainVector {
-    val safeRest = restLengthPx.coerceAtLeast(1f)
-    val vecX = dx
-    val vecY = safeRest + dy
-    val rawDist = hypot(vecX, vecY)
-    val angleDeg = if (abs(vecX) < 0.5f && vecY <= 0f) {
-        0f
-    } else {
-        Math.toDegrees(atan2((-vecX).toDouble(), vecY.toDouble())).toFloat()
-            .coerceIn(-maxAngleDeg, maxAngleDeg)
-    }
-    val rawStretch = rawDist - safeRest
-    val stretchPx = dampedPullChainOffset(rawStretch, thresholdPx, maxPullPx)
-    val slackCompressionPx = if (rawStretch < 0f) {
-        (rawStretch * 0.35f).coerceAtLeast(-safeRest * 0.32f)
-    } else {
-        0f
-    }
-    return PullChainVector(
-        angleDeg = angleDeg,
-        stretchPx = stretchPx,
-        slackCompressionPx = slackCompressionPx,
-        triggered = rawStretch >= thresholdPx,
-    )
-}
-
-internal fun saveAppearanceMode(context: Context, mode: AppearanceMode) {
-    context.getSharedPreferences("olive_appearance", Context.MODE_PRIVATE).edit()
-        .putString(APPEARANCE_KEY, mode.name)
-        .apply()
-}
-
-private fun isPullChainMotionEnabled(context: Context): Boolean = runCatching {
-    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-}.getOrDefault(true)
-
+/**
+ * Observes the stored [AppearanceMode] preference and recomposes when it changes.
+ *
+ * @return Currently active [AppearanceMode].
+ */
 @Composable
 internal fun rememberAppearanceMode(): AppearanceMode {
     val context = LocalContext.current
@@ -199,6 +127,9 @@ internal fun AppearancePullChain(
     val tapOvershootPx = with(density) { 4.dp.toPx() }
     val maxDragSlopPx = with(density) { 10.dp.toPx() }
 
+    /**
+     * Performs haptic feedback and toggles the persisted appearance mode between light and dark.
+     */
     fun performToggle() {
         val haptic = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             HapticFeedbackConstants.CONFIRM
@@ -209,6 +140,9 @@ internal fun AppearancePullChain(
         saveAppearanceMode(context, nextAppearanceModeForToggle(currentDark))
     }
 
+    /**
+     * Triggers an accessibility/tap toggle with a simulated spring pull animation along the chain.
+     */
     fun triggerTapToggle() {
         performToggle()
         scope.launch {
@@ -398,6 +332,18 @@ internal fun AppearancePullChain(
     }
 }
 
+/**
+ * Draws the animated beaded pull-chain fixture, dynamic bead curve, and lamp glow in Compose [DrawScope].
+ *
+ * @receiver Canvas drawing scope for the pull-chain widget.
+ * @param chainLengthPx Rest length of the chain fixture in pixels.
+ * @param beadCount Number of spherical beads rendered along the chain.
+ * @param pullOffsetPx Vertical extension distance pulled in pixels.
+ * @param slackOffsetPx Post-release upward recoil slack offset in pixels.
+ * @param swayDegrees Horizontal pendulum sway deflection in degrees.
+ * @param darkness Normalized transition factor between light (`0f`) and dark (`1f`) mode.
+ * @param armed Whether the current drag distance has crossed the toggle threshold.
+ */
 private fun DrawScope.drawPullChain(
     chainLengthPx: Float,
     beadCount: Int,

@@ -1,4 +1,3 @@
-// Safe-app users: resumes encrypted uploads in the background.
 package com.olive.app.data.media
 
 import android.content.Context
@@ -15,8 +14,11 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
+import com.olive.app.BuildConfig
 import com.olive.app.data.account.AccountIdentity
 import com.olive.app.data.messaging.MessageOutboxStore
 import com.olive.app.data.messaging.MessageSendWorker
@@ -29,12 +31,22 @@ import com.olive.app.data.network.requireString
 import com.olive.app.data.network.requireStringList
 import com.olive.app.data.network.stringMap
 import com.olive.app.data.safety.SafetyPlanSyncWorker
+import com.olive.app.security.AccountKeysetEnvelope
+import com.olive.app.security.AccountKeysetWrappedKey
+import com.olive.app.security.EncryptionUtils
+import com.olive.app.security.KeyManager
 import java.io.File
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.net.URI
+import java.security.spec.MGF1ParameterSpec
 import java.util.concurrent.TimeUnit
+import javax.crypto.SecretKey
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.tasks.await
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
@@ -43,19 +55,7 @@ import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.Response
 import okio.BufferedSink
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-import com.olive.app.BuildConfig
-import com.olive.app.security.AccountKeysetEnvelope
-import com.olive.app.security.AccountKeysetWrappedKey
-import com.olive.app.security.KeyManager
-import com.google.firebase.appcheck.FirebaseAppCheck
-import com.google.firebase.functions.FirebaseFunctions
-import java.net.URI
-import java.security.spec.MGF1ParameterSpec
-import javax.crypto.SecretKey
-import kotlinx.coroutines.tasks.await
-
+import org.json.JSONObject
 
 /**
  * WorkManager executor for durable, network-constrained ciphertext uploads.
@@ -407,7 +407,38 @@ private suspend fun Call.await():Response=suspendCancellableCoroutine { continua
     })
 }
 
-// Users and authorized viewers: requests encrypted media upload and download access.
+/** Deletes expired, unpinned upload-reuse ciphertext even if no document screen is opened. */
+class OfflineMediaCleanupWorker(context: Context, parameters: WorkerParameters) :
+    CoroutineWorker(context, parameters) {
+    /**
+     * Executes the scheduled WorkManager background task and returns the resulting work status.
+     *
+     * @return WorkManager [Result] indicating success, retry, or failure.
+     */
+    override suspend fun doWork(): Result = runCatching {
+        OfflineMediaCache(applicationContext).cleanupExpiredCandidates()
+        Result.success()
+    }.getOrElse { Result.retry() }
+
+    companion object {
+        /**
+         * Enqueues the offline media cleanup worker.
+         *
+         * @param context Android context used to access system services, resources, or storage.
+         * @param candidateId Candidate ID supplied to [enqueue].
+         */
+        fun enqueue(context: Context, candidateId: String) {
+            val request = OneTimeWorkRequestBuilder<OfflineMediaCleanupWorker>()
+                .setInitialDelay(OfflineMediaCache.UPLOAD_REUSE_WINDOW_MS, TimeUnit.MILLISECONDS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "offline_media_cleanup_$candidateId",
+                ExistingWorkPolicy.REPLACE,
+                request,
+            )
+        }
+    }
+}
 
 /**
  * Control-plane contract for encrypted media.
@@ -423,7 +454,8 @@ interface MediaTicketDataSource {
      * @param job Job supplied to [createUpload].
      * @return The resulting [MediaUploadSession] for create upload.
      */
-    suspend fun createUpload(job:MediaUploadJob):MediaUploadSession
+    suspend fun createUpload(job: MediaUploadJob): MediaUploadSession
+
     /**
      * Requests a short-lived PUT capability for exactly one single/multipart part.
      *
@@ -431,7 +463,8 @@ interface MediaTicketDataSource {
      * @param partNumber Part number supplied to [uploadTicket].
      * @return The resulting [MediaUploadTicket] for upload ticket.
      */
-    suspend fun uploadTicket(jobId:String,partNumber:Int):MediaUploadTicket
+    suspend fun uploadTicket(jobId: String, partNumber: Int): MediaUploadTicket
+
     /**
      * Commits accepted ETags and publishes immutable media metadata after R2 size verification.
      *
@@ -439,20 +472,23 @@ interface MediaTicketDataSource {
      * @param parts Collection of parts values to process.
      * @return The resulting [CloudMediaRecord] for complete upload.
      */
-    suspend fun completeUpload(jobId:String,parts:List<MediaCompletedPart>):CloudMediaRecord
+    suspend fun completeUpload(jobId: String, parts: List<MediaCompletedPart>): CloudMediaRecord
+
     /**
      * Aborts a pending R2 multipart session and removes its pending Firestore state.
      *
      * @param jobId Unique identifier of the durable background job.
      */
-    suspend fun abortUpload(jobId:String)
+    suspend fun abortUpload(jobId: String)
+
     /**
      * Returns a short-lived GET capability after the callable checks `allowed_users`.
      *
      * @param mediaId Unique identifier of the encrypted media object.
      * @return The resulting [MediaDownloadTicket] for download ticket.
      */
-    suspend fun downloadTicket(mediaId:String):MediaDownloadTicket
+    suspend fun downloadTicket(mediaId: String): MediaDownloadTicket
+
     /**
      * Atomically replaces recipients plus their account/device-wrapped AES keys.
      *
@@ -465,13 +501,14 @@ interface MediaTicketDataSource {
      * @return The resulting [CloudMediaRecord] for update access.
      */
     suspend fun updateAccess(
-        mediaId:String,
-        wrappedKeys:Map<String,String>,
-        deviceWrappedKeys:Map<String,String>,
-        accountWrappedKeys:Map<String,AccountKeysetWrappedKey>,
-        grantIndependentRecipients:List<String> = emptyList(),
-        revokeIndependentRecipients:List<String> = emptyList(),
-    ):CloudMediaRecord
+        mediaId: String,
+        wrappedKeys: Map<String, String>,
+        deviceWrappedKeys: Map<String, String>,
+        accountWrappedKeys: Map<String, AccountKeysetWrappedKey>,
+        grantIndependentRecipients: List<String> = emptyList(),
+        revokeIndependentRecipients: List<String> = emptyList(),
+    ): CloudMediaRecord
+
     /**
      * Updates plan access.
      *
@@ -487,6 +524,7 @@ interface MediaTicketDataSource {
         deviceWrappedKeys: Map<String, String>,
         accountWrappedKeys: Map<String, AccountKeysetWrappedKey>,
     ): CloudMediaRecord = error("Plan attachment sharing is unavailable")
+
     /**
      * Shares in chat.
      *
@@ -498,13 +536,16 @@ interface MediaTicketDataSource {
      * @param accountWrappedKeys Key-value mapping of account keyset wrapped keys entries.
      */
     suspend fun shareInChat(
-        mediaId:String,
-        outgoing:OutgoingMessage,
-        recipientUids:List<String>,
-        wrappedKeys:Map<String,String>,
-        deviceWrappedKeys:Map<String,String>,
-        accountWrappedKeys:Map<String,AccountKeysetWrappedKey>,
-    ) { error("Chat attachment sharing is unavailable") }
+        mediaId: String,
+        outgoing: OutgoingMessage,
+        recipientUids: List<String>,
+        wrappedKeys: Map<String, String>,
+        deviceWrappedKeys: Map<String, String>,
+        accountWrappedKeys: Map<String, AccountKeysetWrappedKey>,
+    ) {
+        error("Chat attachment sharing is unavailable")
+    }
+
     /**
      * Adds AES-key copies encrypted for the signed-in account's other registered devices.
      *
@@ -512,31 +553,35 @@ interface MediaTicketDataSource {
      * @param deviceWrappedKeys Key-value mapping of device wrapped keys entries.
      * @return The resulting [CloudMediaRecord] for update device keys.
      */
-    suspend fun updateDeviceKeys(mediaId:String,deviceWrappedKeys:Map<String,String>):CloudMediaRecord
+    suspend fun updateDeviceKeys(mediaId: String, deviceWrappedKeys: Map<String, String>): CloudMediaRecord
+
     /**
      * Changes the owner's evidence label without changing or decrypting file contents.
      *
      * @param mediaId Unique identifier of the encrypted media object.
      * @param evidence Whether to apply evidence.
      */
-    suspend fun updateEvidence(mediaId:String,evidence:Boolean)
+    suspend fun updateEvidence(mediaId: String, evidence: Boolean)
+
     /**
      * Deletes both the owner's R2 object and its Firestore metadata through trusted code.
      *
      * @param mediaId Unique identifier of the encrypted media object.
      */
-    suspend fun deleteMedia(mediaId:String)
+    suspend fun deleteMedia(mediaId: String)
 }
 
 /** The installed app could not obtain the App Check proof required by encrypted-media functions. */
-class MediaDeviceVerificationException(message:String,cause:Exception):Exception(message,cause)
-class MediaDeviceVerificationRetryableException(message:String,cause:Exception):Exception(message,cause)
+class MediaDeviceVerificationException(message: String, cause: Exception) : Exception(message, cause)
+
+/** Transient failure obtaining an App Check token that can be retried with backoff. */
+class MediaDeviceVerificationRetryableException(message: String, cause: Exception) : Exception(message, cause)
 
 /**
- * Checks whether retryable app check failure.
+ * Checks whether an App Check failure was caused by transient network or rate-limiting issues.
  *
  * @param failure Exception or failure reason encountered during execution.
- * @return `true` if is retryable app check failure, or `false` otherwise.
+ * @return `true` if retrying App Check token retrieval may succeed, or `false` otherwise.
  */
 internal fun isRetryableAppCheckFailure(failure: Throwable): Boolean {
     val visited = mutableSetOf<Throwable>()
@@ -544,7 +589,9 @@ internal fun isRetryableAppCheckFailure(failure: Throwable): Boolean {
     while (current != null && visited.add(current)) {
         if (current is IOException || current is SocketTimeoutException ||
             current.message?.contains("too many attempts", ignoreCase = true) == true
-        ) return true
+        ) {
+            return true
+        }
         current = current.cause
     }
     return false
@@ -691,14 +738,17 @@ internal fun wrapMediaKeyForRecipients(
  * @param job The upload job whose state or request data is being read.
  * @return The upload request fields, including the ciphertext metadata and wrapped media keys.
  */
-internal fun mediaCreateUploadRequest(job:MediaUploadJob):Map<String,Any> = job.source.let { source ->
+internal fun mediaCreateUploadRequest(job: MediaUploadJob): Map<String, Any> = job.source.let { source ->
     require(job.ownerUid in source.accountWrappedKeys && source.allowedUsers.containsAll(source.accountWrappedKeys.keys)) {
         "Owner account-keyset wrapper is required and extra wrappers must belong to authorized users"
     }
     mapOf(
-        "jobId" to job.id,"ciphertextSize" to source.ciphertextSize,
-        "ciphertextSha256" to source.ciphertextSha256,"encryptedMetadata" to source.encryptedMetadata,
-        "wrappedKeys" to source.wrappedKeys,"allowedUsers" to source.allowedUsers,
+        "jobId" to job.id,
+        "ciphertextSize" to source.ciphertextSize,
+        "ciphertextSha256" to source.ciphertextSha256,
+        "encryptedMetadata" to source.encryptedMetadata,
+        "wrappedKeys" to source.wrappedKeys,
+        "allowedUsers" to source.allowedUsers,
         "deviceWrappedKeys" to source.deviceWrappedKeys,
         "accountWrappedKeys" to source.accountWrappedKeys.mapValues { it.value.toMap() },
         "encryptionVersion" to source.encryptionVersion,
@@ -718,29 +768,35 @@ internal fun mediaCreateUploadRequest(job:MediaUploadJob):Map<String,Any> = job.
  * it. This limits the impact of a malformed or compromised callable response.
  */
 class MediaRepository(
-    private val functions:FirebaseFunctions=FirebaseFunctions.getInstance("northamerica-northeast1"),
-    private val auth:FirebaseAuth=FirebaseAuth.getInstance(),
-    private val appCheck:FirebaseAppCheck=FirebaseAppCheck.getInstance(),
-):MediaTicketDataSource {
+    private val functions: FirebaseFunctions = FirebaseFunctions.getInstance("northamerica-northeast1"),
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val appCheck: FirebaseAppCheck = FirebaseAppCheck.getInstance(),
+) : MediaTicketDataSource {
     /**
      * Requests short-lived upload URLs for one encrypted file.
      *
      * @param job Job supplied to [createUpload].
      * @return The resulting [MediaUploadSession] for create upload.
      */
-    override suspend fun createUpload(job:MediaUploadJob):MediaUploadSession {
-        val source=job.source
-        val wrapped=source.wrappedKeys.getValue(job.ownerUid)
-        val key=KeyManager.unwrapKey(wrapped,source.encryptionVersion)
-        val metadata=org.json.JSONObject(com.olive.app.security.EncryptionUtils.decryptText(source.encryptedMetadata,key))
-        val emergencyId=Regex("^emergency-report-([0-9a-f-]{36})\\.pdf$")
+    override suspend fun createUpload(job: MediaUploadJob): MediaUploadSession {
+        val source = job.source
+        val wrapped = source.wrappedKeys.getValue(job.ownerUid)
+        val key = KeyManager.unwrapKey(wrapped, source.encryptionVersion)
+        val metadata = JSONObject(EncryptionUtils.decryptText(source.encryptedMetadata, key))
+        val emergencyId = Regex("^emergency-report-([0-9a-f-]{36})\\.pdf$")
             .matchEntire(metadata.optString("name"))?.groupValues?.get(1)
-        if (emergencyId != null) call(
-            "emergencyAttachUpload", mapOf("id" to emergencyId, "jobId" to job.id)
+        if (emergencyId != null) {
+            call("emergencyAttachUpload", mapOf("id" to emergencyId, "jobId" to job.id))
+        }
+        val result = call("mediaCreateUpload", mediaCreateUploadRequest(job))
+        return MediaUploadSession(
+            job.id,
+            result.requireString("mediaId"),
+            result.requireString("objectKey"),
+            MediaUploadMode.valueOf(result.requireString("mode")),
+            result.optionalString("uploadId"),
+            result.requireLong("partSize"),
         )
-        val result=call("mediaCreateUpload",mediaCreateUploadRequest(job))
-        return MediaUploadSession(job.id,result.requireString("mediaId"),result.requireString("objectKey"),
-            MediaUploadMode.valueOf(result.requireString("mode")),result.optionalString("uploadId"),result.requireLong("partSize"))
     }
 
     /**
@@ -750,11 +806,15 @@ class MediaRepository(
      * @param partNumber Part number supplied to [uploadTicket].
      * @return The resulting [MediaUploadTicket] for upload ticket.
      */
-    override suspend fun uploadTicket(jobId:String,partNumber:Int):MediaUploadTicket {
-        require(partNumber>0)
-        val result=call("mediaUploadPartTicket",mapOf("jobId" to jobId,"partNumber" to partNumber))
-        return MediaUploadTicket(validateUrl(result.requireString("url")),result.stringMap("headers"),
-            result.requireLong("expiresAt"),partNumber)
+    override suspend fun uploadTicket(jobId: String, partNumber: Int): MediaUploadTicket {
+        require(partNumber > 0)
+        val result = call("mediaUploadPartTicket", mapOf("jobId" to jobId, "partNumber" to partNumber))
+        return MediaUploadTicket(
+            validateUrl(result.requireString("url")),
+            result.stringMap("headers"),
+            result.requireLong("expiresAt"),
+            partNumber,
+        )
     }
 
     /**
@@ -764,10 +824,14 @@ class MediaRepository(
      * @param parts Collection of parts values to process.
      * @return The resulting [CloudMediaRecord] for complete upload.
      */
-    override suspend fun completeUpload(jobId:String,parts:List<MediaCompletedPart>):CloudMediaRecord {
-        val result=call("mediaCompleteUpload",mapOf("jobId" to jobId,"parts" to parts.map {
-            mapOf("partNumber" to it.partNumber,"etag" to it.etag)
-        }))
+    override suspend fun completeUpload(jobId: String, parts: List<MediaCompletedPart>): CloudMediaRecord {
+        val result = call(
+            "mediaCompleteUpload",
+            mapOf(
+                "jobId" to jobId,
+                "parts" to parts.map { mapOf("partNumber" to it.partNumber, "etag" to it.etag) },
+            ),
+        )
         return result.record()
     }
 
@@ -776,7 +840,9 @@ class MediaRepository(
      *
      * @param jobId Unique identifier of the durable background job.
      */
-    override suspend fun abortUpload(jobId:String) { call("mediaAbortUpload",mapOf("jobId" to jobId)) }
+    override suspend fun abortUpload(jobId: String) {
+        call("mediaAbortUpload", mapOf("jobId" to jobId))
+    }
 
     /**
      * Requests a protected download ticket for an encrypted media file.
@@ -784,15 +850,21 @@ class MediaRepository(
      * @param mediaId Unique identifier of the encrypted media object.
      * @return The resulting [MediaDownloadTicket] for download ticket.
      */
-    override suspend fun downloadTicket(mediaId:String):MediaDownloadTicket {
+    override suspend fun downloadTicket(mediaId: String): MediaDownloadTicket {
         try {
-            val result=call("mediaDownloadTicket",mapOf("mediaId" to mediaId))
-            return MediaDownloadTicket(mediaId,validateUrl(result.requireString("url")),result.stringMap("headers"),result.requireLong("expiresAt"))
+            val result = call("mediaDownloadTicket", mapOf("mediaId" to mediaId))
+            return MediaDownloadTicket(
+                mediaId,
+                validateUrl(result.requireString("url")),
+                result.stringMap("headers"),
+                result.requireLong("expiresAt"),
+            )
         } catch (failure: FirebaseFunctionsException) {
             if (failure.code in setOf(
                     FirebaseFunctionsException.Code.PERMISSION_DENIED,
                     FirebaseFunctionsException.Code.NOT_FOUND,
-                )) {
+                )
+            ) {
                 throw MediaAccessException(MediaAccessError.ACCESS_REVOKED, failure)
             }
             throw failure
@@ -805,30 +877,33 @@ class MediaRepository(
      * @param mediaId Unique identifier of the encrypted media object.
      * @param wrappedKeys Key-value mapping of wrapped keys entries.
      * @param deviceWrappedKeys Key-value mapping of device wrapped keys entries.
+     * @param accountWrappedKeys The account-keyset wrappers indexed by recipient UID.
      * @param grantIndependentRecipients Collection of grant independent recipients values to process.
      * @param revokeIndependentRecipients Collection of revoke independent recipients values to process.
-     * @param accountWrappedKeys The account-keyset wrappers indexed by recipient UID.
      * @return The resulting [CloudMediaRecord] for update access.
      */
     override suspend fun updateAccess(
-        mediaId:String,
-        wrappedKeys:Map<String,String>,
-        deviceWrappedKeys:Map<String,String>,
-        accountWrappedKeys:Map<String,AccountKeysetWrappedKey>,
-        grantIndependentRecipients:List<String>,
-        revokeIndependentRecipients:List<String>,
-    ):CloudMediaRecord {
-        require(wrappedKeys.isNotEmpty() && wrappedKeys.size<=25)
-        require(deviceWrappedKeys.size<=250)
+        mediaId: String,
+        wrappedKeys: Map<String, String>,
+        deviceWrappedKeys: Map<String, String>,
+        accountWrappedKeys: Map<String, AccountKeysetWrappedKey>,
+        grantIndependentRecipients: List<String>,
+        revokeIndependentRecipients: List<String>,
+    ): CloudMediaRecord {
+        require(wrappedKeys.isNotEmpty() && wrappedKeys.size <= 25)
+        require(deviceWrappedKeys.size <= 250)
         require(wrappedKeys.keys.containsAll(accountWrappedKeys.keys))
-        return call("mediaUpdateAccess",mapOf(
-            "mediaId" to mediaId,
-            "wrappedKeys" to wrappedKeys,
-            "deviceWrappedKeys" to deviceWrappedKeys,
-            "accountWrappedKeys" to accountWrappedKeys.mapValues { it.value.toMap() },
-            "grantIndependentRecipients" to grantIndependentRecipients,
-            "revokeIndependentRecipients" to revokeIndependentRecipients,
-        )).record()
+        return call(
+            "mediaUpdateAccess",
+            mapOf(
+                "mediaId" to mediaId,
+                "wrappedKeys" to wrappedKeys,
+                "deviceWrappedKeys" to deviceWrappedKeys,
+                "accountWrappedKeys" to accountWrappedKeys.mapValues { it.value.toMap() },
+                "grantIndependentRecipients" to grantIndependentRecipients,
+                "revokeIndependentRecipients" to revokeIndependentRecipients,
+            ),
+        ).record()
     }
 
     /**
@@ -845,13 +920,16 @@ class MediaRepository(
         wrappedKeys: Map<String, String>,
         deviceWrappedKeys: Map<String, String>,
         accountWrappedKeys: Map<String, AccountKeysetWrappedKey>,
-    ): CloudMediaRecord = call("mediaUpdateAccess", mapOf(
-        "mediaId" to mediaId,
-        "wrappedKeys" to wrappedKeys,
-        "deviceWrappedKeys" to deviceWrappedKeys,
-        "accountWrappedKeys" to accountWrappedKeys.mapValues { it.value.toMap() },
-        "forPlan" to true,
-    )).record()
+    ): CloudMediaRecord = call(
+        "mediaUpdateAccess",
+        mapOf(
+            "mediaId" to mediaId,
+            "wrappedKeys" to wrappedKeys,
+            "deviceWrappedKeys" to deviceWrappedKeys,
+            "accountWrappedKeys" to accountWrappedKeys.mapValues { it.value.toMap() },
+            "forPlan" to true,
+        ),
+    ).record()
 
     /**
      * Shares in chat.
@@ -864,24 +942,27 @@ class MediaRepository(
      * @param accountWrappedKeys The account-keyset wrappers indexed by recipient UID.
      */
     override suspend fun shareInChat(
-        mediaId:String,
-        outgoing:OutgoingMessage,
-        recipientUids:List<String>,
-        wrappedKeys:Map<String,String>,
-        deviceWrappedKeys:Map<String,String>,
-        accountWrappedKeys:Map<String,AccountKeysetWrappedKey>,
+        mediaId: String,
+        outgoing: OutgoingMessage,
+        recipientUids: List<String>,
+        wrappedKeys: Map<String, String>,
+        deviceWrappedKeys: Map<String, String>,
+        accountWrappedKeys: Map<String, AccountKeysetWrappedKey>,
     ) {
-        call("mediaShareInChat",mapOf(
-            "mediaId" to mediaId,
-            "conversationId" to outgoing.conversationId,
-            "messageId" to outgoing.id,
-            "ciphertext" to outgoing.ciphertext,
-            "clientSentAt" to outgoing.clientSentAt,
-            "recipientUids" to recipientUids,
-            "wrappedKeys" to wrappedKeys,
-            "deviceWrappedKeys" to deviceWrappedKeys,
-            "accountWrappedKeys" to accountWrappedKeys.mapValues { it.value.toMap() },
-        ))
+        call(
+            "mediaShareInChat",
+            mapOf(
+                "mediaId" to mediaId,
+                "conversationId" to outgoing.conversationId,
+                "messageId" to outgoing.id,
+                "ciphertext" to outgoing.ciphertext,
+                "clientSentAt" to outgoing.clientSentAt,
+                "recipientUids" to recipientUids,
+                "wrappedKeys" to wrappedKeys,
+                "deviceWrappedKeys" to deviceWrappedKeys,
+                "accountWrappedKeys" to accountWrappedKeys.mapValues { it.value.toMap() },
+            ),
+        )
     }
 
     /**
@@ -891,10 +972,15 @@ class MediaRepository(
      * @param deviceWrappedKeys Key-value mapping of device wrapped keys entries.
      * @return The resulting [CloudMediaRecord] for update device keys.
      */
-    override suspend fun updateDeviceKeys(mediaId:String,deviceWrappedKeys:Map<String,String>):CloudMediaRecord {
-        require(deviceWrappedKeys.isNotEmpty() && deviceWrappedKeys.size<=50)
-        return call("mediaUpdateDeviceKeys",mapOf("mediaId" to mediaId,
-            "deviceWrappedKeys" to deviceWrappedKeys)).record()
+    override suspend fun updateDeviceKeys(
+        mediaId: String,
+        deviceWrappedKeys: Map<String, String>,
+    ): CloudMediaRecord {
+        require(deviceWrappedKeys.isNotEmpty() && deviceWrappedKeys.size <= 50)
+        return call(
+            "mediaUpdateDeviceKeys",
+            mapOf("mediaId" to mediaId, "deviceWrappedKeys" to deviceWrappedKeys),
+        ).record()
     }
 
     /**
@@ -903,7 +989,7 @@ class MediaRepository(
      * @param mediaId Unique identifier of the encrypted media object.
      * @param evidence Whether to apply evidence.
      */
-    override suspend fun updateEvidence(mediaId:String,evidence:Boolean) {
+    override suspend fun updateEvidence(mediaId: String, evidence: Boolean) {
         call("mediaUpdateEvidence", mapOf("mediaId" to mediaId, "evidence" to evidence))
     }
 
@@ -912,7 +998,9 @@ class MediaRepository(
      *
      * @param mediaId Unique identifier of the encrypted media object.
      */
-    override suspend fun deleteMedia(mediaId:String) { call("mediaDelete",mapOf("mediaId" to mediaId)) }
+    override suspend fun deleteMedia(mediaId: String) {
+        call("mediaDelete", mapOf("mediaId" to mediaId))
+    }
 
     /**
      * Calls the protected media function and checks its response.
@@ -921,15 +1009,15 @@ class MediaRepository(
      * @param data Key-value mapping of data entries.
      * @return Map containing the resulting call entries.
      */
-    private suspend fun call(name:String,data:Map<String,Any>):Map<*,*> {
+    private suspend fun call(name: String, data: Map<String, Any>): Map<*, *> {
         // WorkManager can start before the SDK has restored its cached tokens. Waiting here makes
         // sure the callable receives both the signed-in account and the required App Check proof.
-        val user=auth.currentUser ?: error("Sign in again before uploading files")
+        val user = auth.currentUser ?: error("Sign in again before uploading files")
         user.getIdToken(false).await()
         // Let the SDK reuse a valid proof across the calls that make up one transfer or list refresh.
         try {
             appCheck.getAppCheckToken(false).await()
-        } catch(error:Exception) {
+        } catch (error: Exception) {
             if (isRetryableAppCheckFailure(error)) {
                 throw MediaDeviceVerificationRetryableException(
                     "Device verification is temporarily unavailable. Retrying automatically.",
@@ -938,12 +1026,14 @@ class MediaRepository(
             }
             // Media functions enforce App Check. Keep that protection, but replace Firebase's vague
             // retry-limit message with the exact action needed for an unregistered debug device.
-            val message=if(BuildConfig.DEBUG)
+            val message = if (BuildConfig.DEBUG) {
                 "This debug installation is not authorized for encrypted uploads. Register this device's Firebase App Check debug token, reopen the app, then tap Retry."
-            else "This app installation could not be verified. Reinstall the official app, then tap Retry."
-            throw MediaDeviceVerificationException(message,error)
+            } else {
+                "This app installation could not be verified. Reinstall the official app, then tap Retry."
+            }
+            throw MediaDeviceVerificationException(message, error)
         }
-        return functions.getHttpsCallable(name).call(data).await().data as? Map<*,*>
+        return functions.getHttpsCallable(name).call(data).await().data as? Map<*, *>
             ?: error("Invalid $name response")
     }
 
@@ -953,10 +1043,10 @@ class MediaRepository(
      * @param value Input value to store, parse, or format.
      * @return The resulting validate URL string.
      */
-    private fun validateUrl(value:String):String {
+    private fun validateUrl(value: String): String {
         // Signed URLs are bearer capabilities. Reject credentials, plaintext HTTP, and foreign hosts.
-        val uri=URI(value)
-        require(uri.scheme.equals("https",true) && uri.userInfo==null && uri.host?.endsWith(".r2.cloudflarestorage.com")==true) {
+        val uri = URI(value)
+        require(uri.scheme.equals("https", true) && uri.userInfo == null && uri.host?.endsWith(".r2.cloudflarestorage.com") == true) {
             "Media ticket returned an untrusted URL"
         }
         return value
@@ -970,10 +1060,10 @@ class MediaRepository(
  * @param name The field name that contains the recipient key wrappers.
  * @return The downloaded media key wrappers indexed by recipient UID.
  */
-private fun Map<*,*>.accountWrappedKeyMap(name:String):Map<String,AccountKeysetWrappedKey> =
-    (get(name) as? Map<*,*>)?.entries?.associate { entry ->
+private fun Map<*, *>.accountWrappedKeyMap(name: String): Map<String, AccountKeysetWrappedKey> =
+    (get(name) as? Map<*, *>)?.entries?.associate { entry ->
         (entry.key as? String ?: error("Invalid $name key")) to
-            AccountKeysetWrappedKey.fromMap(entry.value as? Map<*,*> ?: error("Invalid $name value"))
+            AccountKeysetWrappedKey.fromMap(entry.value as? Map<*, *> ?: error("Invalid $name value"))
     }.orEmpty()
 
 /**
@@ -982,40 +1072,17 @@ private fun Map<*,*>.accountWrappedKeyMap(name:String):Map<String,AccountKeysetW
  * @receiver The remote media record containing wrapped keys or attachment metadata.
  * @return The resulting record.
  */
-private fun Map<*,*>.record()=CloudMediaRecord(requireString("mediaId"),requireString("ownerUid"),requireString("objectKey"),
-    requireString("encryptedMetadata"),stringMap("wrappedKeys"),requireStringList("allowedUsers"),requireLong("ciphertextSize"),
-    requireString("ciphertextSha256"),(get("encryptionVersion") as? Number)?.toInt() ?: 1,requireLong("createdAt"),
-    stringMap("deviceWrappedKeys"),accountWrappedKeyMap("accountWrappedKeys"))
-
-/** Deletes expired, unpinned upload-reuse ciphertext even if no document screen is opened. */
-class OfflineMediaCleanupWorker(context: Context, parameters: WorkerParameters) :
-    CoroutineWorker(context, parameters) {
-    /**
-     * Executes the scheduled WorkManager background task and returns the resulting work status.
-     *
-     * @return WorkManager [Result] indicating success, retry, or failure.
-     */
-    override suspend fun doWork(): Result = runCatching {
-        OfflineMediaCache(applicationContext).cleanupExpiredCandidates()
-        Result.success()
-    }.getOrElse { Result.retry() }
-
-    companion object {
-        /**
-         * Enqueues the offline media cleanup worker.
-         *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param candidateId Candidate ID supplied to [enqueue].
-         */
-        fun enqueue(context: Context, candidateId: String) {
-            val request = OneTimeWorkRequestBuilder<OfflineMediaCleanupWorker>()
-                .setInitialDelay(OfflineMediaCache.UPLOAD_REUSE_WINDOW_MS, TimeUnit.MILLISECONDS)
-                .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(
-                "offline_media_cleanup_$candidateId",
-                ExistingWorkPolicy.REPLACE,
-                request,
-            )
-        }
-    }
-}
+private fun Map<*, *>.record() = CloudMediaRecord(
+    requireString("mediaId"),
+    requireString("ownerUid"),
+    requireString("objectKey"),
+    requireString("encryptedMetadata"),
+    stringMap("wrappedKeys"),
+    requireStringList("allowedUsers"),
+    requireLong("ciphertextSize"),
+    requireString("ciphertextSha256"),
+    (get("encryptionVersion") as? Number)?.toInt() ?: 1,
+    requireLong("createdAt"),
+    stringMap("deviceWrappedKeys"),
+    accountWrappedKeyMap("accountWrappedKeys"),
+)

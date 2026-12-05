@@ -1,16 +1,28 @@
-// All app roles: downloads and verifies signed release updates before Android can install them.
 package com.olive.app.data.update
 
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
 import androidx.core.content.edit
+import androidx.core.net.toUri
+import androidx.lifecycle.lifecycleScope
 import androidx.work.*
 import com.google.firebase.messaging.FirebaseMessaging
 import com.olive.app.BuildConfig
 import com.olive.app.data.network.oliveJson
 import com.olive.app.data.network.toHexString
+import com.olive.app.ui.shared.OliveTheme
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
@@ -18,7 +30,10 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import org.json.JSONObject
@@ -433,5 +448,112 @@ internal object AppUpdateScheduler {
             ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<AppUpdateWorker>().setConstraints(constraints).build(),
         )
+    }
+}
+
+/**
+ * Builds the Android settings intent for allowing Olive to install updates.
+ *
+ * @param context Android context used to access system services, resources, or storage.
+ * @return The resulting install updates permission intent.
+ */
+internal fun installUpdatesPermissionIntent(context: Context) =
+    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
+
+internal enum class AppUpdateStage { Preparing, Permission, Installing, Failed }
+
+/** Prepares the signed APK off the UI thread, then hands it to Android for approval. */
+class AppUpdateInstallerActivity : ComponentActivity() {
+    private var stage by mutableStateOf(AppUpdateStage.Preparing)
+    private lateinit var release: AppReleaseManifest
+    private var preparedFile: File? = null
+    private val permission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (packageManager.canRequestPackageInstalls()) continueInstall()
+    }
+    private val packageInstaller = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        finish()
+    }
+
+    /**
+     * Initializes the component and sets up its state or UI when created by Android.
+     *
+     * @param savedInstanceState Previously saved instance state bundle, or null on a fresh creation.
+     */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        release = intent.getStringExtra(EXTRA_RELEASE_JSON)?.let { raw ->
+            runCatching { AppReleaseManifest.fromJson(raw) }.getOrNull()
+        }?.takeIf { it.versionCode > BuildConfig.VERSION_CODE } ?: run { finish(); return }
+        setContent {
+            OliveTheme {
+                AppUpdateInstallerContent(release.versionName, stage, ::openPermission, ::prepare, ::finish)
+            }
+        }
+        // Android reconnects any system activity result following a configuration change.
+        if (savedInstanceState?.getBoolean(INSTALLING) == true) stage = AppUpdateStage.Installing else prepare()
+    }
+
+    /**
+     * Records whether package installation has started so the activity can restore its state.
+     *
+     * @param outState Out state supplied to [onSaveInstanceState].
+     */
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(INSTALLING, stage == AppUpdateStage.Installing)
+        super.onSaveInstanceState(outState)
+    }
+
+    /**
+     * Prepares the app update installer activity.
+     */
+    private fun prepare() {
+        stage = AppUpdateStage.Preparing
+        lifecycleScope.launch {
+            try {
+                preparedFile = withContext(Dispatchers.IO) { AppUpdateClient(applicationContext).prepare(release) }
+                continueInstall()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                stage = AppUpdateStage.Failed
+            }
+        }
+    }
+
+    /**
+     * Opens permission.
+     */
+    private fun openPermission() {
+        try {
+            permission.launch(installUpdatesPermissionIntent(this))
+        } catch (_: android.content.ActivityNotFoundException) {
+            stage = AppUpdateStage.Failed
+        }
+    }
+
+    /**
+     * Continues with the prepared APK or opens Android settings to request install permission.
+     */
+    private fun continueInstall() {
+        val file = preparedFile ?: return
+        if (!packageManager.canRequestPackageInstalls()) {
+            stage = AppUpdateStage.Permission
+            return
+        }
+        val uri = FileProvider.getUriForFile(this, "$packageName.documents", file)
+        stage = AppUpdateStage.Installing
+        try {
+            packageInstaller.launch(Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
+        } catch (_: android.content.ActivityNotFoundException) {
+            stage = AppUpdateStage.Failed
+        }
+    }
+
+    companion object {
+        const val EXTRA_RELEASE_JSON = "release-json"
+        private const val INSTALLING = "installing"
     }
 }
