@@ -416,6 +416,7 @@ test("profile completion rejects malformed and temporary organization profiles",
 
 const {
   TOPIC_APP_UPDATES,
+  assertPublishableVersion,
   buildUpdateNotification,
   parseManifestConfig,
   pruneOldReleases,
@@ -438,6 +439,9 @@ test("release cleanup keeps the active APK and the immediately preceding build",
   assert.equal(await pruneOldReleases(bucket, manifest), 4);
   assert.deepEqual(new Set(removed), new Set([apk(98), apk(99), legacy, apk(101, "v0.0.0.1")]));
   removed.length = 0;
+  assert.equal(await pruneOldReleases(bucket, manifest, { allowVersionReset: true }), 5);
+  assert.deepEqual(new Set(removed), new Set([apk(98), apk(99), apk(102), legacy, apk(101, "v0.0.0.1")]));
+  removed.length = 0;
   await assert.rejects(pruneOldReleases(bucket, {...manifest, versionCode: 103}), /does not point/);
   assert.deepEqual(removed, []);
 });
@@ -455,7 +459,7 @@ test("fcm app update notifications target the app_updates topic with high priori
 // Inputs: missing and valid release configuration. Expected: validation strictly enforces project and version fields.
 test("release manifest parser enforces matching projects and valid version codes", () => {
   assert.throws(() => parseManifestConfig({}), /OLIVE_RELEASE_PROJECT_ID/);
-  const config = parseManifestConfig({
+  const baseEnv = {
     OLIVE_RELEASE_PROJECT_ID: "proj-1",
     OLIVE_RELEASE_CONFIRM_PROJECT: "proj-1",
     OLIVE_RELEASE_APK: "test.apk",
@@ -463,8 +467,32 @@ test("release manifest parser enforces matching projects and valid version codes
     OLIVE_VERSION_NAME: "v1.0.1",
     OLIVE_MINIMUM_VERSION_CODE: "1",
     OLIVE_RELEASE_NOTES: "Feature 1\nFeature 2",
-  });
+  };
+  const config = parseManifestConfig(baseEnv);
   assert.equal(config.versionCode, 10002);
   assert.equal(config.versionName, "v1.0.1");
+  assert.equal(config.allowVersionReset, false);
   assert.deepEqual(config.notes, ["Feature 1", "Feature 2"]);
+
+  const resetConfig = parseManifestConfig({
+    ...baseEnv,
+    OLIVE_ALLOW_VERSION_RESET: "true",
+  });
+  assert.equal(resetConfig.allowVersionReset, true);
+
+  assert.throws(() => parseManifestConfig({
+    ...baseEnv,
+    OLIVE_MINIMUM_VERSION_CODE: "10003",
+  }), /OLIVE_MINIMUM_VERSION_CODE/);
+});
+
+test("release version check blocks accidental downgrades unless reset is explicitly enabled", () => {
+  const current = { versionCode: 402070101, apkUrl: "https://example.com/old.apk", sha256: "abc" };
+  const resetRelease = { versionCode: 100000000, apkUrl: "https://example.com/new.apk", sha256: "def" };
+  assert.throws(() => assertPublishableVersion(current, resetRelease), /newer than the published build/);
+  assert.throws(
+    () => assertPublishableVersion(current, { ...current, sha256: "changed" }),
+    /retry must use the same APK/,
+  );
+  assert.doesNotThrow(() => assertPublishableVersion(current, resetRelease, { allowVersionReset: true }));
 });

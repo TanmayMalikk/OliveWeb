@@ -22,6 +22,11 @@ on:
         required: true
         default: "1"
         type: string
+      allow_version_reset:
+        description: Allow publishing a lower versionCode than the live release (fresh install reset)
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -40,6 +45,7 @@ jobs:
       OLIVE_RELEASE_BUCKET: olive-21239.firebasestorage.app
       OLIVE_RELEASE_MANDATORY: ${{ inputs.mandatory }}
       OLIVE_MINIMUM_VERSION_CODE: ${{ inputs.minimum_version_code }}
+      OLIVE_ALLOW_VERSION_RESET: ${{ inputs.allow_version_reset }}
       OLIVE_RELEASE_NOTES: ${{ inputs.release_notes }}
       GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/private_credentials/firebase-release.json
 
