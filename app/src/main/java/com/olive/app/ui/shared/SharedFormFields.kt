@@ -60,9 +60,7 @@ import java.time.format.TextStyle as DateTextStyle
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
-import android.content.Context
 import android.os.Build
-import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
@@ -70,10 +68,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import android.os.Bundle
-import android.view.accessibility.AccessibilityEvent
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -99,10 +93,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import androidx.core.view.accessibility.AccessibilityNodeProviderCompat
-import androidx.core.view.AccessibilityDelegateCompat
-import androidx.core.view.ViewCompat
 import kotlin.math.max
 
 /**
@@ -295,19 +285,6 @@ internal fun AddressAutocomplete(
         }
     }
 }
-
-private const val FIRST_BIRTH_YEAR = 1927
-private const val YEARS_PER_GROUP = 10
-
-/**
- * Groups supported birth years into ranges for the date picker.
- *
- * @param today The date used to bound the supported years.
- * @return The year ranges ordered from newest to oldest.
- */
-internal fun birthdayYears(today: LocalDate): List<IntRange> =
-    (maxOf(FIRST_BIRTH_YEAR, today.minusYears(130).year)..today.year)
-        .chunked(YEARS_PER_GROUP).asReversed().map { it.first()..it.last() }
 
 /**
  * Keeps the selected birthday across recompositions and saved-state restoration.
@@ -523,56 +500,6 @@ private fun BirthdayPickerDialog(
  */
 private fun Int.spokenYear(): String = toString()
 
-internal const val ERROR_SHAKE_DURATION_MS = 420
-
-/**
- * Builds the damped horizontal shake keyframe sequence `(offsetDp, timeMillis)` for [ERROR_SHAKE_DURATION_MS].
- *
- * @param amplitudeDp Peak horizontal displacement in dp.
- * @return Ordered keyframe pairs starting and ending at `0f` dp.
- */
-internal fun errorShakeKeyframes(amplitudeDp: Float = 14f): List<Pair<Float, Int>> {
-    val peak = amplitudeDp.coerceAtLeast(0f)
-    return listOf(
-        0f to 0,
-        -peak to 50,
-        peak to 100,
-        -peak * 0.78f to 155,
-        peak * 0.78f to 210,
-        -peak * 0.5f to 265,
-        peak * 0.5f to 320,
-        -peak * 0.22f to 370,
-        0f to ERROR_SHAKE_DURATION_MS,
-    )
-}
-
-/**
- * Returns `true` when an invalid field should fire a fresh shake: either an error newly appeared or
- * changed, or an explicit submit retry incremented [currentTrigger] while [currentError] remained set.
- *
- * @param previousError Previously observed field error text, or `null`.
- * @param currentError Current field error text, or `null`.
- * @param previousTrigger Previously observed explicit submit trigger counter.
- * @param currentTrigger Current explicit submit trigger counter.
- * @return `true` if a shake should be dispatched.
- */
-internal fun shouldTriggerFieldErrorShake(
-    previousError: String?,
-    currentError: String?,
-    previousTrigger: Int,
-    currentTrigger: Int,
-): Boolean = currentError != null && (currentError != previousError || currentTrigger > previousTrigger)
-
-/**
- * Checks whether Android system animator motion is enabled on this device.
- *
- * @param context Android context used to query global animator duration scale.
- * @return `true` when animator scale is positive, or `true` by default if unavailable.
- */
-private fun isMotionEnabled(context: Context): Boolean = runCatching {
-    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-}.getOrDefault(true)
-
 /**
  * Tracks a field's [error] text and explicit [shakeTrigger] counter and returns a monotonic shake count
  * that never fires on initial composition and re-fires on every invalid re-submission.
@@ -636,14 +563,6 @@ internal fun Modifier.oliveErrorShake(trigger: Int, amplitudeDp: Float = 14f): M
 }
 
 internal val LocalAccessibilityMessagesVisible = staticCompositionLocalOf { true }
-
-// TalkBack reads normal screen content first, temporary overlay content next, and persistent
-// floating actions last. New overlapping layouts should use these values instead of raw numbers.
-internal enum class AccessibilityTraversalOrder(val index: Float) {
-    ScreenContent(0f),
-    OverlayContent(1f),
-    PersistentActions(2f),
-}
 
 /**
  * Marks a layout as the boundary where TalkBack applies the shared traversal order.
@@ -718,143 +637,6 @@ internal fun LocalizedIcon(
     tint: Color = LocalContentColor.current,
 ) {
     Icon(imageVector, contentDescription, modifier, tint)
-}
-
-/**
- * Identifies accessibility actions that should also reset the privacy timer.
- *
- * @param eventType Event type supplied to [isAccessibilityUserInteraction].
- * @return `true` if is accessibility user interaction, or `false` otherwise.
- */
-internal fun isAccessibilityUserInteraction(eventType: Int): Boolean = eventType in setOf(
-    AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED,
-    AccessibilityEvent.TYPE_VIEW_CLICKED,
-    AccessibilityEvent.TYPE_VIEW_LONG_CLICKED,
-    AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
-    AccessibilityEvent.TYPE_VIEW_TEXT_TRAVERSED_AT_MOVEMENT_GRANULARITY,
-)
-
-/**
- * Observe the existing outer content view, preserving its delegate and the Compose/WebView delegates below it.
- *
- * @param view View supplied to [observeAccessibilityInteractions].
- * @param onInteraction Callback invoked when interaction changes or occurs.
- */
-internal fun observeAccessibilityInteractions(view: ViewGroup, onInteraction: () -> Unit) {
-    val previous = ViewCompat.getAccessibilityDelegate(view)
-    ViewCompat.setAccessibilityDelegate(view, object : AccessibilityDelegateCompat() {
-        /**
-         * Resets the privacy timer before Android sends a TalkBack event.
-         *
-         * @param host Host supplied to [onRequestSendAccessibilityEvent].
-         * @param child Child supplied to [onRequestSendAccessibilityEvent].
-         * @param event Sensor, UI, or lifecycle event being processed.
-         * @return `true` if on request send accessibility event, or `false` otherwise.
-         */
-        override fun onRequestSendAccessibilityEvent(
-            host: ViewGroup,
-            child: View,
-            event: AccessibilityEvent,
-        ): Boolean {
-            val accepted = previous?.onRequestSendAccessibilityEvent(host, child, event)
-                ?: super.onRequestSendAccessibilityEvent(host, child, event)
-            if (accepted && isAccessibilityUserInteraction(event.eventType)) onInteraction()
-            return accepted
-        }
-
-        /**
-         * Adds the whole field rule to one TalkBack event instead of reading separate pieces.
-         *
-         * @param host Host supplied to [dispatchPopulateAccessibilityEvent].
-         * @param event Sensor, UI, or lifecycle event being processed.
-         * @return `true` if dispatch populate accessibility event, or `false` otherwise.
-         */
-        override fun dispatchPopulateAccessibilityEvent(
-            host: View,
-            event: AccessibilityEvent
-        ): Boolean =
-            previous?.dispatchPopulateAccessibilityEvent(host, event)
-                ?: super.dispatchPopulateAccessibilityEvent(host, event)
-
-        /**
-         * Finds the Android accessibility node provider used by TalkBack.
-         *
-         * @param host Host supplied to [getAccessibilityNodeProvider].
-         * @return The resulting [AccessibilityNodeProviderCompat], or `null` if unavailable.
-         */
-        override fun getAccessibilityNodeProvider(host: View): AccessibilityNodeProviderCompat? =
-            previous?.getAccessibilityNodeProvider(host) ?: super.getAccessibilityNodeProvider(host)
-
-        /**
-         * Adds the control description to the TalkBack event.
-         *
-         * @param host Host supplied to [onInitializeAccessibilityEvent].
-         * @param event Sensor, UI, or lifecycle event being processed.
-         */
-        override fun onInitializeAccessibilityEvent(host: View, event: AccessibilityEvent) {
-            if (previous != null) previous.onInitializeAccessibilityEvent(host, event)
-            else super.onInitializeAccessibilityEvent(host, event)
-        }
-
-        /**
-         * Adds the control role and description to the TalkBack node.
-         *
-         * @param host Host supplied to [onInitializeAccessibilityNodeInfo].
-         * @param info Info supplied to [onInitializeAccessibilityNodeInfo].
-         */
-        override fun onInitializeAccessibilityNodeInfo(
-            host: View,
-            info: AccessibilityNodeInfoCompat
-        ) {
-            if (previous != null) previous.onInitializeAccessibilityNodeInfo(host, info)
-            else super.onInitializeAccessibilityNodeInfo(host, info)
-        }
-
-        /**
-         * Adds readable text when TalkBack announces this custom control.
-         *
-         * @param host Host supplied to [onPopulateAccessibilityEvent].
-         * @param event Sensor, UI, or lifecycle event being processed.
-         */
-        override fun onPopulateAccessibilityEvent(host: View, event: AccessibilityEvent) {
-            if (previous != null) previous.onPopulateAccessibilityEvent(host, event)
-            else super.onPopulateAccessibilityEvent(host, event)
-        }
-
-        /**
-         * Accessibility ui helpers: Performs accessibility action.
-         *
-         * @param host Host supplied to [performAccessibilityAction].
-         * @param action Action supplied to [performAccessibilityAction].
-         * @param args Optional args supplied to [performAccessibilityAction].
-         * @return `true` if perform accessibility action, or `false` otherwise.
-         */
-        override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean =
-            previous?.performAccessibilityAction(host, action, args)
-                ?: super.performAccessibilityAction(host, action, args)
-
-        /**
-         * Sends accessibility event.
-         *
-         * @param host Host supplied to [sendAccessibilityEvent].
-         * @param eventType Event type supplied to [sendAccessibilityEvent].
-         */
-        override fun sendAccessibilityEvent(host: View, eventType: Int) {
-            if (previous != null) previous.sendAccessibilityEvent(host, eventType)
-            else super.sendAccessibilityEvent(host, eventType)
-        }
-
-        /**
-         * Sends accessibility event unchecked.
-         *
-         * @param host Host supplied to [sendAccessibilityEventUnchecked].
-         * @param event Sensor, UI, or lifecycle event being processed.
-         */
-        override fun sendAccessibilityEventUnchecked(host: View, event: AccessibilityEvent) {
-            if (previous != null) previous.sendAccessibilityEventUnchecked(host, event)
-            else super.sendAccessibilityEventUnchecked(host, event)
-        }
-    })
 }
 
 /**
@@ -1042,6 +824,9 @@ internal fun rememberEntryFocus(key: Any?, ready: Boolean = true): androidx.comp
 
 /**
  * Requests focus without crashing if the target node is detached, animating, or recycled in a lazy list.
+ *
+ * @receiver Focus requester targeting the destination input or heading.
+ * @return `true` if focus was successfully requested, or `false` if the request failed.
  */
 internal fun FocusRequester.requestFocusSafely(): Boolean =
     runCatching { requestFocus() }.getOrDefault(false)

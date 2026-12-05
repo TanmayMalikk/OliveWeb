@@ -40,6 +40,12 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
     private var pendingDocumentFile: File? = null
     private var documentGeneration = 0
 
+    /**
+     * Resolves a localized string resource using the application context.
+     *
+     * @param resId String resource identifier to resolve.
+     * @return Localized string value for [resId].
+     */
     private fun cameraString(resId: Int): String = getApplication<Application>().getString(resId)
 
     /**

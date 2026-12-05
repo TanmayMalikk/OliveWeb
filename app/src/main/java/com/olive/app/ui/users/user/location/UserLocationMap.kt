@@ -1,15 +1,12 @@
 // Safe-app users: shows live Google-Maps-style Mapbox GL map and controls.
 package com.olive.app.ui.users.user.location
 
-import com.olive.app.ui.shared.OliveSmallFloatingActionButton as SmallFloatingActionButton
-import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
-import com.olive.app.ui.shared.OliveTextButton as TextButton
-import com.olive.app.ui.shared.walkthroughTarget
 import android.webkit.WebView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,14 +23,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.LocationSearching
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -76,9 +80,13 @@ import com.olive.app.ui.shared.LocalOliveDark
 import com.olive.app.ui.shared.Muted
 import com.olive.app.ui.shared.OliveGreen
 import com.olive.app.ui.shared.OliveOutline
+import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
 import com.olive.app.ui.shared.OlivePill
+import com.olive.app.ui.shared.OliveSmallFloatingActionButton as SmallFloatingActionButton
+import com.olive.app.ui.shared.OliveTextButton as TextButton
 import com.olive.app.ui.shared.PaleOlive
 import com.olive.app.ui.shared.RaisedPaper
+import com.olive.app.ui.shared.walkthroughTarget
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -719,6 +727,111 @@ private fun CompassNeedleIcon(bearingDegrees: Float, contentDescription: String)
             drawPath(Path().apply { moveTo(cx, cy + needleLength); lineTo(cx + halfWidth, cy); lineTo(cx - halfWidth, cy); close() }, needleShade.copy(alpha = 0.72f))
             drawCircle(ComposeColor.White, 2.dp.toPx(), Offset(cx, cy))
             drawCircle(OliveGreen, 1.dp.toPx(), Offset(cx, cy))
+        }
+    }
+}
+
+/**
+ * Filter chips below the map for saved-only directory markers, compass rotation mode, and place list.
+ *
+ * @param visibleCount The number of items currently visible in the list.
+ * @param savedMappedCount The number of saved places with coordinates.
+ * @param showSavedOnly Whether the list is filtered to saved items.
+ * @param headingUp Whether the map rotates to keep the current heading at the top.
+ * @param onToggleSavedOnly Runs when the user changes the saved-only filter.
+ * @param onToggleHeadingUp Runs when the user changes the map's heading mode.
+ * @param onOpenDirectoryList Runs when the user opens the support service list.
+ */
+@Composable
+internal fun DirectoryMapFilterRow(
+    visibleCount: Int,
+    savedMappedCount: Int,
+    showSavedOnly: Boolean,
+    headingUp: Boolean,
+    onToggleSavedOnly: () -> Unit,
+    onToggleHeadingUp: () -> Unit,
+    onOpenDirectoryList: () -> Unit,
+) {
+    val filterColors = FilterChipDefaults.filterChipColors(
+        containerColor = RaisedPaper,
+        labelColor = Ink,
+        iconColor = MaterialTheme.colorScheme.primary,
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FilterChip(
+                selected = showSavedOnly,
+                onClick = onToggleSavedOnly,
+                label = {
+                    Text(
+                        stringResource(R.string.support_map_filter_saved_only, savedMappedCount),
+                        maxLines = 1,
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = if (showSavedOnly) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+                colors = filterColors,
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = showSavedOnly,
+                    borderColor = OliveOutline,
+                    selectedBorderColor = MaterialTheme.colorScheme.primary,
+                ),
+                modifier = Modifier.testTag("map_filter_saved_only"),
+            )
+            if (visibleCount > 0) {
+                AssistChip(
+                    onClick = onOpenDirectoryList,
+                    label = {
+                        Text(
+                            stringResource(
+                                if (showSavedOnly) R.string.support_saved_map_locations
+                                else R.string.support_directory_map_locations,
+                                visibleCount,
+                            ),
+                            maxLines = 1,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Outlined.LocationOn,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = RaisedPaper,
+                        labelColor = Ink,
+                        leadingIconContentColor = MaterialTheme.colorScheme.primary,
+                    ),
+                    border = AssistChipDefaults.assistChipBorder(
+                        enabled = true,
+                        borderColor = OliveOutline,
+                    ),
+                    modifier = Modifier.testTag("nearby_support_list"),
+                )
+            }
+        }
+        if (showSavedOnly && visibleCount == 0) {
+            Text(
+                stringResource(R.string.support_map_saved_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+                modifier = Modifier.testTag("map_saved_empty_hint"),
+            )
         }
     }
 }

@@ -571,6 +571,13 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
         lastSyncedSharedSignature = null
     }
 
+    /**
+     * Ensures authorized chat recipients have wrapped AES key access for every attachment on [entry].
+     *
+     * @param entry Private entry whose attachments are being shared in chat.
+     * @param callerUid Firebase UID of the member initiating the share.
+     * @param recipientUsernames Map of recipient Firebase UIDs to lowercase usernames.
+     */
     private suspend fun shareEntryAttachments(
         entry: PrivateEntry,
         callerUid: String,
@@ -593,6 +600,8 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
 
     /**
      * Re-syncs content and newly attached documents when a previously shared note is edited.
+     *
+     * @param entry Updated [PrivateEntry] to re-broadcast to authorized recipients.
      */
     internal fun syncEditedSharedEntry(entry: PrivateEntry) {
         with(runtime) {

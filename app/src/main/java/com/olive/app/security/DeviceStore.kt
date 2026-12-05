@@ -347,7 +347,13 @@ class DeviceStore(
         audit?.let { recordSettings(uid, it) }
     }
 
-    /** Updates the saved cover from the cloud only when there are no pending local profile edits. */
+    /**
+     * Updates the saved cover from the cloud only when there are no pending local profile edits.
+     *
+     * @param uid Firebase UID of the signed-in account.
+     * @param type Synced [CoverType] received from Firestore.
+     * @return `true` if the synced cover matches or was persisted, or `false` if skipped due to pending edits or missing profile.
+     */
     internal fun cacheSyncedCover(uid: String, type: CoverType): Boolean {
         val current = vault.read()
         if (current.optJSONObject("pendingSync")?.optBoolean(uid) == true) return false

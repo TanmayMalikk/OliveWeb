@@ -1,4 +1,3 @@
-// Signed-in users: handles FCM registration and account/support alerts on the device.
 package com.olive.app.notification
 
 import android.Manifest
@@ -23,7 +22,11 @@ import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import com.olive.app.OliveActivity
 import com.olive.app.R
+import com.olive.app.data.account.AccountRole
+import com.olive.app.data.account.CoverType
 import com.olive.app.data.network.persistentInstallationId
+import com.olive.app.location.AdminLocationService
+import com.olive.app.location.LiveLocationService
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import kotlinx.coroutines.tasks.await
@@ -564,4 +567,71 @@ object SafeUpdateNotificationScheduler {
      */
     internal fun randomDelaySeconds(random: Random = Random.Default): Long =
         random.nextLong(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS + 1)
+}
+
+/** Only presentation metadata is saved here; no private account data or keys. */
+internal object CoverNotificationIdentity {
+    private const val PREFERENCES = "olive_notification_identity"
+    private const val KEY_COVER = "cover"
+    private const val KEY_ROLE = "role"
+
+    /**
+     * Persists the active cover type and role so background location notifications stay disguised.
+     *
+     * @param context Android context used to access notification identity preferences.
+     * @param cover Selected cover experience ([CoverType.FITNESS] or [CoverType.NEWS]).
+     * @param role Active account role controlling whether notifications use disguised copy.
+     */
+    fun save(context: Context, cover: CoverType, role: AccountRole) {
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+            .putString(KEY_COVER, cover.name).putString(KEY_ROLE, role.name).apply()
+        LiveLocationService.refreshNotificationIfRunning()
+        AdminLocationService.refreshNotificationIfRunning()
+    }
+
+    /**
+     * Checks whether notifications should present disguised cover wording instead of live-sharing wording.
+     *
+     * @param context Android context used to read saved notification identity preferences.
+     * @return `true` when the active account role requires disguised notification wording.
+     */
+    fun isDisguised(context: Context): Boolean = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        .getString(KEY_ROLE, AccountRole.USER.name) == AccountRole.USER.name
+
+    /**
+     * Reads the persisted cover identifier name used to pick disguised notification strings.
+     *
+     * @param context Android context used to read saved notification identity preferences.
+     * @return Name of the stored [CoverType], defaulting to [CoverType.FITNESS].
+     */
+    private fun selectedCover(context: Context): String =
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .getString(KEY_COVER, CoverType.FITNESS.name) ?: CoverType.FITNESS.name
+
+    /**
+     * Returns the notification title matching the selected disguised cover experience.
+     *
+     * @param context Android context used to resolve string resources and cover preferences.
+     * @return Localized cover app title for foreground notifications.
+     */
+    fun title(context: Context): String = context.getString(
+        if (selectedCover(context) == CoverType.NEWS.name) R.string.ui_daily_digest else R.string.olive_fitness,
+    )
+
+    /**
+     * Returns the body text used for the ongoing foreground location sharing notification.
+     *
+     * @param context Android context used to resolve localized notification copy.
+     * @return Disguised or standard location sharing status description.
+     */
+    fun locationText(context: Context): String {
+        if (!isDisguised(context)) return context.getString(R.string.location_notification_sharing_text)
+        return context.getString(
+            if (selectedCover(context) == CoverType.NEWS.name) {
+                R.string.location_notification_news_text
+            } else {
+                R.string.location_notification_fitness_text
+            },
+        )
+    }
 }

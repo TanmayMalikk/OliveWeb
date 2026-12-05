@@ -4,7 +4,6 @@ package com.olive.app.ui.users.user.documents
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import com.olive.app.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,7 +17,6 @@ import com.olive.app.data.safety.isChatOnlyMediaMetadata
 import com.olive.app.data.safety.withDecryptedMetadata
 import com.olive.app.data.network.hasValidatedInternetConnection
 import com.olive.app.data.media.DocumentDownloadGate
-import com.olive.app.security.AccountKeysetWrappedKey
 import com.olive.app.data.media.MAX_MEDIA_CIPHERTEXT_BYTES
 import com.olive.app.data.media.PendingVoiceMessage
 import com.olive.app.data.media.MediaKind
@@ -59,131 +57,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
-
-internal interface MediaTransferOperations {
-    /**
-     * Watches pending uploads for this account and reports progress to the screen.
-     *
-     * @param ownerUid Firebase UID of the resource owner.
-     */
-    fun observeUploads(ownerUid: String)
-    /**
-     * Marks an uploaded encrypted file as published after the server accepts it.
-     *
-     * @param mediaIds Collection of media IDs values to process.
-     */
-    fun acknowledgePublished(mediaIds: Set<String>)
-    /**
-     * Adds document metadata to the user's encrypted document list.
-     *
-     * @param uri Content or file URI identifying the selected local item.
-     * @param owner Owner supplied to [queueDocument].
-     * @param ocrReview OCR review supplied to [queueDocument].
-     * @param tags Collection of tags values to process.
-     * @param onQueued Callback invoked when queued changes or occurs.
-     * @param onFailure Callback invoked when failure changes or occurs.
-     */
-    fun queueDocument(
-        uri: Uri, owner: AccountIdentity, ocrReview: OcrReview,
-        tags: Set<String> = emptySet(),
-        onQueued: (String) -> Unit, onFailure: (String) -> Unit,
-    )
-    /**
-     * Encrypts the selected file and queues its upload.
-     *
-     * @param file Local file to read, hash, process, or write.
-     * @param name Field, key, or display name.
-     * @param mimeType MIME content type of the payload.
-     * @param owner Owner supplied to [queueFile].
-     * @param kind Kind supplied to [queueFile].
-     * @param ocrReview OCR review supplied to [queueFile].
-     * @param ocr Optional OCR supplied to [queueFile].
-     * @param tags Collection of tags values to process.
-     * @param onQueued Callback invoked when queued changes or occurs.
-     * @param onFailure Callback invoked when failure changes or occurs.
-     * @param extraRecipients Optional additional recipients whose public keys also receive wrapped AES keys.
-     */
-    fun queueFile(
-        file: File, name: String, mimeType: String, owner: AccountIdentity, kind: MediaKind,
-        ocrReview: OcrReview, ocr: DocumentOcrMetadata?,
-        tags: Set<String> = emptySet(),
-        onQueued: (String) -> Unit, onFailure: (String) -> Unit,
-        extraRecipients: List<MediaUploadRecipient> = emptyList(),
-    )
-    /**
-     * Downloads, checks, and decrypts one allowed media file.
-     *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
-     * @return The opened [OpenedMedia] containing resolved document metadata and plaintext preview file.
-     */
-    suspend fun downloadFile(document: SafetyDocument, viewerUid: String): OpenedMedia
-
-    /**
-     * Silently decrypts a temporary file for compact blurred previews using only local device keys.
-     *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
-     * @return Temporary plaintext file owned by the caller, or `null` if unavailable offline/without prompt.
-     */
-    suspend fun downloadPreviewFile(document: SafetyDocument, viewerUid: String): File? = null
-
-    /**
-     * Restores recoverable media metadata and device wrappers with one unlocked account keyset.
-     *
-     * @param documents Authorized encrypted media records visible to the account.
-     * @param viewerUid Active Firebase account identifier.
-     * @param keyset Account private key unlocked for this foreground recovery operation.
-     * @return Locally restored records, rejected IDs, and wrappers awaiting server synchronization.
-     */
-    suspend fun restoreDeviceAccess(
-        documents: List<SafetyDocument>,
-        viewerUid: String,
-        keyset: UnlockedAccountKeyset,
-    ): MediaAccessRecoveryResult
-
-    /**
-     * Builds available offline.
-     *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
-     */
-    suspend fun makeAvailableOffline(document: SafetyDocument, viewerUid: String)
-    /**
-     * Removes offline copy.
-     *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
-     */
-    suspend fun removeOfflineCopy(document: SafetyDocument, viewerUid: String)
-    /**
-     * Opens a local preview of a pending upload before the server confirms it.
-     *
-     * @param jobId Unique identifier of the durable background job.
-     * @param viewerUid Firebase UID of the viewing account.
-     * @return The resulting pair of document and decrypted preview file, or `null`.
-     */
-    fun openPendingUpload(jobId: String, viewerUid: String): Pair<SafetyDocument, File>? = null
-    /**
-     * Speculatively prefetches remote ciphertext into the offline cache so opening is instant.
-     *
-     * @param documents Collection of documents values to process.
-     * @param viewerUid Firebase UID of the viewing account.
-     */
-    suspend fun prefetchRecentCiphertext(documents: List<SafetyDocument>, viewerUid: String) {}
-    /**
-     * Handles the document snapshot event.
-     *
-     * @param viewerUid Firebase UID of the viewing account.
-     * @param documents Collection of documents values to process.
-     * @param serverConfirmed Whether to apply server confirmed.
-     */
-    fun onDocumentSnapshot(viewerUid: String, documents: List<SafetyDocument>, serverConfirmed: Boolean)
-    /**
-     * Clears upload progress and errors when the document screen closes.
-     */
-    fun clearState()
-}
 
 // Session-scoped coordinator for media preparation, observable state, and encrypted downloads.
 internal class MediaTransferController(
@@ -456,6 +329,10 @@ internal class MediaTransferController(
     /**
      * Decrypts a temporary copy for background thumbnail generation without changing UI state
      * or prompting for interactive account recovery.
+     *
+     * @param document Safety document metadata record.
+     * @param viewerUid Firebase UID of the viewing account.
+     * @return Temporary plaintext preview [File], or `null` when unavailable locally.
      */
     override suspend fun downloadPreviewFile(document: SafetyDocument, viewerUid: String): File? {
         if (document.objectKey.isBlank()) return null
@@ -1087,40 +964,5 @@ internal class MediaTransferController(
          */
         fun sizeMismatch(expected:Long,received:Long)=
             "Encrypted download size does not match (expected $expected bytes, received $received bytes)"
-    }
-}
-
-/**
- * Resolves the normalized MIME type from a content resolver type or falls back to the file extension
- * when file managers report null, blank, a wildcard MIME type, or `application/octet-stream`.
- *
- * @param reportedMime Raw MIME type returned by [android.content.ContentResolver.getType].
- * @param displayName Display file name used for extension fallback inference.
- * @return Normalized MIME type string.
- */
-internal fun resolvePickerMimeType(reportedMime: String?, displayName: String): String {
-    val normalized = reportedMime
-        ?.substringBefore(';')
-        ?.trim()
-        ?.lowercase()
-        ?.take(120)
-        ?.takeIf { it.isNotBlank() && it != "application/octet-stream" && it != "*/*" }
-    if (normalized != null) return normalized
-    return when (displayName.substringAfterLast('.', "").lowercase()) {
-        "png" -> "image/png"
-        "jpg", "jpeg" -> "image/jpeg"
-        "webp" -> "image/webp"
-        "heic" -> "image/heic"
-        "heif" -> "image/heif"
-        "mp4" -> "video/mp4"
-        "mov" -> "video/quicktime"
-        "webm" -> "video/webm"
-        "3gp" -> "video/3gpp"
-        "mkv" -> "video/x-matroska"
-        "pdf" -> "application/pdf"
-        "txt" -> "text/plain"
-        "doc" -> "application/msword"
-        "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        else -> "application/octet-stream"
     }
 }

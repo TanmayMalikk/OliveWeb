@@ -212,6 +212,7 @@ internal class OpaqueRecoveryRepository(
      * @param newPassword New recovery password to enroll.
      * @param currentRecoveryKey Already unlocked recovery key, or `null` to unlock via [oldPassword].
      * @param firebasePassword Current Firebase credential, which may already have changed.
+     * @param prepareOnly When `true`, stages the rotated record without replacing the active envelope yet.
      * @return The newly enrolled [OpaquePasswordRecoveryEnvelope].
      */
     suspend fun rotate(
@@ -264,19 +265,34 @@ internal class OpaqueRecoveryRepository(
         return newEnvelope
     }
 
-    /** Finalizes a staged record only after Firebase has accepted the new password. */
+    /**
+     * Finalizes a staged recovery rotation only after Firebase has accepted the new password.
+     *
+     * @param accountId Firebase UID of the signed-in account.
+     * @param recordId Staged OPAQUE recovery record identifier to promote.
+     * @param firebasePassword Newly updated Firebase password used to reauthenticate.
+     */
     suspend fun completeRotation(accountId: String, recordId: String, firebasePassword: String) {
         authenticator.reauthenticate(accountId, firebasePassword)
         val result = response(callable.call("opaqueRecoveryCompleteRotation", mapOf("opaqueRecordId" to recordId)))
         check(result["success"] == true) { "Recovery finalization is pending" }
     }
 
-    /** Verifies the current Firebase password before the explicit synchronization action. */
+    /**
+     * Verifies the current Firebase password before performing explicit recovery synchronization.
+     *
+     * @param accountId Firebase UID of the signed-in account.
+     * @param password Current Firebase password supplied by the user.
+     */
     suspend fun verifyAccountPassword(accountId: String, password: String) {
         authenticator.reauthenticate(accountId, password)
     }
 
-    /** Discards a stage only when Firebase definitively rejected the password change. */
+    /**
+     * Discards a staged recovery rotation when Firebase definitively rejected the password change.
+     *
+     * @param recordId Staged OPAQUE recovery record identifier to abort.
+     */
     suspend fun abortRotation(recordId: String) {
         val result = response(callable.call("opaqueRecoveryCompleteRotation", mapOf("opaqueRecordId" to recordId, "abort" to true)))
         check(result["success"] == true) { "Could not discard pending recovery update" }
@@ -591,9 +607,10 @@ internal fun decodeOpaqueExportKey(payload: JSONObject): ByteArray {
  * Executes RustCrypto opaque-ke compiled WebAssembly bundle securely on the local device.
  */
 internal class AndroidOpaqueClient(
-    private val context: Context,
+    context: Context,
 ) : OpaqueClientProtocol {
 
+    private val appContext = context.applicationContext
     private var webView: WebView? = null
 
     /**
@@ -604,7 +621,7 @@ internal class AndroidOpaqueClient(
     @SuppressLint("SetJavaScriptEnabled")
     private suspend fun ensureReady(): WebView = withContext(Dispatchers.Main) {
         webView?.let { return@withContext it }
-        val view = WebView(context.applicationContext).apply {
+        val view = WebView(appContext).apply {
             settings.javaScriptEnabled = true
             settings.allowFileAccess = true
             settings.domStorageEnabled = true

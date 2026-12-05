@@ -111,6 +111,9 @@ internal fun LazyListScope.fitnessHistoryCharts(days: List<FitnessHistoryDay>) {
     item(key = "history_macros") { FitnessMacrosHistoryCard(days) }
 }
 
+/**
+ * Renders the header section introducing the fitness history charts screen.
+ */
 @Composable
 private fun FitnessHistoryHeader() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -129,6 +132,11 @@ private fun FitnessHistoryHeader() {
     }
 }
 
+/**
+ * Renders the daily step count bar chart card.
+ *
+ * @param days Ordered daily fitness history entries to plot.
+ */
 @Composable
 private fun FitnessStepsHistoryCard(days: List<FitnessHistoryDay>) {
     val stepsUnit = stringResource(R.string.fitness_steps_unit)
@@ -148,6 +156,11 @@ private fun FitnessStepsHistoryCard(days: List<FitnessHistoryDay>) {
     )
 }
 
+/**
+ * Renders the daily walking or running distance bar chart card.
+ *
+ * @param days Ordered daily fitness history entries to plot.
+ */
 @Composable
 private fun FitnessDistanceHistoryCard(days: List<FitnessHistoryDay>) {
     val kilometresUnit = stringResource(R.string.fitness_kilometres_unit)
@@ -167,6 +180,11 @@ private fun FitnessDistanceHistoryCard(days: List<FitnessHistoryDay>) {
     )
 }
 
+/**
+ * Renders the daily calories burned versus consumed bar chart card.
+ *
+ * @param days Ordered daily fitness history entries to plot.
+ */
 @Composable
 private fun FitnessCaloriesHistoryCard(days: List<FitnessHistoryDay>) {
     val kilocaloriesUnit = stringResource(R.string.fitness_kilocalories_unit)
@@ -191,6 +209,11 @@ private fun FitnessCaloriesHistoryCard(days: List<FitnessHistoryDay>) {
     )
 }
 
+/**
+ * Renders the daily protein, carbohydrate, and fat macronutrient breakdown chart card.
+ *
+ * @param days Ordered daily fitness history entries to plot.
+ */
 @Composable
 private fun FitnessMacrosHistoryCard(days: List<FitnessHistoryDay>) {
     val gramsUnit = stringResource(R.string.fitness_grams_unit)

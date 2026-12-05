@@ -113,24 +113,35 @@ internal class SafetyDocumentsController(
 
     /**
      * Returns the in-memory blurred preview for [documentId] owned by the active viewer, or `null`.
+     *
+     * @param documentId Unique identifier of the document whose cached preview is requested.
+     * @return Cached [DocumentPreview], or `null` if unavailable.
      */
     fun previewFor(documentId: String): DocumentPreview? =
         state.ownerUid?.let { previewCache.preview(it, documentId) }
 
     /**
      * Reports whether a compact blurred preview is currently being generated for [documentId].
+     *
+     * @param documentId Unique identifier of the document to check.
+     * @return `true` while blurred preview rendering is in progress.
      */
     fun isPreviewLoading(documentId: String): Boolean =
         state.ownerUid?.let { previewCache.isLoading(it, documentId) } == true
 
     /**
      * Finds resolved metadata for [documentId] from either the synced storage list or direct shared lookups.
+     *
+     * @param documentId Unique identifier of the document to locate.
+     * @return Matching [SafetyDocument], or `null` if not loaded or unresolved.
      */
     fun documentById(documentId: String): SafetyDocument? =
         state.files.firstOrNull { it.id == documentId } ?: resolvedDocuments[documentId]
 
     /**
      * Queues background generation of a 50%-blurred live preview for [document].
+     *
+     * @param document Encrypted [SafetyDocument] metadata record to preview.
      */
     fun requestPreview(document: SafetyDocument) {
         val viewerUid = state.ownerUid ?: return
@@ -151,6 +162,9 @@ internal class SafetyDocumentsController(
 
     /**
      * Resolves shared or attached document metadata by [documentId] and requests its blurred preview.
+     *
+     * @param viewerUid Firebase UID of the signed-in viewer.
+     * @param documentId Unique identifier of the shared or attached document.
      */
     fun requestPreviewById(viewerUid: String, documentId: String) {
         if (viewerUid.isBlank() || documentId.isBlank()) return
@@ -613,7 +627,7 @@ internal class SafetyDocumentsController(
         ownerUid: String,
         recipients: Map<String, String>,
         onComplete: () -> Unit
-    ) = run(refreshAfter = true, onComplete = onComplete) {
+    ): Unit = run(refreshAfter = true, onComplete = onComplete) {
         checkNotNull(repository).share(document, ownerUid, recipients)
     }
 
@@ -628,7 +642,7 @@ internal class SafetyDocumentsController(
         documents: List<SafetyDocument>,
         ownerUid: String,
         recipients: Map<String, String>,
-    ) = run(refreshAfter = true) {
+    ): Unit = run(refreshAfter = true) {
         val source = checkNotNull(repository)
         var granted = false
         var lastFailure: Throwable? = null

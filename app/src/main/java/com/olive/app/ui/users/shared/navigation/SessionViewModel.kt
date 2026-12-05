@@ -1,23 +1,12 @@
-// All app roles: connects screens to the session workflows that own each feature.
 package com.olive.app.ui.users.shared.navigation
 
 import android.app.Application
-import com.olive.app.R
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.updateAndGet
-import kotlin.time.Duration.Companion.milliseconds
 import com.olive.app.data.account.AccountRole
 import com.olive.app.data.account.AdminAccountDraft
 import com.olive.app.data.account.AdminAccountSummary
@@ -28,17 +17,27 @@ import com.olive.app.data.account.PrivateEntryKind
 import com.olive.app.data.account.SafeContact
 import com.olive.app.data.account.SafetyPlanIntake
 import com.olive.app.data.messaging.*
+import com.olive.app.data.messaging.ChatAccessRecoveryResult
+import com.olive.app.data.messaging.ChatConversation
+import com.olive.app.data.messaging.RecoveredChatAccess
 import com.olive.app.data.news.NewsArticle
 import com.olive.app.data.safety.SafetyDocument
 import com.olive.app.security.KeyManager
+import com.olive.app.security.UnlockedAccountKeyset
 import com.olive.app.ui.session.SessionRuntime
 import com.olive.app.ui.users.shared.organization.AdminLocationMapController
-import com.olive.app.ui.users.user.documents.MediaTransferController
 import com.olive.app.ui.users.user.documents.MediaAccessRecoveryResult
+import com.olive.app.ui.users.user.documents.MediaTransferController
 import com.olive.app.ui.users.user.documents.SafetyDocumentsController
 import com.olive.app.ui.users.user.documents.recoverableMediaDocuments
 import com.olive.app.ui.users.user.location.LocationMapController
-
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 // Android lifecycle adapter. Feature controllers own workflows; screens observe read-only state.
 internal class SessionViewModel @JvmOverloads constructor(
@@ -348,6 +347,11 @@ internal class SessionViewModel @JvmOverloads constructor(
         return hangup
     }
 
+    /**
+     * Responds to a screenshot or screen-recording event by closing active user calls and triggering capture protection.
+     *
+     * @param kind Capture kind reported by the system callback (for example, screenshot or recording).
+     */
     override fun captureDetected(kind: String) {
         if (accountRole == AccountRole.USER) {
             if (screen == SessionScreen.Cover && kind.equals("Screenshot", ignoreCase = true)) return
@@ -685,6 +689,12 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      */
     fun removeConversationParticipant(conversationId: String, participantUid: String) =
         runtime.staffSupport.removeParticipant(conversationId, participantUid)
+    /**
+     * Leaves the given group conversation on behalf of the signed-in account.
+     *
+     * @param conversationId Unique identifier of the group conversation.
+     * @param onLeft Callback invoked after the account leaves the conversation.
+     */
     fun leaveConversation(conversationId: String, onLeft: () -> Unit = {}) =
         runtime.staffSupport.leaveGroup(conversationId, onLeft)
 
@@ -1070,453 +1080,175 @@ internal fun resolveIncomingCaller(
     return invitation.copy(name = callerUsername).takeIf { callerUsername.isNotBlank() }
 }
 
-/**
- * Determines whether the app should leave group call.
- *
- * @param call Call supplied to [shouldLeaveGroupCall].
- * @param currentUid Current user ID supplied to [shouldLeaveGroupCall].
- * @param remoteParticipantCount Remote participant count supplied to [shouldLeaveGroupCall].
- * @return `true` if should leave group call, or `false` otherwise.
- */
-internal fun shouldLeaveGroupCall(
-    call: VoipCall,
-    currentUid: String,
-    remoteParticipantCount: Int,
-): Boolean = call.participants.size > 2 && currentUid.isNotBlank() &&
-    (call.callerId != currentUid || remoteParticipantCount > 0)
+internal enum class EncryptedAccessRecoveryNotice { SUCCESS, PARTIAL, FAILED }
 
-internal data class SessionCallsUiState(
-    val invitations: List<VoipInvitation> = emptyList(),
-    val callHistory: List<VoipCall> = emptyList(),
-    val message: String? = null,
-    val pollingError: String? = null,
+internal data class EncryptedAccessRecoveryState(
+    val ownerUid: String? = null,
+    val promptVisible: Boolean = false,
+    val scanning: Boolean = false,
+    val restoring: Boolean = false,
+    val mediaCount: Int = 0,
+    val chatCount: Int = 0,
+    val notice: EncryptedAccessRecoveryNotice? = null,
+    val noticeMessage: String? = null,
 )
 
-internal class SessionCalls(
-    private val application: Application,
+/** Coordinates one explicit account unlock across independent media and chat key recovery. */
+internal class EncryptedAccessRecoveryController(
     private val scope: CoroutineScope,
-    private val manager: VoipManager = VoipManager(),
-    private val controller: VoipSessionController = VoipSessionController.create(application, manager),
-    val available: Boolean = isVoipApiConfigured(),
+    private val deviceId: () -> String,
+    private val unlock: suspend (String) -> UnlockedAccountKeyset,
+    private val findChats: suspend (List<ChatConversation>, String) -> List<ChatConversation>,
+    private val restoreMedia: suspend (
+        List<SafetyDocument>,
+        String,
+        UnlockedAccountKeyset,
+    ) -> MediaAccessRecoveryResult,
+    private val restoreChats: suspend (
+        List<ChatConversation>,
+        String,
+        UnlockedAccountKeyset,
+    ) -> ChatAccessRecoveryResult,
+    private val rememberMedia: suspend (String, List<SafetyDocument>) -> Unit,
+    private val rememberChat: (String, RecoveredChatAccess, String, Long) -> Unit,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val canRestore: suspend (String) -> Boolean = { true },
+    private val failureMessage: (Throwable) -> String? = { null },
 ) {
-    private val invitationPreferences = application.getSharedPreferences(
-        "dismissed-voip-invitations",
-        android.content.Context.MODE_PRIVATE,
-    )
-    private var invitationJob: Job? = null
-    private var callJoinJob: Job? = null
-    private var observedUid: String? = null
-    private var configuredRole: AccountRole? = null
-    private val suppressedInvitationIds = invitationPreferences
-        .getStringSet(DISMISSED_INVITATIONS_KEY, emptySet())
-        .orEmpty()
-        .toMutableSet()
-    private val invitationFirstSeenAt = mutableMapOf<String, Long>()
+    var state by mutableStateOf(EncryptedAccessRecoveryState())
+        private set
 
-    val state: StateFlow<VoipSessionState> = controller.state
-    private val uiStateFlow = MutableStateFlow(SessionCallsUiState())
-    val uiState: StateFlow<SessionCallsUiState> = uiStateFlow.asStateFlow()
-    private var uiStateSnapshot by mutableStateOf(uiStateFlow.value)
+    private var evaluation: Job? = null
+    private var restoration: Job? = null
+    private var generation = 0L
+    private var evaluatedSignature: String? = null
+    private var dismissedSignature: String? = null
+    private var mediaCandidates = emptyList<SafetyDocument>()
+    private var chatCandidates = emptyList<ChatConversation>()
 
     /**
-     * Atomically updates the UI state flow and updates the local state snapshot.
+     * Evaluates server-authorized recovery candidates without opening ciphertext payloads.
      *
-     * @param transform State reducer transforming current state.
+     * @param ownerUid Active Firebase account identifier.
+     * @param media Recoverable media candidates already filtered for the current device.
+     * @param conversations Conversations currently visible to the account.
      */
-    private inline fun updateUiState(transform: (SessionCallsUiState) -> SessionCallsUiState) {
-        uiStateSnapshot = uiStateFlow.updateAndGet(transform)
-    }
-
-    var invitations: List<VoipInvitation>
-        get() = uiStateSnapshot.invitations
-        private set(value) = updateUiState { it.copy(invitations = value) }
-    var callHistory: List<VoipCall>
-        get() = uiStateSnapshot.callHistory
-        private set(value) = updateUiState { it.copy(callHistory = value) }
-    var message: String?
-        get() = uiStateSnapshot.message
-        private set(value) = updateUiState { it.copy(message = value) }
-
-    val pollingError: String? get() = uiStateSnapshot.pollingError
-
-    init {
-        // Keeps the microphone session running while the phone is on Home or another app is open.
-        scope.launch {
-            state.map { callState ->
-                when (callState) {
-                    is VoipSessionState.Connecting -> callState.call.callId
-                    is VoipSessionState.Active -> callState.call.callId
-                    is VoipSessionState.Leaving -> callState.call.callId
-                    else -> null
-                }
-            }.distinctUntilChanged().collect { callId ->
-                if (callId == null) VoipCallForegroundService.stop(application)
-                else VoipCallForegroundService.start(application, callId, configuredRole == AccountRole.USER)
+    fun evaluate(
+        ownerUid: String,
+        media: List<SafetyDocument>,
+        conversations: List<ChatConversation>,
+    ) {
+        if (state.restoring && state.ownerUid == ownerUid) return
+        val signature = buildString {
+            append(ownerUid)
+            append('|')
+            media.sortedBy(SafetyDocument::id).forEach {
+                append(it.id).append(':').append(it.createdAt).append(':').append(it.ciphertextSha256).append(',')
+            }
+            append('|')
+            conversations.sortedBy(ChatConversation::id).forEach {
+                append(it.id).append(':').append(it.updatedAt).append(',')
             }
         }
-    }
-
-    /**
-     * Starts one invitation listener while this signed-in person has the messaging screen open.
-     *
-     * @param uid Firebase UID of the target user account.
-     * @param role Account role determining workspace permissions.
-     */
-    fun observeInvitations(uid: String, role: AccountRole) {
-        if (!available || uid.isBlank()) {
-            stopObserving()
-            return
-        }
-        if (configuredRole != role) {
-            configuredRole = role
-            scope.launch {
-                runCatching { VoipPushTokenRegistration.configureForRole(application, role) }
+        if (signature == evaluatedSignature && state.ownerUid == ownerUid) return
+        evaluatedSignature = signature
+        generation++
+        val token = generation
+        evaluation?.cancel()
+        restoration?.cancel()
+        mediaCandidates = media.distinctBy(SafetyDocument::id)
+        chatCandidates = emptyList()
+        state = EncryptedAccessRecoveryState(ownerUid = ownerUid, scanning = true)
+        evaluation = scope.launch {
+            val chats = try {
+                findChats(conversations, ownerUid)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
             }
-        }
-        if (!canUseVoip(role)) {
-            stopObserving()
-            return
-        }
-        if (observedUid == uid && invitationJob?.isActive == true) return
-        stopObserving()
-        observedUid = uid
-        invitationJob = scope.launch {
-            while (isActive) {
-                try {
-                    val calls = manager.listCalls()
-                    if (!isActive || observedUid != uid) return@launch
-                    updateUiState { it.copy(pollingError = null) }
-                    callHistory = calls
-                    val now = System.currentTimeMillis()
-                    val received = calls.filter { call ->
-                        call.status == VoipCallStatus.ACTIVE && call.callerId != uid &&
-                            call.participants.any {
-                                it.userId == uid && it.status == VoipParticipantStatus.PENDING
-                            }
-                    }.map { call ->
-                        VoipInvitation(
-                            callId = call.callId,
-                            callerId = call.callerId,
-                            name = call.callerName.ifBlank { call.name },
-                            status = VoipParticipantStatus.PENDING,
-                            expiresAt = call.expiresAt,
-                        )
-                    }
-                    received.forEach { invitationFirstSeenAt.putIfAbsent(it.callId, now) }
-                    val locallyExpired = received.filter { invitation ->
-                        val deadline = invitation.expiresAt.takeIf { it > 0 }
-                            ?: (invitationFirstSeenAt.getValue(invitation.callId) + LOCAL_RING_TIMEOUT_MS)
-                        deadline <= now
-                    }.mapTo(mutableSetOf(), VoipInvitation::callId)
-                    if (locallyExpired.isNotEmpty()) rememberSuppressed(locallyExpired)
-                    invitations = received.filter {
-                        it.callId !in suppressedInvitationIds
-                    }
-                    val sessionCall = when (val current = state.value) {
-                        is VoipSessionState.Connecting -> current.call
-                        is VoipSessionState.Active -> current.call
-                        else -> null
-                    }
-                    if (sessionCall != null && calls.firstOrNull {
-                            it.callId == sessionCall.callId
-                        }?.status?.let { it != VoipCallStatus.ACTIVE } == true
-                    ) controller.dismiss()
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    // Metadata polling is independent of the live audio room. Retain history,
-                    // retry in the background, and do not queue an unrelated call-error popup.
-                    if (isActive && observedUid == uid) {
-                        updateUiState {
-                            it.copy(
-                                pollingError = error.message
-                                    ?: application.getString(R.string.voip_check_calls_failed),
-                            )
-                        }
-                    }
-                }
-                val callIsOpen = state.value is VoipSessionState.Connecting ||
-                    state.value is VoipSessionState.Active || invitations.isNotEmpty()
-                delay((if (callIsOpen) ACTIVE_CALL_POLL_MS else IDLE_CALL_POLL_MS).milliseconds)
+            if (token != generation || state.ownerUid != ownerUid) return@launch
+            chatCandidates = chats.distinctBy(ChatConversation::id)
+            val hasCandidates = mediaCandidates.isNotEmpty() || chatCandidates.isNotEmpty()
+            val recoverable = if (!hasCandidates) false else try {
+                canRestore(ownerUid)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                true
             }
-        }
-    }
-
-    /**
-     * Starts a call with every other person in a direct or personal group chat.
-     *
-     * @param conversation Conversation metadata including participants and ticket status.
-     * @param callerUid Caller user ID supplied to [start].
-     * @param role Account role determining workspace permissions.
-     */
-    fun start(conversation: ChatConversation, callerUid: String, role: AccountRole) {
-        if (!canCallFromConversation(role, conversation, callerUid, available)) {
-            message = application.getString(R.string.voip_personal_chats_only)
-            return
-        }
-        val recipients = conversation.participantIds.filterNot { it == callerUid }.distinct()
-        val privateCallLabel = application.getString(R.string.voip_private_call)
-        val recipientName = conversation.participantIds
-            .filterNot { it == callerUid }
-            .mapNotNull(conversation.participantUsernames::get)
-            .filter(String::isNotBlank)
-            .joinToString(", ")
-            .ifBlank { privateCallLabel }
-        val callerName = conversation.participantUsernames[callerUid]
-            .orEmpty()
-            .ifBlank { privateCallLabel }
-        launchCallJoin {
-            controller.startAndJoin(
-                recipientName,
-                callerUid,
-                recipients,
-                callerName,
-                conversation.id,
+            if (token != generation || state.ownerUid != ownerUid) return@launch
+            val visible = hasCandidates && recoverable
+            state = state.copy(
+                scanning = false,
+                promptVisible = visible && dismissedSignature != signature,
+                mediaCount = mediaCandidates.size,
+                chatCount = chatCandidates.size,
             )
         }
     }
 
-    /**
-     * Accepts the selected invitation and joins its LiveKit audio room.
-     *
-     * @param invitation Invitation supplied to [accept].
-     * @param currentUid Current user ID supplied to [accept].
-     * @param role Account role determining workspace permissions.
-     */
-    fun accept(invitation: VoipInvitation, currentUid: String, role: AccountRole) {
-        if (!canUseVoip(role) || currentUid.isBlank()) return
-        suppressInvitation(invitation.callId)
-        launchCallJoin { controller.acceptAndJoin(invitation.callId, currentUid) }
+    /** Hides only the current candidate set; a later access change may prompt again. */
+    fun dismiss() {
+        dismissedSignature = evaluatedSignature
+        state = state.copy(promptVisible = false)
     }
 
     /**
-     * Hides the invitation before Android opens its microphone permission window. This prevents the polling loop from restoring the full-screen prompt while permission is being answered.
+     * Uses one foreground account-keyset unlock to restore all current candidates.
      *
-     * @param invitation Invitation supplied to [hide].
+     * Successful media and chat wrappers are retained independently so one corrupt item cannot
+     * discard the other successful recoveries.
      */
-    fun hide(invitation: VoipInvitation) {
-        suppressInvitation(invitation.callId)
-    }
-
-    /**
-     * Declines the invitation without opening the microphone or joining its room.
-     *
-     * @param invitation Invitation supplied to [decline].
-     * @param currentUid Current user ID supplied to [decline].
-     * @param role Account role determining workspace permissions.
-     */
-    fun decline(invitation: VoipInvitation, currentUid: String, role: AccountRole) {
-        if (!canUseVoip(role) || currentUid.isBlank()) return
-        suppressInvitation(invitation.callId)
-        scope.launch {
-            runCallAction {
-                manager.declineCall(invitation.callId, currentUid)
-            }
-        }
-    }
-
-    /**
-     * Joins an active call from the event shown in chat, using the member's current call status.
-     *
-     * @param call Call supplied to [joinActive].
-     * @param currentUid Current user ID supplied to [joinActive].
-     * @param role Account role determining workspace permissions.
-     */
-    fun joinActive(call: VoipCall, currentUid: String, role: AccountRole) {
-        if (!canUseVoip(role) ||
-            !call.canBeJoinedBy(currentUid)
-        ) return
-        launchCallJoin {
-            when (call.participants.firstOrNull { it.userId == currentUid }?.status) {
-                VoipParticipantStatus.PENDING -> controller.acceptAndJoin(call.callId, currentUid)
-                VoipParticipantStatus.DECLINED -> controller.rejoinCall(call.callId)
-                VoipParticipantStatus.ACCEPTED -> controller.joinCall(call)
-                null -> Unit
-            }
-        }
-    }
-
-    /**
-     * Updates whether other people in the active call can hear this device's microphone.
-     *
-     * @param muted Whether to apply muted.
-     */
-    fun setMuted(muted: Boolean) {
-        scope.launch { runCallAction { controller.setMicrophoneMuted(muted) } }
-    }
-
-    /**
-     * Sets speaker enabled.
-     *
-     * @param enabled Whether this feature or control is currently enabled.
-     */
-    fun setSpeakerEnabled(enabled: Boolean) {
-        scope.launch { runCallAction { controller.setSpeakerEnabled(enabled) } }
-    }
-
-    /**
-     * Launches call join.
-     *
-     * @param action Action or callback executed for action.
-     */
-    private fun launchCallJoin(action: suspend () -> Unit) {
-        if (callJoinJob?.isActive == true || state.value is VoipSessionState.Active ||
-            state.value is VoipSessionState.Connecting || state.value is VoipSessionState.Leaving) return
-        callJoinJob = scope.launch { runCallAction(action) }
-    }
-
-    /**
-     * Checks whether the caller can handle notification.
-     *
-     * @param callId Unique identifier of the VoIP call session.
-     * @return `true` if can handle notification, or `false` otherwise.
-     */
-    fun canHandleNotification(callId: String): Boolean = when (val current = state.value) {
-        is VoipSessionState.Connecting -> current.call.callId == callId
-        is VoipSessionState.Active -> current.call.callId == callId
-        else -> false
-    }
-
-    /**
-     * A caller ends the room. A member leaving a group only disconnects their own phone.
-     *
-     * @param currentUid Current user ID supplied to [finish].
-     * @param expectedCallId Optional expected call ID supplied to [finish].
-     * @return The resulting [Job] instance.
-     */
-    fun finish(currentUid: String, expectedCallId: String? = null): Job {
-        val joining = callJoinJob
-        return scope.launch {
-            if (state.value == VoipSessionState.Idle) joining?.join()
-            runCallAction {
-                val active = state.value
-                val call = when (active) {
-                    is VoipSessionState.Connecting -> active.call
-                    is VoipSessionState.Active -> active.call
-                    is VoipSessionState.Error -> active.call
-                    else -> null
-                } ?: return@runCallAction
-                if (expectedCallId != null && call.callId != expectedCallId) return@runCallAction
-                val remoteParticipantCount = (active as? VoipSessionState.Active)
-                    ?.remoteParticipantCount
-                    ?: 0
-                when {
-                    active is VoipSessionState.Error -> controller.dismiss()
-                    shouldLeaveGroupCall(call, currentUid, remoteParticipantCount) ->
-                        controller.leaveCall()
-                    else -> controller.endCall()
+    fun restore() {
+        val ownerUid = state.ownerUid ?: return
+        if (!state.promptVisible || state.restoring) return
+        val token = generation
+        val media = mediaCandidates
+        val chats = chatCandidates
+        state = state.copy(promptVisible = false, restoring = true, notice = null, noticeMessage = null)
+        restoration = scope.launch {
+            try {
+                val keyset = unlock(ownerUid)
+                val mediaResult = if (media.isEmpty()) {
+                    MediaAccessRecoveryResult(emptyList(), emptySet(), emptySet())
+                } else restoreMedia(media, ownerUid, keyset)
+                if (mediaResult.documents.isNotEmpty()) {
+                    rememberMedia(ownerUid, mediaResult.documents)
+                }
+                val chatResult = if (chats.isEmpty()) {
+                    ChatAccessRecoveryResult(emptyList(), emptySet())
+                } else restoreChats(chats, ownerUid, keyset)
+                val restoredAt = now()
+                val currentDeviceId = deviceId()
+                chatResult.recovered.forEach { access ->
+                    rememberChat(ownerUid, access, currentDeviceId, restoredAt)
+                }
+                if (token != generation || state.ownerUid != ownerUid) return@launch
+                val failed = mediaResult.failedIds.isNotEmpty() ||
+                    mediaResult.pendingSyncIds.isNotEmpty() || chatResult.failedIds.isNotEmpty()
+                state = state.copy(
+                    restoring = false,
+                    notice = if (failed) EncryptedAccessRecoveryNotice.PARTIAL
+                    else EncryptedAccessRecoveryNotice.SUCCESS,
+                    noticeMessage = null,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (token == generation && state.ownerUid == ownerUid) {
+                    state = state.copy(
+                        restoring = false,
+                        notice = EncryptedAccessRecoveryNotice.FAILED,
+                        noticeMessage = failureMessage(failure)?.takeIf { it.isNotBlank() },
+                    )
                 }
             }
         }
     }
 
-    /**
-     * Clears message.
-     */
-    fun clearMessage() {
-        message = null
-    }
-
-    /**
-     * Reports the session calls.
-     *
-     * @param message Chat message or remote payload.
-     */
-    fun report(message: String) {
-        this.message = message
-    }
-
-    /**
-     * Stops network polling when the session is cleared or the account no longer supports calls.
-     */
-    fun close() {
-        stopObserving()
-        VoipCallForegroundService.stop(application)
-        val current = state.value
-        if (current is VoipSessionState.Connecting || current is VoipSessionState.Active ||
-            current is VoipSessionState.Error) finish("")
-    }
-
-    /**
-     * Stops observing.
-     */
-    private fun stopObserving() {
-        invitationJob?.cancel()
-        invitationJob = null
-        observedUid = null
-        invitations = emptyList()
-        invitationFirstSeenAt.clear()
-        updateUiState { it.copy(pollingError = null) }
-    }
-
-    /**
-     * Computes history for.
-     *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param role Account role determining workspace permissions.
-     * @return List of resulting history for items.
-     */
-    fun historyFor(conversationId: String, role: AccountRole): List<VoipCall> =
-        if (canUseVoip(role)) callHistory.filter { it.conversationId == conversationId }
-        else emptyList()
-
-    /**
-     * Cancels notification.
-     *
-     * @param callId Unique identifier of the VoIP call session.
-     */
-    private fun cancelNotification(callId: String) {
-        androidx.core.app.NotificationManagerCompat.from(application).cancel(callId.hashCode())
-    }
-
-    /**
-     * Computes suppress invitation.
-     *
-     * @param callId Unique identifier of the VoIP call session.
-     */
-    private fun suppressInvitation(callId: String) {
-        rememberSuppressed(setOf(callId))
-        invitations = invitations.filterNot { it.callId == callId }
-        cancelNotification(callId)
-    }
-
-    /**
-     * Computes remember suppressed.
-     *
-     * @param callIds Collection of call IDs values to process.
-     */
-    private fun rememberSuppressed(callIds: Set<String>) {
-        suppressedInvitationIds += callIds
-        invitationPreferences.edit {
-                putStringSet(DISMISSED_INVITATIONS_KEY, suppressedInvitationIds.toSet())
-            }
-    }
-
-    /**
-     * Executes call action.
-     *
-     * @param action Action or callback executed for action.
-     */
-    private suspend fun runCallAction(action: suspend () -> Unit) {
-        message = null
-        try {
-            action()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            message = if (error is VoipApiException && error.statusCode == 401) {
-                application.getString(R.string.voip_sign_in_again)
-            } else if (error is java.net.SocketTimeoutException) application.getString(R.string.voip_timeout)
-            else error.message ?: application.getString(R.string.voip_call_failed)
-            // A failed API or room request returns to chat so its error cannot cover unrelated support screens.
-            if (state.value is VoipSessionState.Error) controller.dismiss()
-        }
-    }
-
-    companion object {
-        private const val DISMISSED_INVITATIONS_KEY = "call_ids"
-        private const val LOCAL_RING_TIMEOUT_MS = 20_000L
-        private const val ACTIVE_CALL_POLL_MS = 1_000L
-        private const val IDLE_CALL_POLL_MS = 5_000L
+    /** Clears transient messaging after it has been announced by the UI. */
+    fun clearNotice() {
+        state = state.copy(notice = null, noticeMessage = null)
     }
 }

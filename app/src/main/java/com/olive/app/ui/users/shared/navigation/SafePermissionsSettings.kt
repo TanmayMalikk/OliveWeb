@@ -1,13 +1,5 @@
 package com.olive.app.ui.users.shared.navigation
 
-import com.olive.app.ui.shared.LocalizedIcon as Icon
-import com.olive.app.ui.shared.OliveButton as Button
-import com.olive.app.ui.shared.OliveIconButton as IconButton
-import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
-import com.olive.app.ui.shared.OliveTextButton as TextButton
-import com.olive.app.ui.shared.oliveErrorShake
-import com.olive.app.ui.shared.rememberFieldErrorShakeTrigger
-import com.olive.app.ui.shared.requestFocusSafely
 import android.Manifest
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
@@ -21,6 +13,11 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -29,7 +26,12 @@ import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,17 +66,29 @@ import com.olive.app.data.update.AppUpdateClient
 import com.olive.app.data.update.AppUpdateInstallerActivity
 import com.olive.app.data.update.AppUpdateStore
 import com.olive.app.data.update.installUpdatesPermissionIntent
+import com.olive.app.security.IdlePolicy
 import com.olive.app.ui.covers.fitness.FitnessHealthConnect
 import com.olive.app.ui.shared.*
+import com.olive.app.ui.shared.LocalizedIcon as Icon
+import com.olive.app.ui.shared.OliveButton as Button
+import com.olive.app.ui.shared.OliveIconButton as IconButton
+import com.olive.app.ui.shared.OliveOutlinedButton
+import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
+import com.olive.app.ui.shared.OliveTextButton
+import com.olive.app.ui.shared.OliveTextButton as TextButton
+import com.olive.app.ui.shared.oliveErrorShake
+import com.olive.app.ui.shared.rememberFieldErrorShakeTrigger
+import com.olive.app.ui.shared.rememberResourceText
+import com.olive.app.ui.shared.requestFocusSafely
 import com.olive.app.ui.users.user.account.SettingsSection
 import com.olive.app.ui.users.user.dashboard.LocalBackgroundLocationPermissionRequest
 import com.olive.app.ui.users.user.location.BackgroundLocationPermissionDialog
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration.Companion.milliseconds
 
 private enum class PermissionFeature(val title: Int, val reason: Int, val runtime: List<String> = emptyList()) {
     Camera(R.string.app_permissions_camera, R.string.app_permissions_camera_why, listOf(Manifest.permission.CAMERA)),
@@ -428,6 +442,8 @@ internal fun rememberSafeAppUpdate(
 
 /**
  * Shows a badged download button when a newer release is available.
+ *
+ * @param tonal When `true`, renders with a filled-tonal icon button container instead of a plain icon button.
  */
 @Composable
 internal fun SafeAppUpdateReminder(tonal: Boolean = false) {
@@ -657,5 +673,87 @@ internal fun Field(
                 else -> KeyboardType.Text
             }
         )
+    )
+}
+
+/**
+ * Displays the inactivity warning popup when the user is seconds away from locking, including
+ * one-tap chips to extend the configured idle lock timeout without leaving the current screen.
+ *
+ * @param seconds Remaining countdown seconds before automatic exit.
+ * @param usesCover Whether exiting returns to a cover screen instead of closing Safe Space.
+ * @param currentTimeoutSeconds Currently active idle timeout preference in seconds.
+ * @param onStayHere Callback resetting the idle timer while keeping the current timeout preference.
+ * @param onExtendTimeout Callback persisting a larger timeout (in seconds) and resetting the idle timer.
+ * @param onQuickExit Callback exiting Safe Space immediately.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun IdleLockWarningDialog(
+    seconds: Int,
+    usesCover: Boolean,
+    currentTimeoutSeconds: Int,
+    onStayHere: () -> Unit,
+    onExtendTimeout: (Int) -> Unit,
+    onQuickExit: () -> Unit,
+) {
+    val uiText = rememberResourceText()
+    val extendOptions = remember(currentTimeoutSeconds) {
+        IdlePolicy.extendOptions(currentTimeoutSeconds)
+    }
+    AlertDialog(
+        onDismissRequest = onStayHere,
+        title = { Text(stringResource(R.string.locking_soon)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    if (usesCover) uiText(
+                        R.string.ui_no_activity_returning_to_your_cover_in_value_seconds,
+                        seconds,
+                    ) else uiText(
+                        R.string.ui_no_activity_locking_olive_branch_in_value_seconds,
+                        seconds,
+                    ),
+                )
+                if (extendOptions.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            stringResource(R.string.idle_lock_extend_prompt),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            extendOptions.forEach { optionSeconds ->
+                                OliveOutlinedButton(
+                                    onClick = { onExtendTimeout(optionSeconds) },
+                                    modifier = Modifier.testTag("idle_extend_$optionSeconds"),
+                                ) {
+                                    Text(stringResource(R.string.idle_lock_minutes, optionSeconds / 60))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            OliveTextButton(
+                onClick = onStayHere,
+                modifier = Modifier.testTag("idle_stay_here"),
+            ) {
+                Text(stringResource(R.string.stay_here))
+            }
+        },
+        dismissButton = {
+            OliveTextButton(
+                onClick = onQuickExit,
+                modifier = Modifier.testTag("idle_quick_exit"),
+            ) {
+                Text(stringResource(R.string.quick_exit))
+            }
+        },
     )
 }

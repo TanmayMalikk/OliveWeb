@@ -46,7 +46,14 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Derives duration from session-owned monotonic time, including while the UI is minimized. */
+/**
+ * Derives elapsed connected call duration in whole seconds from monotonic timestamps,
+ * including while the call UI is minimized.
+ *
+ * @param startedAt Monotonic timestamp when the call connected, or `null` if not connected.
+ * @param now Current monotonic timestamp in milliseconds.
+ * @return Elapsed duration in whole seconds (never negative).
+ */
 internal fun connectedCallSeconds(startedAt: Long?, now: Long): Long =
     if (startedAt == null) 0 else ((now - startedAt).coerceAtLeast(0L) / 1_000L)
 

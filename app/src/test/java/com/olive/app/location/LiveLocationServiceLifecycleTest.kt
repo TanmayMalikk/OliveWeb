@@ -2,6 +2,7 @@ package com.olive.app.location
 
 import android.Manifest
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -161,6 +162,42 @@ class LiveLocationServiceLifecycleTest {
                     serviceNotification.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
                 )
             }
+        } finally {
+            liveService.onDestroy()
+            adminService.onDestroy()
+            preferences.edit().clear().apply {
+                previous.forEach { (key, value) -> if (value is String) putString(key, value) }
+            }.commit()
+        }
+    }
+
+    @Test
+    fun refreshNotificationUpdatesRunningServiceAndClearsWeakReferenceOnDestroy() {
+        val app = RuntimeEnvironment.getApplication()
+        val preferences = app.getSharedPreferences("olive_notification_identity", Context.MODE_PRIVATE)
+        val previous = preferences.all
+        val notificationManager = app.getSystemService(NotificationManager::class.java)
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val liveService = Robolectric.buildService(LiveLocationService::class.java).get()
+        val adminService = Robolectric.buildService(AdminLocationService::class.java).get()
+        try {
+            val liveField = LiveLocationService::class.java.getDeclaredField("activeService").apply { isAccessible = true }
+            val adminField = AdminLocationService::class.java.getDeclaredField("activeService").apply { isAccessible = true }
+            liveField.set(null, java.lang.ref.WeakReference(liveService))
+            adminField.set(null, java.lang.ref.WeakReference(adminService))
+
+            CoverNotificationIdentity.save(app, CoverType.NEWS, AccountRole.USER)
+            val postedTitles = shadowOf(notificationManager).allNotifications.map {
+                it.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+            }
+            assertTrue(app.getString(R.string.ui_daily_digest) in postedTitles)
+
+            liveService.onDestroy()
+            adminService.onDestroy()
+            assertNull(liveField.get(null))
+            assertNull(adminField.get(null))
+            LiveLocationService.refreshNotificationIfRunning()
+            AdminLocationService.refreshNotificationIfRunning()
         } finally {
             liveService.onDestroy()
             adminService.onDestroy()

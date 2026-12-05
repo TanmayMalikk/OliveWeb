@@ -1,21 +1,6 @@
 // News cover users: shows the daily digest cover.
 package com.olive.app.ui.covers.news
 
-import com.olive.app.ui.shared.systemLocale
-import com.olive.app.ui.shared.OliveButton as Button
-import com.olive.app.ui.shared.OliveIconButton as IconButton
-import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
-import com.olive.app.ui.shared.OliveTextButton as TextButton
-import com.olive.app.ui.shared.*
-
-import com.olive.app.ui.users.shared.navigation.*
-
-import com.olive.app.ui.shared.rememberResourceText
-
-import com.olive.app.ui.shared.LocalizedIcon as Icon
-import androidx.compose.ui.res.stringResource
-import com.olive.app.R
-
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -23,8 +8,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
@@ -42,6 +31,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.text.font.FontFamily
@@ -49,15 +39,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
+import com.olive.app.R
 import com.olive.app.data.location.CoverLocation
+import com.olive.app.data.news.*
 import com.olive.app.data.news.GoogleNewsRepository
 import com.olive.app.data.news.NewsArticle
 import com.olive.app.data.news.NewsFeedCacheStore
 import com.olive.app.data.news.NewsReadingHistoryStore
 import com.olive.app.data.news.NewsScope
 import com.olive.app.data.news.curatedOfflineArticles
-import kotlinx.coroutines.Dispatchers
+import com.olive.app.ui.shared.*
+import com.olive.app.ui.shared.LocalizedIcon as Icon
+import com.olive.app.ui.shared.OliveButton as Button
+import com.olive.app.ui.shared.OliveIconButton as IconButton
+import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
+import com.olive.app.ui.shared.OliveTextButton as TextButton
+import com.olive.app.ui.shared.rememberResourceText
+import com.olive.app.ui.shared.systemLocale
+import com.olive.app.ui.users.shared.navigation.*
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -628,6 +631,112 @@ private fun NewsLocationDialog(
                     ) {
                         Text(stringResource(R.string.save))
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Editorial date and location strip above the feed showing today's date, the local edition/location,
+ * location picker action, and an offline badge when stories come from the device cache.
+ *
+ * @param edition Edition label, such as the local city or "Global".
+ * @param isOffline Whether stories are currently served from cache or offline fallback.
+ * @param onEditLocation Callback invoked to open the location picker dialog, or null if editing is not applicable.
+ * @param loading Whether the local place or news is currently loading.
+ * @param scope News scope (Local or Global).
+ * @param modifier Compose modifier applied to the strip.
+ */
+@Composable
+internal fun NewsDateHeader(
+    edition: String,
+    isOffline: Boolean,
+    onEditLocation: (() -> Unit)? = null,
+    loading: Boolean = false,
+    scope: NewsScope = NewsScope.LOCAL,
+    modifier: Modifier = Modifier
+) {
+    val uiText = rememberResourceText()
+    val locale = systemLocale()
+    val dateFormat = remember(locale) {
+        val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")
+        DateTimeFormatter.ofPattern(pattern, locale)
+    }
+    val dateText = LocalDate.now().format(dateFormat)
+    Surface(
+        modifier = modifier.fillMaxWidth().testTag("news_date_header"),
+        color = Cream,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(0.6.dp, SoftGray)
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = PaleOlive,
+                modifier = Modifier.size(38.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (scope == NewsScope.LOCAL) Icons.Outlined.LocationOn else Icons.Outlined.Today,
+                        null,
+                        Modifier.size(20.dp),
+                        tint = androidx.compose.material3.MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    dateText,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = Ink
+                )
+                if (loading) {
+                    SkeletonBlock(Modifier.width(110.dp).height(14.dp))
+                } else {
+                    Text(
+                        if (scope == NewsScope.LOCAL) uiText(R.string.news_near_location, edition)
+                        else uiText(R.string.news_daily_edition, edition),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                        maxLines = 1
+                    )
+                }
+            }
+            if (isOffline) Surface(color = PaleOlive, shape = RoundedCornerShape(10.dp)) {
+                Row(
+                    Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(Icons.Outlined.CloudOff, null, Modifier.size(13.dp), tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
+                    Text(
+                        uiText(R.string.news_offline),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            if (scope == NewsScope.LOCAL && onEditLocation != null) {
+                IconButton(
+                    onClick = onEditLocation,
+                    modifier = Modifier.size(38.dp).testTag("change_news_location")
+                ) {
+                    Icon(
+                        Icons.Outlined.Edit,
+                        uiText(R.string.change_local_news_location),
+                        tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }

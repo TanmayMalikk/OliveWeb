@@ -23,10 +23,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.olive.app.R
-import com.olive.app.data.account.AccountRole
-import com.olive.app.data.location.AdminLocationRepository
-import com.olive.app.data.location.MapLocationPoint
-import com.olive.app.data.messaging.ChatSubscription
 import com.olive.app.security.InputPolicy
 import com.olive.app.ui.shared.*
 import com.olive.app.ui.shared.LocalizedIcon as Icon
@@ -37,9 +33,6 @@ import com.olive.app.ui.users.user.account.SettingsSection
 import com.olive.app.ui.users.user.account.SettingsCategory
 import com.olive.app.ui.users.user.account.SettingsHeading
 import com.olive.app.ui.users.user.account.accountSettingsTabs
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 
 /**
@@ -459,51 +452,5 @@ internal fun OrganizationDashboardCard(
             }
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null)
         }
-    }
-}
-
-// Holds the live user locations shown on the organization map.
-internal data class AdminLocationMapState(
-    val points: List<MapLocationPoint> = emptyList(),
-    val loading: Boolean = false,
-    val error: String? = null,
-)
-
-// Opens the protected organization location feed for staff and admin accounts.
-internal class AdminLocationMapController(
-    private val repository: AdminLocationRepository?,
-) {
-    private val stateMutableFlow = MutableStateFlow(AdminLocationMapState())
-    val stateFlow: StateFlow<AdminLocationMapState> = stateMutableFlow.asStateFlow()
-    private var stateSnapshot by mutableStateOf(stateMutableFlow.value)
-    var state: AdminLocationMapState
-        get() = stateSnapshot
-        private set(value) {
-            stateMutableFlow.value = value
-            stateSnapshot = value
-        }
-    private var subscription: ChatSubscription? = null
-
-    /**
-     * Starts the organization feed only for an authenticated staff or admin account.
-     *
-     * @param role Account role determining workspace permissions.
-     */
-    fun open(role: AccountRole) {
-        if (role !in setOf(AccountRole.STAFF, AccountRole.ADMIN) || repository == null || subscription != null) return
-        state = AdminLocationMapState(loading = true)
-        subscription = repository.observe(
-            onUpdate = { points -> state = AdminLocationMapState(points = points) },
-            onError = { message -> state = state.copy(loading = false, error = message) },
-        )
-    }
-
-    /**
-     * Stops Firebase updates and clears sensitive map data from memory.
-     */
-    fun close() {
-        subscription?.close()
-        subscription = null
-        state = AdminLocationMapState()
     }
 }
