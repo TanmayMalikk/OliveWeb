@@ -43,6 +43,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import java.io.File
 
+/**
+ * Resolves the compact badge label displayed on a blurred preview tile for a file type.
+ *
+ * @param mimeType Document MIME type string.
+ * @param name Original filename used as an extension fallback when [mimeType] is generic.
+ * @return Short human-readable badge label (`"Photo"`, `"Video"`, `"PDF"`, `"Audio"`, or `"Doc"`).
+ */
 private fun previewBadgeLabel(mimeType: String, name: String): String {
     val clean = mimeType.substringBefore(';').trim().lowercase()
     return when {
@@ -54,6 +61,13 @@ private fun previewBadgeLabel(mimeType: String, name: String): String {
     }
 }
 
+/**
+ * Selects the Material icon shown inside a preview tile while loading or when rendering fails.
+ *
+ * @param mimeType Document MIME type string.
+ * @param name Original filename used as a fallback for PDF extension detection.
+ * @return Material [ImageVector] representing the file category.
+ */
 private fun previewFallbackIcon(mimeType: String, name: String) = when {
     mimeType.startsWith("image/") -> Icons.Outlined.Image
     mimeType.startsWith("video/") -> Icons.Outlined.Videocam
@@ -65,6 +79,18 @@ private fun previewFallbackIcon(mimeType: String, name: String) = when {
 /**
  * Renders a rounded preview container showing the 50%-blurred live content of a document, video, or photo,
  * falling back cleanly to a type icon when loading or unrendered.
+ *
+ * @param document Optional resolved [SafetyDocument] metadata record.
+ * @param preview Cached blurred [DocumentPreview] bitmap wrapper, if loaded.
+ * @param loading Whether the blurred thumbnail is currently being generated.
+ * @param modifier Compose modifier applied to the preview box.
+ * @param fallbackMimeType MIME type fallback used when [document] is not yet resolved.
+ * @param fallbackName Filename fallback used when [document] is not yet resolved.
+ * @param showTypeBadge Whether to draw the compact file-type pill in the bottom corner.
+ * @param showEvidenceBadge Whether to display the evidence flag indicator badge.
+ * @param offlineCached Whether the file is cached locally for offline opening.
+ * @param opening Whether the attachment is currently being decrypted to open.
+ * @param extraCountBadge Optional additional item count overlay (shown on truncated multi-attachment grids).
  */
 @Composable
 internal fun BlurredDocumentPreviewSurface(
@@ -214,6 +240,10 @@ internal fun BlurredDocumentPreviewSurface(
 
 /**
  * Displays saved OLIVE Storage files in a 2-column blurred preview grid for selection.
+ *
+ * @param documents List of saved encrypted [SafetyDocument] entries to display.
+ * @param controller Documents controller supplying preview generation and cached bitmaps.
+ * @param onSelect Callback invoked when the user taps a document tile.
  */
 @Composable
 internal fun OliveStoragePreviewGrid(
@@ -258,6 +288,11 @@ internal fun OliveStoragePreviewGrid(
 
 /**
  * Renders a compact 1-to-4 tile blurred media preview strip for note cards and chat shared-note cards.
+ *
+ * @param attachmentIds Ordered document IDs attached to the entry.
+ * @param viewerUid Firebase UID of the signed-in viewer authorized to load previews.
+ * @param controller Documents controller managing decryption and blurred preview caching.
+ * @param modifier Compose modifier applied to the root column.
  */
 @Composable
 internal fun NoteAttachmentPreviewStrip(
@@ -304,6 +339,12 @@ internal fun NoteAttachmentPreviewStrip(
 /**
  * Displays attached files inside the note editor as a 2-column blurred preview grid where tapping
  * opens the document in the secure viewer and tapping detach removes it from the note.
+ *
+ * @param selectedAttachments Set of document IDs currently attached to the note draft.
+ * @param documents Owned documents list used for metadata lookup before fallback cache lookup.
+ * @param controller Documents controller supplying blurred preview generation.
+ * @param onOpenDocument Callback invoked when the user taps an attachment tile to view it.
+ * @param onRemoveAttachment Callback invoked when the user detaches a document ID from the draft.
  */
 @Composable
 internal fun NoteEditorAttachmentsSection(
@@ -375,6 +416,11 @@ internal fun NoteEditorAttachmentsSection(
 /**
  * Displays all attachments on a shared note or incident inside [SharedEntryViewer] with blurred previews
  * and secure opening on tap.
+ *
+ * @param attachmentIds Document IDs attached to the shared entry.
+ * @param viewerUid Firebase UID of the authorized recipient viewing the shared note.
+ * @param controller Documents controller handling preview requests and temporary decryption.
+ * @param onOpenMedia Callback invoked with the resolved [SafetyDocument] and temporary plaintext [File].
  */
 @Composable
 internal fun SharedEntryAttachmentsSection(
@@ -460,6 +506,13 @@ internal fun SharedEntryAttachmentsSection(
 
 /**
  * Lets the user choose which trusted contacts may open a document.
+ *
+ * @param file Encrypted [SafetyDocument] whose sharing permissions are being edited.
+ * @param currentUid Firebase UID of the document owner.
+ * @param friends Verified friends eligible to receive encrypted access.
+ * @param contacts Emergency safe contacts registered on the account.
+ * @param onDismiss Callback invoked when the dialog is cancelled or dismissed.
+ * @param onSave Callback invoked with the selected recipient UID-to-username map.
  */
 @Composable
 internal fun DocumentSharingDialog(

@@ -1,4 +1,3 @@
-// In-memory, session-scoped blurred preview renderer and cache for encrypted media and documents.
 package com.olive.app.ui.users.user.documents
 
 import android.content.Context
@@ -10,6 +9,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.pdf.PdfRenderer
 import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.text.Layout
 import android.text.StaticLayout
@@ -20,12 +20,17 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import androidx.exifinterface.media.ExifInterface
 import com.olive.app.R
+import com.olive.app.data.account.AccountIdentity
 import com.olive.app.data.media.MediaKind
 import com.olive.app.data.media.MediaPreparationMemoryException
+import com.olive.app.data.media.MediaUploadRecipient
+import com.olive.app.data.media.OcrReview
 import com.olive.app.data.media.pickerMediaKind
+import com.olive.app.data.safety.DocumentOcrMetadata
 import com.olive.app.data.safety.SafetyDocument
 import com.olive.app.security.KeyManager
 import com.olive.app.security.MediaCipher
+import com.olive.app.security.UnlockedAccountKeyset
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
@@ -87,6 +92,15 @@ internal fun blurBitmap(source: Bitmap, radius: Int): Bitmap {
     }
 }
 
+/**
+ * Runs a single horizontal sliding-window box blur pass from [src] into [dst].
+ *
+ * @param src Source ARGB pixel buffer.
+ * @param dst Destination ARGB pixel buffer receiving horizontally blurred rows.
+ * @param width Image width in pixels.
+ * @param height Image height in pixels.
+ * @param radius Horizontal blur radius in pixels.
+ */
 private fun boxBlurHorizontal(
     src: IntArray,
     dst: IntArray,
@@ -126,6 +140,15 @@ private fun boxBlurHorizontal(
     }
 }
 
+/**
+ * Runs a single vertical sliding-window box blur pass from [src] into [dst].
+ *
+ * @param src Source ARGB pixel buffer.
+ * @param dst Destination ARGB pixel buffer receiving vertically blurred columns.
+ * @param width Image width in pixels.
+ * @param height Image height in pixels.
+ * @param radius Vertical blur radius in pixels.
+ */
 private fun boxBlurVertical(
     src: IntArray,
     dst: IntArray,
@@ -197,6 +220,12 @@ internal fun renderBlurredDocumentPreview(
     return DocumentPreview(bitmap = bitmap, mediaKind = kind)
 }
 
+/**
+ * Decodes, EXIF-orients, downscales, and blurs a plaintext temporary image [file] for thumbnail preview.
+ *
+ * @param file Temporary decrypted image file.
+ * @return Blurred preview [Bitmap], or `null` if decoding fails.
+ */
 private fun decodeBlurredImagePreview(file: File): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.absolutePath, bounds)
@@ -220,6 +249,12 @@ private fun decodeBlurredImagePreview(file: File): Bitmap? {
     }
 }
 
+/**
+ * Extracts a keyframe from a plaintext temporary video [file], downscales it, and applies box blur.
+ *
+ * @param file Temporary decrypted video file.
+ * @return Blurred video frame [Bitmap], or `null` if extraction fails.
+ */
 private fun decodeBlurredVideoPreview(file: File): Bitmap? {
     val retriever = MediaMetadataRetriever()
     val frame = try {
@@ -245,6 +280,12 @@ private fun decodeBlurredVideoPreview(file: File): Bitmap? {
     }
 }
 
+/**
+ * Renders page 0 of a plaintext temporary PDF [file] and returns a blurred preview bitmap.
+ *
+ * @param file Temporary decrypted PDF file.
+ * @return Blurred first-page [Bitmap], or `null` when empty or unreadable.
+ */
 private fun renderBlurredPdfPreview(file: File): Bitmap? = runCatching {
     ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
         PdfRenderer(descriptor).use { renderer ->
@@ -263,6 +304,12 @@ private fun renderBlurredPdfPreview(file: File): Bitmap? = runCatching {
     }
 }.getOrNull()
 
+/**
+ * Rasterizes [text] onto an offscreen canvas and applies a subtle blur for document thumbnail previews.
+ *
+ * @param text Leading excerpt text extracted from a document.
+ * @return Blurred text preview [Bitmap], or `null` if [text] is blank.
+ */
 internal fun renderBlurredTextPreview(text: String): Bitmap? {
     val cleaned = text.trim()
     if (cleaned.isEmpty()) return null
@@ -287,6 +334,12 @@ internal fun renderBlurredTextPreview(text: String): Bitmap? {
     return blurBitmap(bitmap, radius = 2).also { if (it !== bitmap) bitmap.recycle() }
 }
 
+/**
+ * Extracts leading paragraph text from `word/document.xml` inside a `.docx` archive [file].
+ *
+ * @param file Temporary decrypted DOCX file.
+ * @return Extracted plain text excerpt (up to 480 characters), or empty string on failure.
+ */
 private fun extractDocxPreviewText(file: File): String = runCatching {
     ZipFile(file).use { zip ->
         val entry = zip.getEntry("word/document.xml") ?: return@runCatching ""
@@ -306,6 +359,13 @@ private fun extractDocxPreviewText(file: File): String = runCatching {
     }
 }.getOrDefault("")
 
+/**
+ * Rotates or mirrors [bitmap] in memory to honor EXIF orientation tags on [file].
+ *
+ * @param file Source image file carrying EXIF orientation metadata.
+ * @param bitmap Decoded bitmap to transform.
+ * @return Correctly oriented [Bitmap] (original returned unchanged when normal).
+ */
 private fun applyExifOrientation(file: File, bitmap: Bitmap): Bitmap {
     val orientation = runCatching {
         ExifInterface(file.absolutePath).getAttributeInt(
@@ -336,6 +396,13 @@ private fun applyExifOrientation(file: File, bitmap: Bitmap): Bitmap {
     }
 }
 
+/**
+ * Downscales [bitmap] proportionally so its longest edge does not exceed [maxDimension].
+ *
+ * @param bitmap Source bitmap to check and potentially downscale.
+ * @param maxDimension Maximum allowed width or height in pixels.
+ * @return Scaled [Bitmap], or [bitmap] unchanged if already within bounds.
+ */
 private fun scaleBitmapDown(bitmap: Bitmap, maxDimension: Int): Bitmap {
     val longest = max(bitmap.width, bitmap.height)
     if (longest <= maxDimension) return bitmap
@@ -358,16 +425,44 @@ internal class DocumentPreviewCache(private val scope: CoroutineScope) {
     private val jobs = ConcurrentHashMap<String, Job>()
     private var generation = 0
 
+    /**
+     * Builds the account-scoped in-memory cache key for [documentId].
+     *
+     * @param ownerUid Firebase UID of the viewer or account owner.
+     * @param documentId Unique safety document identifier.
+     * @return Composite cache key string.
+     */
     private fun cacheKey(ownerUid: String, documentId: String) = "$ownerUid::$documentId"
 
+    /**
+     * Returns the cached blurred [DocumentPreview] for [documentId] under [ownerUid], if available.
+     *
+     * @param ownerUid Firebase UID scoping the preview cache entry.
+     * @param documentId Unique safety document identifier.
+     * @return Cached [DocumentPreview], or `null` if not yet generated.
+     */
     fun preview(ownerUid: String, documentId: String): DocumentPreview? {
         val key = cacheKey(ownerUid, documentId)
         return observable[key] ?: lru.get(key)
     }
 
+    /**
+     * Checks whether a blurred preview is currently being generated for [documentId].
+     *
+     * @param ownerUid Firebase UID scoping the preview cache entry.
+     * @param documentId Unique safety document identifier.
+     * @return `true` while background preview rendering is active.
+     */
     fun isLoading(ownerUid: String, documentId: String): Boolean =
         loading[cacheKey(ownerUid, documentId)] == true
 
+    /**
+     * Queues asynchronous blurred-preview generation for [document] if not already cached or running.
+     *
+     * @param ownerUid Firebase UID scoping the preview cache entry.
+     * @param document Document metadata describing MIME type and object ID.
+     * @param loader Suspend loader returning a temporary decrypted plaintext file to render, or `null`.
+     */
     fun request(
         ownerUid: String,
         document: SafetyDocument,
@@ -408,6 +503,9 @@ internal class DocumentPreviewCache(private val scope: CoroutineScope) {
         }
     }
 
+    /**
+     * Cancels active preview jobs and clears all in-memory blurred thumbnails for account switch or exit.
+     */
     fun clear() {
         generation++
         jobs.values.forEach { it.cancel() }
@@ -419,6 +517,15 @@ internal class DocumentPreviewCache(private val scope: CoroutineScope) {
     }
 }
 
+/**
+ * Decrypts [source] ciphertext into a short-lived temporary file under [cacheDir] for preview rendering.
+ *
+ * @param source Encrypted ciphertext [File] downloaded from storage or offline cache.
+ * @param document Metadata supplying wrapped AES keys and encryption version.
+ * @param viewerUid Firebase UID of the authorized viewer unwrapping the key.
+ * @param cacheDir Application cache directory used for ephemeral opened-document scratch files.
+ * @return Decrypted temporary plaintext [File], or `null` if key unwrapping or decryption fails.
+ */
 internal fun decryptCiphertextForPreview(
     source: File,
     document: SafetyDocument,
@@ -471,4 +578,182 @@ internal fun preparationFailureMessage(
     return resource?.let(context::getString)
         ?: failure.localizedMessage
         ?: context.getString(R.string.documents_upload_failed)
+}
+
+internal interface MediaTransferOperations {
+    /**
+     * Watches pending uploads for this account and reports progress to the screen.
+     *
+     * @param ownerUid Firebase UID of the resource owner.
+     */
+    fun observeUploads(ownerUid: String)
+
+    /**
+     * Marks an uploaded encrypted file as published after the server accepts it.
+     *
+     * @param mediaIds Collection of media IDs values to process.
+     */
+    fun acknowledgePublished(mediaIds: Set<String>)
+
+    /**
+     * Adds document metadata to the user's encrypted document list.
+     *
+     * @param uri Content or file URI identifying the selected local item.
+     * @param owner Owner supplied to [queueDocument].
+     * @param ocrReview OCR review supplied to [queueDocument].
+     * @param tags Collection of tags values to process.
+     * @param onQueued Callback invoked when queued changes or occurs.
+     * @param onFailure Callback invoked when failure changes or occurs.
+     */
+    fun queueDocument(
+        uri: Uri,
+        owner: AccountIdentity,
+        ocrReview: OcrReview,
+        tags: Set<String> = emptySet(),
+        onQueued: (String) -> Unit,
+        onFailure: (String) -> Unit,
+    )
+
+    /**
+     * Encrypts the selected file and queues its upload.
+     *
+     * @param file Local file to read, hash, process, or write.
+     * @param name Field, key, or display name.
+     * @param mimeType MIME content type of the payload.
+     * @param owner Owner supplied to [queueFile].
+     * @param kind Kind supplied to [queueFile].
+     * @param ocrReview OCR review supplied to [queueFile].
+     * @param ocr Optional OCR supplied to [queueFile].
+     * @param tags Collection of tags values to process.
+     * @param onQueued Callback invoked when queued changes or occurs.
+     * @param onFailure Callback invoked when failure changes or occurs.
+     * @param extraRecipients Optional additional recipients whose public keys also receive wrapped AES keys.
+     */
+    fun queueFile(
+        file: File,
+        name: String,
+        mimeType: String,
+        owner: AccountIdentity,
+        kind: MediaKind,
+        ocrReview: OcrReview,
+        ocr: DocumentOcrMetadata?,
+        tags: Set<String> = emptySet(),
+        onQueued: (String) -> Unit,
+        onFailure: (String) -> Unit,
+        extraRecipients: List<MediaUploadRecipient> = emptyList(),
+    )
+
+    /**
+     * Downloads, checks, and decrypts one allowed media file.
+     *
+     * @param document Safety document metadata record.
+     * @param viewerUid Firebase UID of the viewing account.
+     * @return The opened [OpenedMedia] containing resolved document metadata and plaintext preview file.
+     */
+    suspend fun downloadFile(document: SafetyDocument, viewerUid: String): OpenedMedia
+
+    /**
+     * Silently decrypts a temporary file for compact blurred previews using only local device keys.
+     *
+     * @param document Safety document metadata record.
+     * @param viewerUid Firebase UID of the viewing account.
+     * @return Temporary plaintext file owned by the caller, or `null` if unavailable offline/without prompt.
+     */
+    suspend fun downloadPreviewFile(document: SafetyDocument, viewerUid: String): File? = null
+
+    /**
+     * Restores recoverable media metadata and device wrappers with one unlocked account keyset.
+     *
+     * @param documents Authorized encrypted media records visible to the account.
+     * @param viewerUid Active Firebase account identifier.
+     * @param keyset Account private key unlocked for this foreground recovery operation.
+     * @return Locally restored records, rejected IDs, and wrappers awaiting server synchronization.
+     */
+    suspend fun restoreDeviceAccess(
+        documents: List<SafetyDocument>,
+        viewerUid: String,
+        keyset: UnlockedAccountKeyset,
+    ): MediaAccessRecoveryResult
+
+    /**
+     * Builds available offline.
+     *
+     * @param document Safety document metadata record.
+     * @param viewerUid Firebase UID of the viewing account.
+     */
+    suspend fun makeAvailableOffline(document: SafetyDocument, viewerUid: String)
+
+    /**
+     * Removes offline copy.
+     *
+     * @param document Safety document metadata record.
+     * @param viewerUid Firebase UID of the viewing account.
+     */
+    suspend fun removeOfflineCopy(document: SafetyDocument, viewerUid: String)
+
+    /**
+     * Opens a local preview of a pending upload before the server confirms it.
+     *
+     * @param jobId Unique identifier of the durable background job.
+     * @param viewerUid Firebase UID of the viewing account.
+     * @return The resulting pair of document and decrypted preview file, or `null`.
+     */
+    fun openPendingUpload(jobId: String, viewerUid: String): Pair<SafetyDocument, File>? = null
+
+    /**
+     * Speculatively prefetches remote ciphertext into the offline cache so opening is instant.
+     *
+     * @param documents Collection of documents values to process.
+     * @param viewerUid Firebase UID of the viewing account.
+     */
+    suspend fun prefetchRecentCiphertext(documents: List<SafetyDocument>, viewerUid: String) {}
+
+    /**
+     * Handles the document snapshot event.
+     *
+     * @param viewerUid Firebase UID of the viewing account.
+     * @param documents Collection of documents values to process.
+     * @param serverConfirmed Whether to apply server confirmed.
+     */
+    fun onDocumentSnapshot(viewerUid: String, documents: List<SafetyDocument>, serverConfirmed: Boolean)
+
+    /**
+     * Clears upload progress and errors when the document screen closes.
+     */
+    fun clearState()
+}
+
+/**
+ * Resolves the normalized MIME type from a content resolver type or falls back to the file extension
+ * when file managers report null, blank, a wildcard MIME type, or `application/octet-stream`.
+ *
+ * @param reportedMime Raw MIME type returned by [android.content.ContentResolver.getType].
+ * @param displayName Display file name used for extension fallback inference.
+ * @return Normalized MIME type string.
+ */
+internal fun resolvePickerMimeType(reportedMime: String?, displayName: String): String {
+    val normalized = reportedMime
+        ?.substringBefore(';')
+        ?.trim()
+        ?.lowercase()
+        ?.take(120)
+        ?.takeIf { it.isNotBlank() && it != "application/octet-stream" && it != "*/*" }
+    if (normalized != null) return normalized
+    return when (displayName.substringAfterLast('.', "").lowercase()) {
+        "png" -> "image/png"
+        "jpg", "jpeg" -> "image/jpeg"
+        "webp" -> "image/webp"
+        "heic" -> "image/heic"
+        "heif" -> "image/heif"
+        "mp4" -> "video/mp4"
+        "mov" -> "video/quicktime"
+        "webm" -> "video/webm"
+        "3gp" -> "video/3gpp"
+        "mkv" -> "video/x-matroska"
+        "pdf" -> "application/pdf"
+        "txt" -> "text/plain"
+        "doc" -> "application/msword"
+        "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        else -> "application/octet-stream"
+    }
 }

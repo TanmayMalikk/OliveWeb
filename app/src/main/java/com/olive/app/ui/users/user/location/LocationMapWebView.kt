@@ -173,14 +173,21 @@ internal fun createLocationMapWebView(
     }
 
 /**
- * Loads the bundled map with the configured public Mapbox token when one is available.
+ * Sets a dark or parchment surface background on the map [WebView] prior to loading HTML assets.
  *
- * @receiver The WebView configured for the bundled map.
+ * @receiver The [WebView] hosting the bundled map.
+ * @param darkTheme Whether dark mode styling is active.
  */
 internal fun WebView.applyOliveMapBackground(darkTheme: Boolean) {
     setBackgroundColor(if (darkTheme) Color.rgb(15, 18, 15) else Color.rgb(241, 237, 228))
 }
 
+/**
+ * Loads the bundled map with the configured public Mapbox token and active theme fragment when available.
+ *
+ * @receiver The [WebView] configured for the bundled map.
+ * @param darkTheme Whether to pass dark theme styling via URL fragment.
+ */
 internal fun WebView.loadOliveMap(darkTheme: Boolean = false) {
     val publicToken = BuildConfig.MAPBOX_ACCESS_TOKEN.trim().takeIf { it.startsWith("pk.") }
     val themeParam = "theme=${if (darkTheme) "dark" else "light"}"

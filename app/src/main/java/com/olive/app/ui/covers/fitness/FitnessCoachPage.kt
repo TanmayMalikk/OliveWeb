@@ -4,11 +4,7 @@ import com.olive.app.ui.shared.OliveButton as Button
 import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
 import com.olive.app.ui.shared.OliveOutlinedCard as OutlinedCard
 import com.olive.app.ui.shared.OliveTextButton as TextButton
-import android.content.ContentValues
-import android.content.Context
 import android.content.Intent
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -52,6 +48,8 @@ import java.time.LocalDate
  * @param cloudAvailable Whether to apply cloud available.
  * @param store Store supplied to [FitnessCoachPage].
  * @param dataLoading Whether to apply data loading.
+ * @param initialTurns Preloaded chat history turns across tab switches, if any.
+ * @param onTurnsChanged Notifies the parent when chat turns change.
  * @param onGoalsSaved Callback invoked when goals saved changes or occurs.
  */
 @Composable
@@ -416,23 +414,6 @@ internal fun CoachGoalsCard(title: Int, goals: Map<String, Int>, onApply: (() ->
 }
 
 /**
- * Determines whether a message or reply discusses workouts, exercises, or meal plans.
- *
- * @param query The user's query text.
- * @param reply The coach's response text.
- * @return True if workout or meal advice keywords are detected.
- */
-private fun isWorkoutOrMealAdvice(query: String, reply: String): Boolean {
-    val keywords = listOf(
-        "workout", "exercise", "routine", "gym", "training", "squat", "push-up", "lifting", "cardio",
-        "meal", "diet", "recipe", "breakfast", "lunch", "dinner", "snack", "nutrition plan", "eating plan", "food plan",
-    )
-    val lowerQuery = query.lowercase()
-    val lowerReply = reply.lowercase()
-    return keywords.any { it in lowerQuery } || keywords.any { it in lowerReply }
-}
-
-/**
  * Composes the fitness coach settings UI element.
  *
  * @param autoGoals Whether to apply auto goals.
@@ -561,88 +542,3 @@ private val coachGoalLabels = mapOf(
     "fat" to R.string.fitness_coach_goal_fat,
     "waterMl" to R.string.fitness_coach_goal_water,
 )
-
-internal class FitnessCoachHistory(context: Context, accountId: String) {
-    private val appContext = context.applicationContext
-    private val owner = fitnessAccountKey(accountId)
-
-    /**
-     * Loads the fitness coach history.
-     *
-     * @return List of resulting load items.
-     */
-    fun load(): List<CoachTurn> = HistoryDatabase(appContext).use { database ->
-        database.readableDatabase.query(
-            "exchanges",
-            arrayOf("question", "reply"),
-            "owner = ?",
-            arrayOf(owner),
-            null,
-            null,
-            "id ASC",
-        ).use { cursor ->
-            buildList {
-                while (cursor.moveToNext()) {
-                    add(CoachTurn("user", cursor.getString(0)))
-                    add(CoachTurn("model", cursor.getString(1)))
-                }
-            }
-        }
-    }
-
-    /**
-     * Appends the fitness coach history.
-     *
-     * @param question Question supplied to [append].
-     * @param reply Reply supplied to [append].
-     */
-    fun append(question: String, reply: String) {
-        HistoryDatabase(appContext).use { database ->
-            val exchange = ContentValues().apply {
-                put("owner", owner)
-                put("question", question)
-                put("reply", reply)
-            }
-            database.writableDatabase.insertOrThrow("exchanges", null, exchange)
-        }
-    }
-
-    /**
-     * Clears all stored exchanges for this owner.
-     */
-    fun clear() {
-        HistoryDatabase(appContext).use { database ->
-            database.writableDatabase.delete("exchanges", "owner = ?", arrayOf(owner))
-        }
-    }
-
-    private class HistoryDatabase(context: Context) : SQLiteOpenHelper(context, "fitness_coach.db", null, 1) {
-        /**
-         * Initializes the component and sets up its state or UI when created by Android.
-         *
-         * @param db DB supplied to [onCreate].
-         */
-        override fun onCreate(db: SQLiteDatabase) {
-            db.execSQL(
-                """
-                CREATE TABLE exchanges (
-                    id INTEGER PRIMARY KEY,
-                    owner TEXT NOT NULL,
-                    question TEXT NOT NULL,
-                    reply TEXT NOT NULL
-                )
-                """.trimIndent(),
-            )
-            db.execSQL("CREATE INDEX exchanges_owner ON exchanges (owner, id)")
-        }
-
-        /**
-         * Handles the upgrade event.
-         *
-         * @param db DB supplied to [onUpgrade].
-         * @param oldVersion Old version supplied to [onUpgrade].
-         * @param newVersion New version supplied to [onUpgrade].
-         */
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
-    }
-}

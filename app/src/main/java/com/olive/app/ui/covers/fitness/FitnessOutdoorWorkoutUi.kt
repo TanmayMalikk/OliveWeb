@@ -48,6 +48,8 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * @param accountId Account ID supplied to [FitnessOutdoorWorkoutCard].
  * @param enabled Whether this feature or control is currently enabled.
+ * @param workoutStore Optional local [FitnessWorkoutStore] instance for workout persistence.
+ * @param initialState Optional preloaded active workout and recent history pair.
  */
 @Composable
 internal fun FitnessOutdoorWorkoutCard(

@@ -47,8 +47,9 @@ class SecureChatRepository(
      *
      * @param conversation Conversation metadata including participants and ticket status.
      * @param uid Firebase UID of the target user account.
-     * @param onKey Callback invoked when key changes or occurs.
-     * @param onDevices Callback invoked when devices changes or occurs.
+     * @param onKey Callback invoked with the document path and key fingerprint when a key changes.
+     * @param onDevices Callback invoked with the user document path and active device key fingerprint.
+     * @param fingerprint Callback invoked with the latest combined conversation key fingerprint string.
      * @return Subscription or registration handle to close when observation is no longer needed.
      */
     internal fun observeKeyChanges(

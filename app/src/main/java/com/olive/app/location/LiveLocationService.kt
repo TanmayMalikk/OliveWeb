@@ -36,6 +36,7 @@ import com.olive.app.notification.CoverNotificationIdentity
 import com.olive.app.notification.OliveNotificationManager
 import com.olive.app.security.EncryptedVault
 import com.olive.app.security.EncryptionUtils
+import java.lang.ref.WeakReference
 import javax.crypto.SecretKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -142,7 +143,7 @@ class LiveLocationService : Service() {
         }
         liveReference?.onDisconnect()?.updateChildren(mapOf("active" to false))
         startForeground(NOTIFICATION_ID, notification())
-        activeService = this
+        activeService = WeakReference(this)
         if (!hasPermission()) {
             stopSharing()
             return START_NOT_STICKY
@@ -204,6 +205,13 @@ class LiveLocationService : Service() {
         uploadLocationFix(coords, appendTrail, now)
     }
 
+    /**
+     * Encrypts and uploads a stabilized location coordinate fix to Firebase RTDB.
+     *
+     * @param coords Stabilized GPS coordinate fix.
+     * @param appendTrail Whether to record the coordinate in the recent location trail history.
+     * @param now Current timestamp in epoch milliseconds.
+     */
     private fun uploadLocationFix(coords: DeviceCoordinates, appendTrail: Boolean, now: Long) {
         lastUploadAt = now
         val accuracy = coords.accuracy ?: 0f
@@ -282,7 +290,7 @@ class LiveLocationService : Service() {
                 .remove("live_contacts").remove("live_expires_at")
         }
         LiveLocationState.update(null)
-        if (activeService === this) activeService = null
+        if (activeService?.get() === this) activeService = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -304,7 +312,7 @@ class LiveLocationService : Service() {
      * Stops GPS callbacks when Android destroys the live-location service.
      */
     override fun onDestroy() {
-        if (activeService === this) activeService = null
+        if (activeService?.get() === this) activeService = null
         expiryHandler.removeCallbacks(expireSharing)
         if (::fused.isInitialized) fused.removeLocationUpdates(callback)
         super.onDestroy()
@@ -342,11 +350,18 @@ class LiveLocationService : Service() {
 
     companion object {
         @Volatile
-        private var activeService: LiveLocationService? = null
+        private var activeService: WeakReference<LiveLocationService>? = null
 
+        /**
+         * Refreshes the ongoing foreground notification if [LiveLocationService] is active.
+         */
         internal fun refreshNotificationIfRunning() {
-            val service = activeService ?: return
-            runCatching { NotificationManagerCompat.from(service).notify(NOTIFICATION_ID, service.notification()) }
+            val service = activeService?.get() ?: return
+            try {
+                NotificationManagerCompat.from(service).notify(NOTIFICATION_ID, service.notification())
+            } catch (_: SecurityException) {
+                // Notification permission was revoked while the service was running.
+            }
         }
         const val OWNER_UID = "owner_uid"
         const val DISPLAY_NAME = "display_name"
@@ -426,7 +441,7 @@ class AdminLocationService : Service() {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, notification())
-        activeService = this
+        activeService = WeakReference(this)
         preferences.edit {
             putBoolean(KEY_ACTIVE, true)
             putString(KEY_UID, ownerUid)
@@ -504,7 +519,7 @@ class AdminLocationService : Service() {
             remove(KEY_UID)
             remove(KEY_NAME)
         }
-        if (activeService === this) activeService = null
+        if (activeService?.get() === this) activeService = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -513,7 +528,7 @@ class AdminLocationService : Service() {
      * Cleans up listeners and allocated resources before the component is destroyed.
      */
     override fun onDestroy() {
-        if (activeService === this) activeService = null
+        if (activeService?.get() === this) activeService = null
         if (fusedDelegate.isInitialized()) fused.removeLocationUpdates(callback)
         super.onDestroy()
     }
@@ -547,11 +562,18 @@ class AdminLocationService : Service() {
 
     companion object {
         @Volatile
-        private var activeService: AdminLocationService? = null
+        private var activeService: WeakReference<AdminLocationService>? = null
 
+        /**
+         * Refreshes the ongoing foreground notification if [AdminLocationService] is active.
+         */
         internal fun refreshNotificationIfRunning() {
-            val service = activeService ?: return
-            runCatching { NotificationManagerCompat.from(service).notify(NOTIFICATION_ID, service.notification()) }
+            val service = activeService?.get() ?: return
+            try {
+                NotificationManagerCompat.from(service).notify(NOTIFICATION_ID, service.notification())
+            } catch (_: SecurityException) {
+                // Notification permission was revoked while the service was running.
+            }
         }
         private const val PREFERENCES = "olive_admin_location"
         private const val KEY_ACTIVE = "active"
@@ -666,9 +688,10 @@ internal object LiveLocationState {
     private val mutable = MutableStateFlow<MapLocationPoint?>(null)
     val current = mutable.asStateFlow()
     /**
-     * Updates the visible live-sharing status and expiry time.
+     * Updates the visible live-sharing status, active coordinate, and recent trail points.
      *
-     * @param value Input value to store, parse, or format, or null when not provided.
+     * @param value Latest [MapLocationPoint] fix, or `null` to clear active sharing state.
+     * @param appendTrail Whether to append [value] onto the bounded trail history for this user.
      */
     internal fun update(value: MapLocationPoint?, appendTrail: Boolean = true) {
         if (value == null) {

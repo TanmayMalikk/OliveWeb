@@ -685,6 +685,9 @@ private fun FitnessStepSensor(store: FitnessStore, enabled: Boolean, onPermissio
  * @param history Collection of history values to process.
  * @param accountId Account ID supplied to [FitnessActivityPage].
  * @param enabled Whether this feature or control is currently enabled.
+ * @param listState Scroll state controlling the activity [LazyColumn].
+ * @param workoutStore Optional local workout store override.
+ * @param initialWorkoutState Optional initial workout snapshot and recent history tuple.
  */
 @Composable
 private fun FitnessActivityPage(

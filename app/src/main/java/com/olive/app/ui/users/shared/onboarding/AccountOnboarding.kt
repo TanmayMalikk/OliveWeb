@@ -321,8 +321,9 @@ internal fun OnboardingProgress(
  * @param base Base supplied to [drawOnboardingSprig].
  * @param spacing Spacing supplied to [drawOnboardingSprig].
  * @param sprig Sprig supplied to [drawOnboardingSprig].
- * @param stemColor Stem color supplied to [drawOnboardingSprig].
- * @param leafColor Leaf color supplied to [drawOnboardingSprig].
+ * @param stemColor Color used to stroke the main branch stem.
+ * @param leafColor Fill color used for the olive leaves along the branch.
+ * @param veinColor Accent color used for leaf center veins.
  */
 private fun DrawScope.drawOnboardingSprig(
     base: Offset,

@@ -1,6 +1,6 @@
-// Safe-app users and safe contacts: walkthrough topics, multi-step live tour catalog, and target bindings.
 package com.olive.app.ui.users.shared.walkthrough
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ExitToApp
@@ -14,12 +14,13 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhoneInTalk
 import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.olive.app.R
 import com.olive.app.data.account.AccountRole
-import com.olive.app.ui.users.shared.navigation.SafePage
-import android.content.Context
 import com.olive.app.data.network.sha256Hex
+import com.olive.app.ui.users.shared.navigation.SafePage
 
 /**
  * Top-level Table of Contents groupings for walkthrough features.
@@ -827,3 +828,28 @@ internal class WalkthroughVisits(context: Context, accountId: String) {
         preferences.edit().putBoolean(initialTourKey, true).apply()
     }
 }
+
+internal data class WalkthroughCoachmarkColors(
+    val container: Color,
+    val content: Color,
+    val outline: Color,
+    val action: Color,
+    val onAction: Color,
+    val highlight: Color,
+)
+
+/**
+ * Binds the walkthrough overlay surfaces and foregrounds as contrast-matched pairs.
+ *
+ * @param scheme Active Material 3 [ColorScheme].
+ * @param dark Whether dark appearance mode is currently active.
+ * @return Resolved [WalkthroughCoachmarkColors] palette for coachmark cards and scrim highlights.
+ */
+internal fun walkthroughCoachmarkColors(scheme: ColorScheme, dark: Boolean) = WalkthroughCoachmarkColors(
+    container = if (dark) scheme.surfaceContainerHigh else scheme.primary,
+    content = if (dark) scheme.onSurface else scheme.onPrimary,
+    outline = if (dark) scheme.outline else scheme.onPrimary,
+    action = if (dark) scheme.primary else scheme.onPrimary,
+    onAction = if (dark) scheme.onPrimary else scheme.primary,
+    highlight = scheme.primary,
+)

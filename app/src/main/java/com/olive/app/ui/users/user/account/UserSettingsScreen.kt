@@ -1,16 +1,12 @@
-// Safe-app users: shows account, privacy, and entry settings.
 package com.olive.app.ui.users.user.account
 
-
-import com.olive.app.ui.shared.OliveButton as Button
-import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,54 +15,59 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Newspaper
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import com.olive.app.ui.shared.OliveTextButton as TextButton
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.olive.app.R
-import com.olive.app.security.InputPolicy
-import com.olive.app.security.IdlePolicy
-import com.olive.app.security.ScreenCapturePreferences
 import com.olive.app.data.account.AccountRole
 import com.olive.app.data.account.CoverType
 import com.olive.app.data.account.UserProfile
+import com.olive.app.security.IdlePolicy
+import com.olive.app.security.InputPolicy
+import com.olive.app.security.ScreenCapturePreferences
 import com.olive.app.ui.shared.AddressFields
 import com.olive.app.ui.shared.AppVersionFooter
+import com.olive.app.ui.shared.BirthdayPicker
 import com.olive.app.ui.shared.CardTintEnabled
 import com.olive.app.ui.shared.Cream
 import com.olive.app.ui.shared.LocalOliveDark
+import com.olive.app.ui.shared.LocalizedIcon as Icon
 import com.olive.app.ui.shared.Muted
+import com.olive.app.ui.shared.OliveButton as Button
+import com.olive.app.ui.shared.OliveOutlinedButton as OutlinedButton
 import com.olive.app.ui.shared.OlivePrivateLayout
+import com.olive.app.ui.shared.OliveTextButton as TextButton
+import com.olive.app.ui.shared.rememberBirthdayInput
 import com.olive.app.ui.shared.rememberResourceText
 import com.olive.app.ui.shared.walkthroughTarget
 import com.olive.app.ui.users.shared.navigation.Field
@@ -74,15 +75,11 @@ import com.olive.app.ui.users.shared.navigation.FormColumn
 import com.olive.app.ui.users.shared.navigation.SafePermissionsSettings
 import com.olive.app.ui.users.shared.navigation.SessionViewModel
 import com.olive.app.ui.users.shared.navigation.Status
-import com.olive.app.ui.users.shared.walkthrough.LocalWalkthroughSettingsTab
 import com.olive.app.ui.users.shared.onboarding.EmailConsentSection
-import com.olive.app.ui.shared.BirthdayPicker
-import com.olive.app.ui.shared.rememberBirthdayInput
-import com.olive.app.ui.shared.LocalizedIcon as Icon
-import kotlin.math.roundToInt
+import com.olive.app.ui.users.shared.walkthrough.LocalWalkthroughSettingsTab
 import java.text.DateFormat
 import java.util.Date
-
+import kotlin.math.roundToInt
 
 /**
  * Saves profile and situation edits from the user settings screen.
@@ -734,3 +731,86 @@ internal fun ScreenCaptureSetting(uid: String?) {
 }
 
 // The profile screen displays saved information without mixing it with form editing.
+
+/**
+ * Prompts the signed-in user for their backup recovery password when encrypted access
+ * must be unlocked via OPAQUE on a new or cleared device.
+ *
+ * @param session Active session ViewModel holding any pending unlock request.
+ */
+@Composable
+internal fun PasswordRecoveryUnlockDialog(session: SessionViewModel) {
+    val request = session.passwordRecoveryUnlockRequest ?: return
+    var passwordInput by remember(request) { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = {
+            passwordInput = ""
+            request.complete(null)
+        },
+        title = { Text(stringResource(R.string.password_recovery_unlock_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.password_recovery_unlock_prompt),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Field(
+                    label = stringResource(R.string.password_recovery_account_password_label),
+                    value = passwordInput,
+                    tag = "password_recovery_unlock_input",
+                    secret = true,
+                    showSecretToggle = true,
+                    enabled = true,
+                ) { passwordInput = it }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val pwd = passwordInput
+                    passwordInput = ""
+                    request.complete(pwd)
+                },
+                enabled = passwordInput.isNotEmpty(),
+                modifier = Modifier.testTag("confirm_password_recovery_unlock"),
+            ) {
+                Text(stringResource(R.string.password_recovery_unlock_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                passwordInput = ""
+                request.complete(null)
+            }) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+    )
+}
+
+/**
+ * Lets an already unlocked device finish a staged password recovery update using the current account password.
+ *
+ * @param session Shared session view model owning encrypted recovery state and actions.
+ */
+@Composable
+internal fun PasswordRecoverySyncSection(session: SessionViewModel) {
+    if (session.localMode) return
+    var password by remember { mutableStateOf("") }
+    Text(stringResource(R.string.password_recovery_sync_help), style = MaterialTheme.typography.bodyMedium)
+    Field(
+        label = stringResource(R.string.password_recovery_account_password_label),
+        value = password, tag = "password_recovery_sync_password", secret = true,
+        showSecretToggle = true, enabled = !session.busy,
+    ) { password = it }
+    Button(
+        onClick = {
+            val entered = password
+            password = ""
+            session.unlockWithPasswordRecovery(entered)
+        },
+        enabled = !session.busy && password.isNotEmpty(),
+        modifier = Modifier.testTag("password_recovery_sync"),
+    ) { Text(stringResource(R.string.password_recovery_sync)) }
+}

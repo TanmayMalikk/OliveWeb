@@ -78,6 +78,12 @@ internal fun shouldBlankRecentPreview(protectionEnabled: Boolean, sensitive: Boo
 
 /**
  * Keeps FLAG_SECURE active whenever protected private UI, quick exit, or a recent-apps cover is displayed.
+ *
+ * @param protectionEnabled Whether screen capture protection is enabled in user settings.
+ * @param sensitive Whether sensitive private screens are currently visible.
+ * @param closingForQuickExit Whether the activity is currently tearing down after a Quick Exit.
+ * @param privacyCoverVisible Whether the recent-apps privacy overlay is currently displayed.
+ * @return `true` if `FLAG_SECURE` should be applied to the activity window.
  */
 internal fun shouldApplySecureWindowFlag(
     protectionEnabled: Boolean,
@@ -88,6 +94,10 @@ internal fun shouldApplySecureWindowFlag(
 
 /**
  * Registers system screen-capture callbacks only while the activity is started and protection is enabled.
+ *
+ * @param activityStarted Whether the activity is currently in the started lifecycle state.
+ * @param protectionEnabled Whether screen capture protection is enabled.
+ * @return `true` if screenshot and screen-recording callbacks should be registered.
  */
 internal fun shouldRegisterScreenCaptureCallbacks(
     activityStarted: Boolean,
@@ -434,6 +444,11 @@ class OliveActivity : FragmentActivity() {
         session.recordingStopped()
     }
 
+    /**
+     * Responds to an Android screenshot or screen-recording event by recording audit state and enforcing cover locks.
+     *
+     * @param kind Capture mechanism label (`"Screenshot"` or `"ScreenRecording"`).
+     */
     private fun handleScreenCaptureDetected(kind: String) {
         if (!screenCaptureProtectionEnabled) return
         val wasSensitive = session.sensitive
@@ -452,6 +467,13 @@ class OliveActivity : FragmentActivity() {
         }
     }
 
+    /**
+     * Switches the Android launcher icon and alias once the activity has stopped and is not inside a system handoff.
+     *
+     * @param cover Configured cover app ([CoverType]).
+     * @param role Active account role controlling whether cover switching applies.
+     * @param screen Current navigation screen to ensure transitional states do not trigger launcher churn.
+     */
     private fun applyStoppedCoverLauncher(cover: CoverType, role: AccountRole, screen: SessionScreen) {
         if (!activityStopped || systemHandoffActive() || screen == SessionScreen.Loading || screen == SessionScreen.StorageError) return
         runCatching { CoverLauncher.apply(this, cover, role) }
@@ -546,11 +568,11 @@ class OliveActivity : FragmentActivity() {
         }
     }
 
-    /**
-     * Applies system bar contrast.
-     */
     private var appearanceDark = false
 
+    /**
+     * Configures edge-to-edge status and navigation bar contrast based on the active screen and theme polarity.
+     */
     private fun applySystemBarContrast() {
         val transparent = Color.TRANSPARENT
         val camera = session.screen == SessionScreen.Safe && session.page == SafePage.Camera
