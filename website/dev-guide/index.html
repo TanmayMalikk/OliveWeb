@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
             name="description"
-            content="A starter template for clear, searchable developer documentation."
+            content="Olive Branch Developer Guide covering architecture, setup, features, database schema, testing, and bug tracking documentation for CMPT 395."
     />
-    <title>DevGuide — Project documentation</title>
+    <title>Olive Branch Developer Guide</title>
     <link rel="stylesheet" href="./styles.css" />
     <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
@@ -21,26 +21,23 @@
             aria-label="Open documentation navigation"
             aria-expanded="false"
             aria-controls="sidebar"
+            title="Toggle sidebar"
     >
         <span></span><span></span><span></span>
     </button>
-    <a class="brand" href="#/overview" aria-label="DevGuide home">
-        <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
-        <span>DevGuide</span>
-    </a>
-    <span class="topbar-caption">Project documentation</span>
-    <a class="topbar-link" href="https://github.com/macewanCS/F26_D1">View source <span aria-hidden="true">↗</span></a>
+    <a class="brand" href="#/overview" aria-label="Olive Branch Developer Guide home">Olive Branch</a>
+    <span class="topbar-caption">Developer Guide</span>
+    <div class="topbar-actions">
+        <a class="topbar-link" href="https://github.com/macewanCS/F26_D1" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+    </div>
 </header>
 
 <div class="page-layout">
     <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
         <div class="sidebar-inner">
-            <p class="sidebar-label">DOCUMENTATION</p>
+            <p class="sidebar-label">Contents</p>
             <nav id="primary-nav"></nav>
-            <div class="sidebar-footer">
-                <span class="status-dot" aria-hidden="true"></span>
-                <span>Documentation starter</span>
-            </div>
+            <div class="sidebar-footer">CMPT 395 / F26_D1</div>
         </div>
     </aside>
 
@@ -48,7 +45,7 @@
         <div class="content-inner">
             <div class="breadcrumbs" id="breadcrumbs" aria-label="Breadcrumb"></div>
             <article id="article" class="markdown-body" aria-live="polite">
-                <p class="loading-message">Loading documentation…</p>
+                <p class="loading-message">Loading...</p>
             </article>
             <nav class="page-pagination" id="page-pagination" aria-label="Page navigation"></nav>
         </div>
@@ -56,7 +53,7 @@
 
     <aside class="toc-sidebar" aria-label="On this page">
         <div class="toc-inner">
-            <p class="toc-title">ON THIS PAGE</p>
+            <p class="toc-title">On this page</p>
             <nav id="table-of-contents"></nav>
         </div>
     </aside>
