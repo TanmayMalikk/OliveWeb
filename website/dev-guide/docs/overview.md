@@ -1,10 +1,10 @@
 # Olive Branch Developer Guide
 
 **Course.** CMPT 395, Fall 2026 (MacEwan University)  
-**Team Olive.** Lars Melax (Scrum Master), David Ademoyo (Back End Developer), Tanmay Malik (Backend, Frontend, UI/UX, QA, Architect), Richy Przybyla (Architect)  
+**Team Olive.** Lars Melax (Scrum Master), David Ademoyo (Back End Developer), Tanmay Malik (Full Stack), Richy Przybyla (Architect)  
 **Group Repository.** [https://github.com/macewanCS/F26_D1](https://github.com/macewanCS/F26_D1)
 
-> **AI Disclaimer.** AI was used to get started on the layout and formatting of these pages, while all content is human written.
+> **AI Disclaimer.** AI was used to establish layout and formatting foundations of these pages, all content is human written.
 
 ---
 
@@ -72,7 +72,7 @@ Common options leave dangerous gaps for someone in an unsafe home. Calling a hot
 | --- | --- | --- | --- | --- | --- | --- |
 | **Lars Melax** | Scrum Master | Informed | Informed | Informed | Informed | Informed |
 | **David Ademoyo** | Back End Developer | Informed | Informed | Responsible / Consulted | Responsible / Accountable | Responsible |
-| **Tanmay Malik** | Backend, Frontend, UI/UX, QA, Architect | Responsible / Accountable | Responsible / Accountable | Responsible / Accountable | Responsible / Consulted | Responsible / Accountable |
+| **Tanmay Malik** | Full Stack | Responsible / Accountable | Responsible / Accountable | Responsible / Accountable | Responsible / Consulted | Responsible / Accountable |
 | **Richy Przybyla** | Architect | Informed | Informed | Informed | Informed | Informed |
 
 Under Testing, Tanmay led overall QA, device UI testing, and project wide coverage, while David wrote tests covering the backend and security components he built.
