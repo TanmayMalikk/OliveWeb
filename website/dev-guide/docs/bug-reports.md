@@ -18,21 +18,21 @@ This section documents **35 bugs we found and fixed** (Bug 1 through Bug 35) acr
 | **Bug 8** | Users could not request staff help from older direct chats | Medium | Cloud Functions (`supportGroups.js`, `friendInvites.js`) |
 | **Bug 9** | The "Add people" contact picker did not open cleanly from Chat Info | Medium | Android (`ChatInfoScreen.kt`) |
 | **Bug 10** | Staff and admin accounts were restricted from using any email domain to sign in | Medium | Android & Cloud Functions (`UserProfile.kt`, `accountPolicy.js`, `accountStorage.js`, `adminAccounts.js`, `organizationAccounts.js`) |
-| **Bug 11** | Device verification errors were hidden during password recovery | Medium | Android (`OpaqueRecoveryRepository.kt`, `SessionPasswordRecovery.kt`) |
+| **Bug 11** | Device verification errors were hidden during password recovery | Medium | Android (`OpaqueRecoveryRepository.kt`, `SessionInfrastructure.kt`) |
 | **Bug 12** | Admin account deletion took too long and timed out | High | Cloud Functions & Android (`accountDeletion.js`, `UserProfile.kt`, `SessionOrganizationAccounts.kt`, `SessionInfrastructure.kt`) |
-| **Bug 13** | Voice call button stayed enabled in local mode and push service could crash without Firebase | High | Android (`ConversationScreen.kt`, `SessionViewModel.kt`, `OliveFirebaseMessagingService.kt`) |
-| **Bug 14** | Restore encrypted access prompt appeared even when password recovery was never set up | Medium | Android (`SessionAccountSettings.kt`, `SessionPasswordRecovery.kt`, `EncryptedAccessRecoveryController.kt`, `AppScreenNavigation.kt`) |
-| **Bug 15** | Repeated biometric prompts interrupted encrypted chat recovery | Medium | Android (`AccountRecoveryKeyDeviceProtector.kt`, `SecureChatRepository.kt`, `SessionAccountSettings.kt`) |
-| **Bug 16** | Refreshing an account keyset accidentally erased saved password recovery | High | Android & Firebase Rules (`AccountKeysetRepository.kt`, `firestore.rules`) |
-| **Bug 17** | Android password recovery bridge called wrong functions and rejected 64 byte keys | High | Android & Cloud Functions (`opaque.js`, `opaqueClientBridge.js`, `AndroidOpaqueClient.kt`, `AccountKeysetEnvelope.kt`) |
-| **Bug 18** | Finishing the walkthrough stayed on the last page and tour steps were out of order | Low | Android (`SessionNavigation.kt`, `AppScreenNavigation.kt`, `SafetyPlanScreen.kt`, `WalkthroughTourCatalog.kt`) |
-| **Bug 19** | Backup password recovery timed out on slower phones and showed the wrong error code | Medium | Android (`AndroidOpaqueClient.kt`, `SessionPasswordRecovery.kt`, `PasswordRecoverySection.kt`) |
+| **Bug 13** | Voice call button stayed enabled in local mode and push service could crash without Firebase | High | Android (`ConversationScreen.kt`, `SessionViewModel.kt`, `MessageSendWorker.kt`) |
+| **Bug 14** | Restore encrypted access prompt appeared even when password recovery was never set up | Medium | Android (`SessionAccountSettings.kt`, `SessionInfrastructure.kt`, `SessionViewModel.kt`, `AppScreenNavigation.kt`) |
+| **Bug 15** | Repeated biometric prompts interrupted encrypted chat recovery | Medium | Android (`AccountKeysetEnvelope.kt`, `SecureChatRepository.kt`, `SessionAccountSettings.kt`) |
+| **Bug 16** | Refreshing an account keyset accidentally erased saved password recovery | High | Android & Firebase Rules (`OpaqueRecoveryRepository.kt`, `firestore.rules`) |
+| **Bug 17** | Android password recovery bridge called wrong functions and rejected 64 byte keys | High | Android & Cloud Functions (`opaque.js`, `opaqueClientBridge.js`, `OpaqueRecoveryRepository.kt`, `AccountKeysetEnvelope.kt`) |
+| **Bug 18** | Finishing the walkthrough stayed on the last page and tour steps were out of order | Low | Android (`SessionNavigation.kt`, `AppScreenNavigation.kt`, `SafetyPlanScreen.kt`, `WalkthroughModels.kt`) |
+| **Bug 19** | Backup password recovery timed out on slower phones and showed the wrong error code | Medium | Android (`OpaqueRecoveryRepository.kt`, `SessionInfrastructure.kt`, `UserSettingsScreen.kt`) |
 | **Bug 20** | Password recovery server key reset on cold starts, breaking existing recoveries | High | Cloud Functions (`opaqueRecovery.js`) |
 | **Bug 21** | Enrolling or rotating password recovery overwrote the account keyset version | High | Cloud Functions & Firebase Rules (`opaqueRecovery.js`, `firestore.rules`) |
-| **Bug 22** | Android password recovery bridge did not wait for async JavaScript results | High | Android (`AndroidOpaqueClient.kt`) |
+| **Bug 22** | Android password recovery bridge did not wait for async JavaScript results | High | Android (`OpaqueRecoveryRepository.kt`) |
 | **Bug 23** | Recovered safety documents opened without their real names or file extensions | Medium | Android (`SafetyDocumentRepository.kt`, `EncryptedMediaTransferController.kt`, `SafetyDocumentController.kt`, `SafetyPlanScreen.kt`) |
 | **Bug 24** | Live location alert emails were blocked by database rules and had inaccurate start times | Medium | Firebase Rules, Android & Cloud Functions (`firestore.rules`, `LocationSharingRepository.kt`, `UserLocationController.kt`, `emailNotifications.js`, `emailService.js`) |
-| **Bug 25** | Text and buttons on several screens failed readability contrast standards | Medium | Android (`FitnessHistoryCharts.kt`, `ManualFoodEntryDialog.kt`, `DailyDigestCover.kt`, `NewsFeedComponents.kt`, `NewsFeedScreen.kt`) |
+| **Bug 25** | Text and buttons on several screens failed readability contrast standards | Medium | Android (`FitnessHistoryCharts.kt`, `ManualFoodEntryDialog.kt`, `DailyDigestCover.kt`, `NewsFeedScreen.kt`) |
 | **Bug 26** | Escalated admins could not open shared chat media, voice notes, or private notes | High | Android (`SafetyDocumentRepository.kt`, `SecureDocumentRepository.kt`, `SessionSecureSharing.kt`, `MediaUploadWorker.kt`) |
 | **Bug 27** | Live location map markers appeared in the wrong position and jumped during zoom | Medium | Android Assets (`assets/map/map.html`, `assets/map/map.js`) |
 | **Bug 28** | Safe App flashed for one frame before the PIN unlock animation played | Low | Android (`SessionInfrastructure.kt`, `SessionState.kt`, `AppScreenNavigation.kt`) |
@@ -140,7 +140,7 @@ This section documents **35 bugs we found and fixed** (Bug 1 through Bug 35) acr
 
 ### Bug 11. Device verification errors were hidden during password recovery
 - **Severity.** Medium | **Status.** Fixed
-- **Affected files.** `account/OpaqueRecoveryRepository.kt`, `ui/session/SessionPasswordRecovery.kt`
+- **Affected files.** `account/OpaqueRecoveryRepository.kt`, `ui/session/SessionInfrastructure.kt`
 - **What the bug was.** When Firebase App Check failed to verify the user's device during password recovery, the app showed a vague generic error instead of explaining that device verification failed.
 - **What caused it.** The recovery client called the server without checking the App Check token first or turning verification errors into a specific error type.
 - **How it was fixed.** Checked the App Check token before calling recovery endpoints, turned failures into a clear device verification error, and showed a helpful message to the user.
@@ -158,7 +158,7 @@ This section documents **35 bugs we found and fixed** (Bug 1 through Bug 35) acr
 
 ### Bug 13. Voice call button stayed enabled in local mode and push service could crash without Firebase
 - **Severity.** High | **Status.** Fixed
-- **Affected files.** `messaging/ConversationScreen.kt`, `navigation/SessionViewModel.kt`, `messaging/OliveFirebaseMessagingService.kt`
+- **Affected files.** `messaging/ConversationScreen.kt`, `navigation/SessionViewModel.kt`, `messaging/MessageSendWorker.kt`
 - **What the bug was.** In local or offline mode, chats still showed the voice call button and attempted to listen for call invites, and the push notification service could crash if triggered when Firebase was not initialized.
 - **What caused it.** Calling availability did not check whether the app was in local mode, the chat screen ignored the availability flag, and the messaging service did not verify that a Firebase app instance existed.
 - **How it was fixed.** Disabled calling availability in local mode, passed the availability flag to the chat screen, stopped listening for call invites when unavailable, and returned early in the push service if Firebase is not initialized.
@@ -167,7 +167,7 @@ This section documents **35 bugs we found and fixed** (Bug 1 through Bug 35) acr
 
 ### Bug 14. Restore encrypted access prompt appeared even when password recovery was never set up
 - **Severity.** Medium | **Status.** Fixed
-- **Affected files.** `ui/session/SessionAccountSettings.kt`, `ui/session/SessionPasswordRecovery.kt`, `navigation/EncryptedAccessRecoveryController.kt`, `navigation/AppScreenNavigation.kt`
+- **Affected files.** `ui/session/SessionAccountSettings.kt`, `ui/session/SessionInfrastructure.kt`, `navigation/SessionViewModel.kt`, `navigation/AppScreenNavigation.kt`
 - **What the bug was.** Users signing in on a new device without password recovery enabled still saw a prompt to restore encrypted chats and files, and trying to restore showed a misleading `"corrupted recovery package"` error.
 - **What caused it.** The app checked only whether encrypted chats or files existed, without checking if password recovery was actually enrolled, and treated all `"not found"` server errors as corrupted data.
 - **How it was fixed.** Added a readiness check (`canRecoverAccountKeyset`) before showing the restore prompt, mapped `"not enrolled"` and `"session expired"` errors to accurate messages, and displayed the specific error text in the result popup.
@@ -176,7 +176,7 @@ This section documents **35 bugs we found and fixed** (Bug 1 through Bug 35) acr
 
 ### Bug 15. Repeated biometric prompts interrupted encrypted chat recovery
 - **Severity.** Medium | **Status.** Fixed
-- **Affected files.** `security/AccountRecoveryKeyDeviceProtector.kt`, `messaging/SecureChatRepository.kt`, `ui/session/SessionAccountSettings.kt`
+- **Affected files.** `security/AccountKeysetEnvelope.kt`, `messaging/SecureChatRepository.kt`, `ui/session/SessionAccountSettings.kt`
 - **What the bug was.** Opening recovered encrypted chats repeatedly triggered phone biometric or lock screen prompts, and devices without biometrics struggled to unlock the local recovery key.
 - **What caused it.** The local Account Recovery Key always required biometric or device lock authentication, and recovered chat room keys were not saved to the current device's key list, forcing recovery again each time.
 - **How it was fixed.** Added an app managed Android Keystore option for the local recovery key so biometric prompts are not required, and saved recovered chat room keys per device so future opens work smoothly without repeating recovery.
@@ -185,7 +185,7 @@ This section documents **35 bugs we found and fixed** (Bug 1 through Bug 35) acr
 
 ### Bug 16. Refreshing an account keyset accidentally erased saved password recovery
 - **Severity.** High | **Status.** Fixed
-- **Affected files.** `account/AccountKeysetRepository.kt`, `firebase/firestore.rules`
+- **Affected files.** `account/OpaqueRecoveryRepository.kt`, `firebase/firestore.rules`
 - **What the bug was.** Resaving or refreshing an account's encryption keyset in Firestore wiped out the user's stored `passwordRecovery` field, breaking their ability to recover encrypted data with their password.
 - **What caused it.** The Android client wrote the keyset using a full document overwrite instead of merging fields, which deleted the server managed `passwordRecovery` field.
 - **How it was fixed.** Switched the Firestore write to merge fields instead of overwriting, and updated the security rules to allow timestamp only merge refreshes without touching `passwordRecovery`.
@@ -194,7 +194,7 @@ This section documents **35 bugs we found and fixed** (Bug 1 through Bug 35) acr
 
 ### Bug 17. Android password recovery bridge called wrong functions and rejected 64 byte keys
 - **Severity.** High | **Status.** Fixed
-- **Affected files.** `assets/opaque/opaque.js`, `functions/src/opaqueClientBridge.js`, `account/AndroidOpaqueClient.kt`, `security/AccountKeysetEnvelope.kt`
+- **Affected files.** `assets/opaque/opaque.js`, `functions/src/opaqueClientBridge.js`, `account/OpaqueRecoveryRepository.kt`, `security/AccountKeysetEnvelope.kt`
 - **What the bug was.** Setting up or unlocking OPAQUE password recovery on Android failed during registration or login and rejected valid export keys.
 - **What caused it.** The JavaScript bridge called outdated library function names (`createRegistrationRequest` and `finalizeRegistrationRequest`), formatted the base64url export key as a byte array, and the envelope validator only accepted 32 byte keys even though OPAQUE produces 64 byte keys.
 - **How it was fixed.** Updated the bridge to call `startRegistration` and `finishRegistration`, passed the export key directly as base64url, decoded it properly on Android, and updated the envelope to accept both 32 byte and 64 byte keys.
@@ -203,7 +203,7 @@ This section documents **35 bugs we found and fixed** (Bug 1 through Bug 35) acr
 
 ### Bug 18. Finishing the walkthrough stayed on the last page and tour steps were out of order
 - **Severity.** Low | **Status.** Fixed
-- **Affected files.** `ui/session/SessionNavigation.kt`, `navigation/AppScreenNavigation.kt`, `safetyplan/SafetyPlanScreen.kt`, `walkthrough/WalkthroughTourCatalog.kt`
+- **Affected files.** `ui/session/SessionNavigation.kt`, `navigation/AppScreenNavigation.kt`, `safetyplan/SafetyPlanScreen.kt`, `walkthrough/WalkthroughModels.kt`
 - **What the bug was.** Completing the guided walkthrough left users on the final toured page instead of taking them home, several tour steps appeared out of natural order, and scrolling in the Safety Plan tour unexpectedly switched tabs.
 - **What caused it.** Finishing the tour only dismissed the popup instead of navigating home, the step list placed items like Quick Exit and Safety Plan tabs out of sequence, and scroll actions forced the Primary tab back on.
 - **How it was fixed.** Added `completeWalkthroughTour()` to return users cleanly to Safe App Home on completion, reordered the Android tour items to match the screen layout, and stopped scroll steps from changing the active Safety Plan tab.
@@ -212,7 +212,7 @@ This section documents **35 bugs we found and fixed** (Bug 1 through Bug 35) acr
 
 ### Bug 19. Backup password recovery timed out on slower phones and showed the wrong error code
 - **Severity.** Medium | **Status.** Fixed
-- **Affected files.** `account/AndroidOpaqueClient.kt`, `ui/session/SessionPasswordRecovery.kt`, `account/PasswordRecoverySection.kt`
+- **Affected files.** `account/OpaqueRecoveryRepository.kt`, `ui/session/SessionInfrastructure.kt`, `account/UserSettingsScreen.kt`
 - **What the bug was.** Starting password recovery on slower devices failed before the local crypto module finished loading, and common problems like a dropped connection or wrong password showed an `"unsupported device (OPK-01)"` message.
 - **What caused it.** The app only waited 2.5 seconds for the WebAssembly crypto runtime to start, and network, expired session, and runtime failures fell through to the generic `OPK-01` error.
 - **How it was fixed.** Increased the startup wait time to 5 seconds, mapped network, invalid user, expired session, and crypto runtime errors to clear messages, and reworded the setup prompts so users know to enter their account password.
@@ -239,7 +239,7 @@ This section documents **35 bugs we found and fixed** (Bug 1 through Bug 35) acr
 
 ### Bug 22. Android password recovery bridge did not wait for async JavaScript results
 - **Severity.** High | **Status.** Fixed
-- **Affected files.** `account/AndroidOpaqueClient.kt`
+- **Affected files.** `account/OpaqueRecoveryRepository.kt`
 - **What the bug was.** Running OPAQUE cryptographic operations inside Android's hidden `WebView` failed because the native app received an empty or unresolved result before the calculation finished.
 - **What caused it.** Android's `evaluateJavascript` returns right away and does not automatically wait for background JavaScript promises to finish.
 - **How it was fixed.** Updated the bridge to run each async call under a unique request ID, save the finished result in `WebView` memory, poll until it resolves or times out, and delete the temporary result immediately afterward.
@@ -266,7 +266,7 @@ This section documents **35 bugs we found and fixed** (Bug 1 through Bug 35) acr
 
 ### Bug 25. Text and buttons on several screens failed readability contrast standards
 - **Severity.** Medium | **Status.** Fixed
-- **Affected files.** `fitness/FitnessHistoryCharts.kt`, `fitness/ManualFoodEntryDialog.kt`, `news/DailyDigestCover.kt`, `news/NewsFeedComponents.kt`, `news/NewsFeedScreen.kt`
+- **Affected files.** `fitness/FitnessHistoryCharts.kt`, `fitness/ManualFoodEntryDialog.kt`, `news/DailyDigestCover.kt`, `news/NewsFeedScreen.kt`
 - **What the bug was.** Several labels, news filter buttons, food entry hints, and dark card fitness metrics had poor color contrast or tiny text, making them difficult to read and failing WCAG/APCA accessibility standards.
 - **What caused it.** Dark plum text was placed on dark fitness cards, low contrast `DarkOlive` and hardcoded gray colors were used on light chips and inputs, and some toggles used small `11sp` to `12sp` text inside short `28dp` buttons.
 - **How it was fixed.** Added a lighter `FatPlumLight` color for dark fitness cards, switched unselected news chips and toggles to high contrast `Ink`, used the accessible `Muted` hint color, increased small label sizes to `13sp` and toggle heights to `34dp`, and added automated contrast tests.

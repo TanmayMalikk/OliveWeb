@@ -22,7 +22,7 @@ UI screens never import storage or network code directly. The `:checkArchitectur
 | Subsystem | What It Handles |
 | --- | --- |
 | **Login & Lock Gate** | Firebase Auth, 4 to 6 digit PIN and Android Keystore checks, OPAQUE account recovery, and idle auto lock. |
-| **Disguises & Routing** | Active cover UI (**Olive Fitness** or **Daily Digest**), secret trigger phrase or gesture detection, and launcher switching (`olive_fitness`, `ui_daily_digest`, `olive_branch`, `olive_tree`). |
+| **Disguises & Routing** | Active cover UI (**Olive Fitness** or **Daily Digest**), secret trigger phrase or gesture detection, and launcher aliases (`.FitnessLauncher`, `.NewsLauncher`, `.BranchLauncher`, `.TreeLauncher`). |
 | **Local Vault & Media Storage** | `EncryptedVault`, on phone image and video shrinking, WorkManager offline sync queues, and Cloudflare R2 encrypted uploads. |
 | **Encrypted Messaging & Support** | Encrypted Firestore chats (`DIRECT`, `GROUP`, `SUPPORT`), voice notes, LiveKit voice calls, and Safe Contact sharing. |
 
@@ -89,7 +89,7 @@ The Olive Branch Android app defines its Material 3 light and dark appearance to
 - **Shrinking Photos and Videos on Phone.** Before encryption, `OnDeviceMediaPreprocessor` resizes images up to `2048 px` (keeping PNG transparency) and converts video to H.264/AAC MP4 up to `1920 x 1080` at `30 fps` and `10 Mbps`, keeping temporary files in app private no backup storage until they are deleted.
 - **Sharing, Leaving Groups & File Access.** Client side encryption protects stored Firestore items and Cloudflare R2 files, and removing a Safe Contact or closing a Staff consultation deletes their wrapped keys. However, conversation removal alone does not guarantee file revocation. The backend checks `files/{fileId}.allowed_users` before issuing a new download ticket, a previously issued URL has its own expiry, and previously decrypted copies cannot be recalled. Leaving a group chat removes the member and their device room keys (passing ownership or closing an empty chat), though it does not rotate future room text keys.
 - **Non E2EE Backend Data.** Account profile and history JSON (`accounts/{uid}/profile.json` and `accounts/{uid}/history/*`) can be read by our trusted backend, and the Olive Fitness AI coach sends questions and fitness context to Cloud Functions and Gemini.
-- **Password Recovery Limits.** Enrolling OPAQUE password recovery (`opaqueRecovery.js`) keeps passwords and raw recovery keys off the server, locks unlock attempts after `5` tries in `15` minutes (`5` minute single use sessions), and uses a two step update (`15` minute window for stale edits) so losing connection mid password change does not lock out backups.
+- **Password Recovery Limits.** Enrolling OPAQUE password recovery (`opaqueRecovery.js`) verifies the recovery exchange without receiving the plaintext password or raw recovery keys, while Firebase Authentication handles sign-in separately. It locks unlock attempts after `5` tries in `15` minutes (`5` minute single use sessions), and uses a two step update (`15` minute window for stale edits) so losing connection mid password change does not lock out backups.
 
 ---
 
@@ -147,6 +147,6 @@ See [Android App Classes & Functions](#/android-api) for the complete per file c
 
 ## Naming & Code Conventions
 
-- **Kotlin source files.** `PascalCase.kt` (such as `SessionViewModel.kt`, `OliveNotificationManager.kt`).
+- **Kotlin source files.** `PascalCase.kt` (such as `SessionViewModel.kt`, `LocalNotificationEventHandler.kt`).
 - **Android XML resources.** `snake_case.xml` (such as `safe_contact.xml`, `ui_text_1.xml`, `fitness_cover.xml`).
 - **Cloud Functions and VoIP Modules.** Feature scoped CommonJS modules under `functions/src/` re exported with stable names in `functions/index.js`, and modular handlers under `website/voip-library/src/`.

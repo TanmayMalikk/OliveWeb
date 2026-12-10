@@ -112,6 +112,17 @@ const mobileMedia = window.matchMedia("(max-width: 680px)");
 let mermaidInitialized = false;
 let loadedSlug = null;
 let tocObserver = null;
+let currentRenderToken = 0;
+
+if ("scrollRestoration" in history) {
+  history.scrollRestoration = "manual";
+}
+
+function scrollPageToTop() {
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+}
 
 function renderNavigation(activeSlug) {
   let currentSection = "";
@@ -211,8 +222,16 @@ function setActiveTocLink(headingId) {
     link.classList.toggle("active", matches);
     if (matches) activeLink = link;
   }
-  if (activeLink) {
-    activeLink.scrollIntoView({ block: "nearest" });
+  if (activeLink && tableOfContents.clientHeight > 0) {
+    const linkTop = activeLink.offsetTop;
+    const linkBottom = linkTop + activeLink.offsetHeight;
+    const viewTop = tableOfContents.scrollTop;
+    const viewBottom = viewTop + tableOfContents.clientHeight;
+    if (linkTop < viewTop) {
+      tableOfContents.scrollTop = linkTop;
+    } else if (linkBottom > viewBottom) {
+      tableOfContents.scrollTop = linkBottom - tableOfContents.clientHeight;
+    }
   }
 }
 
@@ -734,6 +753,7 @@ function renderApiReference(page, data) {
 }
 
 async function renderPage() {
+  const renderToken = ++currentRenderToken;
   const [slug, headingId] = window.location.hash.replace(/^#\/?/, "").split("#");
   const currentSlug = slug || "overview";
 
@@ -749,36 +769,49 @@ async function renderPage() {
     if (headingId) {
       scrollToHeading(headingId);
     } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollPageToTop();
     }
     setSidebarOpen(false);
     return;
   }
 
+  if (document.activeElement && pagination.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
+
+  loadedSlug = null;
   disconnectTocObserver();
   renderNavigation(page.slug);
   breadcrumbs.innerHTML = `<span>Docs</span><span aria-hidden="true">/</span><span>${page.sectionNumber}. ${page.section}</span><span aria-hidden="true">/</span><strong>${page.number} ${page.title}</strong>`;
   document.title = `${page.title} | Olive Branch Developer Guide`;
   article.innerHTML = '<p class="loading-message">Loading documentation...</p>';
   tableOfContents.innerHTML = "";
+  pagination.innerHTML = "";
+  if (!headingId) {
+    scrollPageToTop();
+  }
 
   try {
     const response = await fetch(page.file);
+    if (renderToken !== currentRenderToken) return;
     if (!response.ok) {
       throw new Error(`Could not load ${page.file}: ${response.status} ${response.statusText}`);
     }
     const isApiPage = page.type === "api";
     if (isApiPage) {
       const data = await response.json();
+      if (renderToken !== currentRenderToken) return;
       renderApiReference(page, data);
     } else {
       if (!window.marked) {
         throw new Error("The Markdown renderer did not load. Check your internet connection.");
       }
       const markdown = await response.text();
+      if (renderToken !== currentRenderToken) return;
       article.innerHTML = window.marked.parse(markdown);
       wrapTables(article);
       await renderMermaidDiagrams();
+      if (renderToken !== currentRenderToken) return;
     }
 
     stripManualHeadingNumbers(article);
@@ -789,14 +822,19 @@ async function renderPage() {
     loadedSlug = page.slug;
     renderTableOfContents(page.slug, "h2, h3");
     renderPagination(pageIndex);
-    setupTocScrollSpy("h2[id], h3[id]");
 
     if (headingId) {
       scrollToHeading(headingId);
+      setupTocScrollSpy("h2[id], h3[id]");
     } else {
-      window.scrollTo({ top: 0, behavior: "auto" });
+      scrollPageToTop();
+      setupTocScrollSpy("h2[id], h3[id]");
+      requestAnimationFrame(() => {
+        if (renderToken === currentRenderToken) scrollPageToTop();
+      });
     }
   } catch (error) {
+    if (renderToken !== currentRenderToken) return;
     loadedSlug = null;
     console.error(error);
     article.innerHTML = `
@@ -830,8 +868,21 @@ menuToggle.addEventListener("click", () => {
 mobileMedia.addEventListener("change", syncSidebarToggleState);
 backdrop.addEventListener("click", () => setSidebarOpen(false));
 sidebar.addEventListener("click", (event) => {
-  if (event.target.closest("a")) setSidebarOpen(false);
+  const link = event.target.closest("a");
+  if (!link) return;
+  if (link.getAttribute("href") === window.location.hash) {
+    scrollPageToTop();
+  }
+  setSidebarOpen(false);
 });
+const brandLink = document.querySelector(".brand");
+if (brandLink) {
+  brandLink.addEventListener("click", () => {
+    if (brandLink.getAttribute("href") === window.location.hash) {
+      scrollPageToTop();
+    }
+  });
+}
 window.addEventListener("hashchange", renderPage);
 
 renderPage();

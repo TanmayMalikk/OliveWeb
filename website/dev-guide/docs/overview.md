@@ -4,6 +4,8 @@
 **Team Olive.** Lars Melax (Scrum Master), David Ademoyo (Back End Developer), Tanmay Malik (Backend, Frontend, UI/UX, QA, Architect), Richy Przybyla (Architect)  
 **Group Repository.** [https://github.com/macewanCS/F26_D1](https://github.com/macewanCS/F26_D1)
 
+> **AI Disclaimer.** AI was used to get started on the layout and formatting of these pages, while all content is human written.
+
 ---
 
 ## Abstract

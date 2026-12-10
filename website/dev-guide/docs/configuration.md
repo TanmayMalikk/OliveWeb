@@ -1,73 +1,74 @@
 # Configuration & Deployment
 
-Olive Branch separates build time public configuration from runtime server secrets across the Android app, Cloud Functions, Firebase security rules, and the VoIP signaling API.
+Olive Branch keeps public Android app keys separate from server secrets across the Android build, Cloud Functions, Firebase security rules, and the VoIP server.
 
 ---
 
-## Android Build Configuration
+## Android Build Settings
 
-### `local.properties` (Git Ignored)
+### `local.properties` (Not Tracked in Git)
 
-Stored at the repository root and read by `app/build.gradle.kts`.
+Lives in the repo root and is read by `app/build.gradle.kts`.
 
-| Property | Required | Description | Default / Example |
+| Property | Needed For | What It Sets | Example |
 | --- | --- | --- | --- |
-| `sdk.dir` | Yes | Local Android SDK path (forward slashes on Windows) | `C:/Users/<name>/AppData/Local/Android/Sdk` |
-| `GEOAPIFY_API_KEY` | Release | Geoapify key for address autocomplete and reverse geocoding (`[A-Za-z0-9_-]*`) | `""` (empty in local dev if unused) |
-| `MAPBOX_ACCESS_TOKEN` | Release | Mapbox public token for live map and navigation (`[A-Za-z0-9._-]*`) | `""` |
-| `REALTIME_DATABASE_URL` | Cloud RTDB | HTTPS Firebase Realtime Database URL | `https://olive-21239-default-rtdb.firebaseio.com` |
-| `VOIP_API_BASE_URL` | VoIP | HTTPS VoIP API origin (or `http://10.0.2.2:3000` for emulator) | `https://voip.yourolivebranch.ca` |
-| `UPDATE_MANIFEST_URL` | No | HTTPS endpoint for signed APK update checks | `https://yourolivebranch.ca/api/android/releases/latest` |
+| `sdk.dir` | All builds | Path to your local Android SDK (use forward slashes on Windows) | `C:/Users/<name>/AppData/Local/Android/Sdk` |
+| `GEOAPIFY_API_KEY` | Release builds | Geoapify key for address search and reverse lookup | `""` (leave blank locally if unused) |
+| `MAPBOX_ACCESS_TOKEN` | Release builds | Mapbox public token for the map and turn by turn directions | `""` |
+| `REALTIME_DATABASE_URL` | Cloud RTDB | Firebase Realtime Database URL | `https://olive-21239-default-rtdb.firebaseio.com` |
+| `VOIP_API_BASE_URL` | Voice calls | Live VoIP server URL (or `http://10.0.2.2:3000` on an emulator) | `https://voip.yourolivebranch.ca` |
+| `UPDATE_MANIFEST_URL` | Optional | HTTPS endpoint for signed APK update checks | `https://yourolivebranch.ca/api/android/releases/latest` |
 
-### `keystore.properties` (Release Signing, Git Ignored)
+### `keystore.properties` (Release Signing, Not Tracked in Git)
 
-Required by `:app:verifyReleaseConfiguration` before running `:app:assembleRelease`.
+Checked by `:app:verifyReleaseConfiguration` before `:app:assembleRelease` builds a release APK.
 
-| Property | Description |
+| Property | What It Sets |
 | --- | --- |
-| `storeFile` | Path to the `.jks` release keystore |
-| `storePassword` | Keystore password |
-| `keyAlias` | Signing key alias (`olive-release`) |
-| `keyPassword` | Key alias password |
+| `storeFile` | Path to the `.jks` signing keystore |
+| `storePassword` | Password for the keystore |
+| `keyAlias` | Signing key name (`olive-release`) |
+| `keyPassword` | Password for that key |
 
-### Gradle Build Properties and Environment Variables
+### Gradle Flags and App Resources
 
-| Flag / Env Var | Description |
+| Flag / Setting | What It Does |
 | --- | --- |
-| `-PoliveLocalTest=true` | Skips `com.google.gms.google-services` so tests run locally without `google-services.json`. |
-| `-PoliveDeviceCoverage=true` | Turns on JaCoCo device coverage instrumentation on `debug` APK builds. |
-| `OLIVE_VERSION_CODE` / `OLIVE_VERSION_NAME` | Overrides Android `versionCode` and `versionName` (`vMajor.Minor.Revision.Build`, for example `v1.0.0.0` = `100000000`). |
-| `screen_capture_protection_enabled` (`res/values/booleans.xml`) | Default resource toggle for screen capture blocking and recent app preview blanking (defaults to `false`. Users can toggle it per account in Privacy settings). |
+| `-PoliveLocalTest=true` | Skips `google-services.json` so unit tests run locally offline. |
+| `-PoliveDeviceCoverage=true` | Turns on JaCoCo code coverage when running tests on an Android emulator. |
+| `OLIVE_VERSION_CODE` / `OLIVE_VERSION_NAME` | Overrides the Android app version code and name (`vMajor.Minor.Revision.Build`, such as `v1.0.0.0` = `100000000`). |
+| `screen_capture_protection_enabled` (`res/values/booleans.xml`) | Default screenshot and screen recording toggle (defaults to `false`, and users can turn it on or off per account in Settings). |
 
 ---
 
-## Hostinger VoIP Service Deployment
+## Hostinger VoIP Server Hosting
 
-Olive Branch hosts the Node.js 22 VoIP token and signaling service on Hostinger.
+The Node.js 22 VoIP call server runs on Hostinger.
 
-| Public Domain | Root Directory | Build Command | Entry File | Routes Served |
+| Domain | Folder | Build Step | Start File | Routes |
 | --- | --- | --- | --- | --- |
 | `voip.yourolivebranch.ca` | `website/voip-library` | None | `src/start.js` | `/health`, `/auth/verify`, `/api/calls*`, `/calls/token`, `/calls/end`, `/notifications/*` |
 
 ---
 
-## Cloud Functions & Firebase Configuration (`functions/`, `firebase/`)
+## Cloud Functions & Firebase Secrets (`functions/`, `firebase/`)
 
-### Server Secrets and Environment
+### Server Secrets and Environment Settings
 
-Configured via Firebase Functions secrets and environment variables (never committed to Git).
+Stored in Firebase Functions secrets and environment settings (never checked into Git).
 
-| Secret / Variable | Used By | Purpose |
+| Secret / Variable | Used In | What It Does |
 | --- | --- | --- |
-| Cloudflare R2 Credentials (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`) | `mediaTickets.js`, `accountDeletion.js` | Short lived R2 upload and download links and object cleanup |
-| `SMTP_USER` / `SMTP_PASS` (+ SMTP host/port) | `emailService.js`, `emailNotifications.js` | Hostinger SMTP credentials for opt in email alerts (skipped cleanly if absent) |
-| `STRIPE_SECRET_KEY` / Webhook / Price Config | `fitnessAiBilling.js` | CAD `$5.99/week` Fitness AI Coach subscription checkout and customer portal |
-| `GEMINI_API_KEY` | `fitnessAi.js` | Server side Gemini API calls for the Olive Fitness AI coach |
-| FatSecret API Credentials | `nutritionFoods.js` | Server side food and nutrition search proxy |
+| `OPAQUE_SERVER_SETUP` | `opaqueRecovery.js` | Saved OPAQUE server key for password recovery (keep this fixed so existing recovery backups keep working) |
+| Cloudflare R2 Keys (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`) | `mediaTickets.js`, `accountDeletion.js` | Used to create short lived R2 upload/download links and delete files when an account is removed |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | `emailService.js`, `emailNotifications.js` | Hostinger email server login and sender address for opt in email alerts (skipped safely if not set) |
+| `FITNESS_STRIPE_SECRET_KEY` | `fitnessAiBilling.js` | Stripe key for the `CAD $5.99/week` Fitness AI Coach subscription and billing portal |
+| `FITNESS_GEMINI_API_KEY` | `fitnessAi.js` | Server key for Gemini replies inside the Olive Fitness AI coach |
+| `FATSECRET_CLIENT_ID`, `FATSECRET_CLIENT_SECRET` | `nutritionFoods.js` | Credentials for food and nutrition search in the fitness cover |
 
-### Deployment Rule for Cloud Functions
+### Deploying Cloud Functions Safely
 
-Deploy Cloud Functions individually by function name so teammates' parallel changes are not overwritten.
+Deploy one Cloud Function at a time so you do not overwrite a teammate's changes.
 
 ```bash
 firebase deploy --only functions:<functionName>
@@ -75,32 +76,33 @@ firebase deploy --only functions:<functionName>
 
 ---
 
-## VoIP API Configuration (`website/voip-library/`)
+## VoIP Server Settings (`website/voip-library/`)
 
-| Variable | Required | Description |
+| Variable | Needed? | What It Sets |
 | --- | --- | --- |
 | `FIREBASE_DATABASE_URL` | Yes | Firebase Realtime Database URL for `calls` and `users/{uid}/fcmTokens` |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Hostinger | Full Firebase Admin SDK service account JSON stored in secret settings (`GOOGLE_APPLICATION_CREDENTIALS` supported locally) |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | On Hostinger | Full Firebase Admin service account JSON (`GOOGLE_APPLICATION_CREDENTIALS` works locally) |
 | `LIVEKIT_URL` | Yes | LiveKit Cloud WebSocket URL (`wss://...`) |
 | `LIVEKIT_API_KEY` | Yes | LiveKit project API key |
-| `LIVEKIT_API_SECRET` | Yes | LiveKit API secret used to sign 1 hour room scoped JWTs on the server |
-| `VOIP_API_PORT` / `VOIP_API_HOST` | No | Local listener overrides (defaults to `3000` / `0.0.0.0`. Hostinger injects `PORT` automatically) |
+| `LIVEKIT_API_SECRET` | Yes | LiveKit secret used by the server to create 1 hour call room tokens |
+| `VOIP_API_PORT` / `VOIP_API_HOST` | No | Local port and host (defaults to `3000` and `0.0.0.0`. Hostinger passes `PORT` on its own) |
+| `FIREBASE_CALLS_PATH` / `FIREBASE_USERS_PATH` | No | Optional Realtime Database folder names (default to `calls` and `users`) |
 
 ---
 
-## Local vs. Production Behavior
+## Local Testing vs. Live App Behavior
 
-| Aspect | Local / Test Mode | Production Mode |
+| Area | Local / Test Mode | Live Production Mode |
 | --- | --- | --- |
-| **Accounts and Vaults** | Android runs local `EncryptedVault` without `google-services.json` (`-PoliveLocalTest=true`). | Firebase Auth, Storage, Firestore, and Cloud Functions across Android clients. |
-| **Firebase Emulators** | Rule and callable tests in `firebase/` run against local Firestore (`8180`), RTDB (`9100`), and Storage (`9199`) emulators. | Live Firebase project (`olive-21239`) with Android Play Integrity App Check. |
-| **Trash Retention** | Local and automated test runs expire trashed notes after short test windows. | Cloud synced private entries follow account retention rules. |
-| **Email and Push Delivery** | Missing SMTP settings log `"skipped"` without failing account actions. FCM needs real Firebase tokens. | Hostinger SMTP sends opt in emails. FCM sends data only call invites and sync alerts. |
+| **Accounts and Vaults** | Runs locally with `EncryptedVault` and no `google-services.json` (`-PoliveLocalTest=true`). | Uses Firebase Auth, Storage, Firestore, and Cloud Functions across real devices. |
+| **Firebase Emulators** | Rule and backend tests in `firebase/` run against local Firestore (`8180`), RTDB (`9100`), and Storage (`9199`) emulators. | Runs against the live Firebase project (`olive-21239`) with Android Play Integrity checks. |
+| **Trash Retention** | Automated test runs clear trashed notes after short test delays. | Cloud synced notes and incidents follow normal account trash rules. |
+| **Email and Push Alerts** | Missing email settings log `"skipped"` without breaking sign ups or alerts. Push tests need real FCM tokens. | Hostinger SMTP sends opt in emails, and FCM sends silent call invites and sync alerts. |
 
 ---
 
-## Troubleshooting
+## Common Setup Fixes
 
-- **App Check errors on Android debug builds.** Check Logcat for the current emulator's `Firebase App Check debug token` and register it in the Firebase Console. New emulator instances generate new tokens.
-- **Windows PowerShell blocks `npm` / `npx` `.ps1` shims.** Call `npm.cmd` / `npx.cmd`, or run `powershell -ExecutionPolicy Bypass -File .\scripts\Test-All.ps1 ...`.
-- **Windows Store `python.exe` stub exits with code `9009`.** Put a full Python 3 installation ahead of `%LOCALAPPDATA%\Microsoft\WindowsApps` on `PATH` (handled automatically in `scripts/Test-All.ps1`).
+- **App Check errors on a debug phone or emulator.** Look for `Firebase App Check debug token` in Logcat and add that token in the Firebase Console. Every new emulator gets a fresh debug token.
+- **Windows PowerShell blocks `npm` or `npx`.** Run `npm.cmd` or `npx.cmd` instead, or run `powershell -ExecutionPolicy Bypass -File .\scripts\Test-All.ps1 ...`.
+- **Windows Store `python.exe` stub exits with code `9009`.** Put a real Python 3 install before `%LOCALAPPDATA%\Microsoft\WindowsApps` in your `PATH` (`scripts/Test-All.ps1` does this automatically).
