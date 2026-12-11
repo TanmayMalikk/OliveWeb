@@ -86,3 +86,20 @@ it("serves the release manifest and redirects downloads only to a validated APK"
   upstream.mockResolvedValueOnce(new Response(null, { status: 404 }));
   expect((await get("/api/android/releases/latest")).status).toBe(503);
 });
+
+it("serves the developer guide at /dev with its own policy and keeps it out of search engines", async () => {
+  const page = await get("/dev/");
+  expect(page.status).toBe(200);
+  expect(page.headers.get("content-type")).toContain("text/html");
+  expect(page.headers.get("x-robots-tag")).toContain("noindex");
+  const policy = page.headers.get("content-security-policy");
+  expect(policy).toContain("script-src 'self' https://cdn.jsdelivr.net");
+  expect(policy).not.toContain("unsafe-eval");
+  expect(policy).toContain("frame-ancestors 'none'");
+  expect((await get("/dev")).status).toBe(301);
+  const data = await get("/dev/docs/1-start-here/1.1-overview.md");
+  expect(data.status).toBe(200);
+  expect((await get("/dev/docs/missing.md")).status).toBe(404);
+  // The main site keeps its strict policy and does not allow the guide's script host.
+  expect((await get("/manifest.webmanifest")).headers.get("content-security-policy")).not.toContain("cdn.jsdelivr.net");
+});

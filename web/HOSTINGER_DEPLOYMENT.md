@@ -12,6 +12,12 @@ The main website serves all browser pages from one build:
 - `https://yourolivebranch.ca/` — cover apps and private user entry
 - `https://yourolivebranch.ca/get` — downloads and installation help
 - `https://yourolivebranch.ca/admin` — staff and administrator workspace
+- `https://yourolivebranch.ca/dev` — developer guide (static pages from `website/dev-guide`)
+
+The developer guide needs no separate app. `npm run build` copies `website/dev-guide` into `dist/dev`,
+and the server serves it at `/dev` with its own Content Security Policy (it loads the Markdown and diagram
+renderers from `cdn.jsdelivr.net`) and a `noindex` header. If the repository's `website` folder is not present
+during the Hostinger build, the build prints a warning and `/dev` returns 404.
 
 Delete the old `get.` and `admin.` Hostinger apps after the main deployment is
 working. Do not set `VITE_SITE_MODE`; the URL path now chooses the page.

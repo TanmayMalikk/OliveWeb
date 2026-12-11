@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node server/developmentServer.mjs",
     "security:check": "node scripts/check-public-secrets.mjs",
-    "build": "npm run security:check && npm run qr:generate && tsc -b && vite build",
+    "build": "npm run security:check && npm run qr:generate && tsc -b && vite build && node scripts/copy-dev-guide.mjs",
     "qr:generate": "node scripts/generate-download-qr.mjs",
     "postinstall": "npm run build",
     "start": "node server/productionServer.mjs",

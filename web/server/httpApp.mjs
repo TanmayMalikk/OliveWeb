@@ -1,7 +1,17 @@
 // Web visitors: defines site routes, response headers, and API endpoints.
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import express from "express";
-import { contentSecurityPolicy, publicPageNonce } from "./pageSecurity.mjs";
+import { contentSecurityPolicy, devGuideContentSecurityPolicy, publicPageNonce } from "./pageSecurity.mjs";
 import siteConfig from "../site.config.json" with { type: "json" };
+
+// The developer guide is served at /dev. A production build copies it to dist/dev; otherwise it is read
+// straight from the repository so development and tests work without a build.
+const devGuideDirectory = [
+  resolve(import.meta.dirname, "../dist/dev"),
+  resolve(import.meta.dirname, "../../website/dev-guide"),
+].find((directory) => existsSync(resolve(directory, "index.html")));
+const isDevGuidePath = (path) => path === "/dev" || path.startsWith("/dev/");
 
 const ANDROID_STORAGE_PREFIX =
   "/v0/b/olive-21239.firebasestorage.app/o/public%2Fandroid%2F";
@@ -88,7 +98,10 @@ export function createServerApp({ development = false } = {}) {
       headers["Cross-Origin-Opener-Policy"] = "same-origin";
     }
     res.set(headers);
-    if (!development) {
+    if (isDevGuidePath(req.path)) {
+      res.set("X-Robots-Tag", "noindex, nofollow");
+      if (!development) res.set("Content-Security-Policy", devGuideContentSecurityPolicy());
+    } else if (!development) {
       res.locals.publicAdNonce = publicPageNonce(req.path);
       res.set("Content-Security-Policy", contentSecurityPolicy(res.locals.publicAdNonce));
     }
@@ -252,5 +265,7 @@ export function createServerApp({ development = false } = {}) {
       });
     }
   });
+  if (devGuideDirectory) app.use("/dev", express.static(devGuideDirectory, { maxAge: "5m" }));
+  app.use("/dev", (_req, res) => res.status(404).type("text/plain").send("Not found"));
   return app;
 }
