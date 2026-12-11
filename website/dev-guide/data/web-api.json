@@ -53,18 +53,18 @@
               "badges": [
                 "function"
               ],
-              "description": "Only signed Olive APKs in the public release folder can be returned by the public updater API.",
+              "description": "Validates the Android release manifest, including package name, version, file size, and SHA-256 field. Returns the validated release or null if the metadata is invalid.",
               "syntax": "export function validateAndroidRelease(value)",
               "params": [
                 {
                   "name": "value",
                   "type": "Any",
                   "defaultValue": "",
-                  "description": ""
+                  "description": "Parsed contents of the release manifest."
                 }
               ],
-              "returnType": "Inferred",
-              "returns": ""
+              "returnType": "Object | null",
+              "returns": "The validated release object, or `null` when the manifest is invalid."
             },
             {
               "entryKind": "function",

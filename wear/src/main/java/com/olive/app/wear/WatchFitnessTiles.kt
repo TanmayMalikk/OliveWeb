@@ -70,10 +70,10 @@ class OliveActivityTileService : Material3TileService() {
 }
 
 /**
- * Computes activity tile layout for this material scope.
+ * Builds the activity tile layout, with step progress toward the goal, from a [WatchTileSnapshot].
  *
- * @param data Data supplied to [activityTileLayout].
- * @return The resulting [LayoutElement] for activity tile layout.
+ * @param data Activity snapshot used to render the watch tile.
+ * @return The layout element for the activity tile.
  */
 internal fun MaterialScope.activityTileLayout(data: WatchTileSnapshot): LayoutElement {
     val progress = (data.steps.toFloat() / data.stepGoal).coerceIn(0f, 1f)

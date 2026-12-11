@@ -869,6 +869,7 @@ function decorateApiEntries(container) {
     card.append(header);
 
     let descriptionDone = false;
+    let returnLine = null;
     for (let i = 0; i < body.length; i += 1) {
       const node = body[i];
       if (node === signatureNode) {
@@ -907,7 +908,7 @@ function decorateApiEntries(container) {
         line.className = "api-returns-line";
         const typeHtml = returns ? ` <code>${formatCodeTokens(returns)}</code>.` : "";
         line.innerHTML = `<strong>Returns</strong>${typeHtml} ${text && text.tagName === "P" ? text.innerHTML : ""}`;
-        card.append(line);
+        returnLine = line;
         if (text && text.tagName === "P") {
           text.remove();
           i += 1;
@@ -921,6 +922,7 @@ function decorateApiEntries(container) {
       }
       card.append(node);
     }
+    if (returnLine) card.append(returnLine);
   }
 
   // Group each file or class with its entries, like the sections of the older API pages.
