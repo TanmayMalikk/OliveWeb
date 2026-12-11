@@ -1,4 +1,4 @@
-// All account roles: defines private account activity records.
+// Defines private account activity records.
 package com.olive.app.data.account
 
 import android.util.Log
@@ -36,8 +36,7 @@ data class HistoryRecord(val category: String, val id: String, val json: String)
  * Keep the machine timestamp for sorting and add an ISO value humans can read in Firebase Storage.
  *
  * @receiver The JSON object containing the stored fields.
- * @param name Field, key, or display name.
- * @param value Input value to store, parse, or format.
+ * @param name Name of the epoch field. The ISO companion is written under this name plus "Iso".
  * @return The same JSON object with the epoch and ISO timestamp fields set.
  */
 private fun JSONObject.putReadableTime(name: String, value: Long) =
@@ -50,7 +49,7 @@ object PrivateEntryKindSerializer : KSerializer<PrivateEntryKind> {
     /**
      * Serializes the entry kind by name.
      *
-     * @param encoder The serialization encoder that receives the value.
+     * @param encoder Encoder that writes the entry kind as a string.
      * @param value The note or incident category to encode.
      */
     override fun serialize(encoder: Encoder, value: PrivateEntryKind) =
@@ -59,7 +58,7 @@ object PrivateEntryKindSerializer : KSerializer<PrivateEntryKind> {
     /**
      * Deserializes the entry kind, falling back to [PrivateEntryKind.Note].
      *
-     * @param decoder The serialization decoder that supplies the stored value.
+     * @param decoder Decoder that reads the stored entry kind string.
      * @return The decoded entry type, defaulting to Note when the stored name is unknown.
      */
     override fun deserialize(decoder: Decoder): PrivateEntryKind =
@@ -69,7 +68,7 @@ object PrivateEntryKindSerializer : KSerializer<PrivateEntryKind> {
 @Serializable(with = PrivateEntryKindSerializer::class)
 enum class PrivateEntryKind { Note, Incident }
 
-// TESTING: 10 seconds; change to 30.days.inWholeMilliseconds for 30 days.
+// 10 seconds. Change to 30.days.inWholeMilliseconds for 30 days.
 val PRIVATE_ENTRY_TRASH_RETENTION_MS = 10.seconds.inWholeMilliseconds
 
 @Serializable
@@ -79,18 +78,18 @@ data class PrivateEntryEdit(
     val changes: List<FieldChange> = emptyList(),
 ) {
     /**
-     * Account: Converts this record into JSON.
+     * Converts this edit into a JSON object with a readable timestamp.
      *
-     * @return JSON object representing to JSON.
+     * @return JSON object with the edit fields and a readable timestamp.
      */
     fun toJson(): JSONObject = encodeToJsonObject().putReadableTime("timestamp", timestamp)
 
     companion object {
         /**
-         * Rebuilds this activity record from its saved JSON fields.
+         * Reads an edit from JSON. The timestamp field is required.
          *
-         * @param value Input value to store, parse, or format.
-         * @return Parsed instance constructed from the JSON data.
+         * @param value JSON object holding the saved edit fields.
+         * @return Edit decoded from the saved fields.
          */
         fun fromJson(value: JSONObject): PrivateEntryEdit {
             value.getLong("timestamp")
@@ -120,9 +119,9 @@ data class PrivateEntry(
     val purgedAt: Long? = null,
 ) {
     /**
-     * Account: Converts this record into JSON.
+     * Converts this entry into JSON with readable timestamps, and deletion or purge times when set.
      *
-     * @return JSON object representing to JSON.
+     * @return JSON object with the entry fields and readable timestamps.
      */
     fun toJson(): JSONObject =
         copy(attachmentIds = attachmentIds.distinct()).encodeToJsonObject()
@@ -135,10 +134,10 @@ data class PrivateEntry(
 
     companion object {
         /**
-         * Rebuilds this activity record from its saved JSON fields.
+         * Reads an entry from JSON. The ID and body fields are required, and attachments and coordinates are normalized.
          *
-         * @param value Input value to store, parse, or format.
-         * @return Parsed instance constructed from the JSON data.
+         * @param value JSON object holding the saved entry fields.
+         * @return Entry decoded with blank attachments and non-finite coordinates removed.
          */
         fun fromJson(value: JSONObject): PrivateEntry {
             value.getString("id")
@@ -164,9 +163,8 @@ data class PrivateEntry(
 /**
  * Calculates elapsed time without letting Long boundary values wrap around.
  *
- * @param timestamp Epoch timestamp in milliseconds.
- * @param now Current epoch timestamp in milliseconds.
- * @return The computed elapsed since numeric value.
+ * @param timestamp Earlier time, in epoch milliseconds, to measure from.
+ * @param now Later time, in epoch milliseconds, to measure to.
  */
 private fun elapsedSince(timestamp: Long, now: Long): Long {
     if (now <= timestamp) return 0L
@@ -177,8 +175,7 @@ private fun elapsedSince(timestamp: Long, now: Long): Long {
  * Returns true after a trashed entry reaches the deletion limit.
  *
  * @receiver The trashed private entry whose retention period is checked.
- * @param now Current epoch timestamp in milliseconds.
- * @return The resulting trash expired.
+ * @param now Reference time in epoch milliseconds, defaulting to the system clock.
  */
 fun PrivateEntry.trashExpired(now: Long = System.currentTimeMillis()) =
     deletedAt?.let { elapsedSince(it, now) >= PRIVATE_ENTRY_TRASH_RETENTION_MS } == true
@@ -187,8 +184,7 @@ fun PrivateEntry.trashExpired(now: Long = System.currentTimeMillis()) =
  * Calculates how many full days remain before a trashed entry is deleted.
  *
  * @receiver The trashed private entry whose retention period is checked.
- * @param now Current epoch timestamp in milliseconds.
- * @return The computed trash days remaining numeric value.
+ * @param now Reference time in epoch milliseconds, defaulting to the system clock.
  */
 fun PrivateEntry.trashDaysRemaining(now: Long = System.currentTimeMillis()): Int {
     val deleted = deletedAt ?: return 0
@@ -200,8 +196,7 @@ fun PrivateEntry.trashDaysRemaining(now: Long = System.currentTimeMillis()): Int
  * Calculates the remaining trash time for the live countdown.
  *
  * @receiver The trashed private entry whose retention period is checked.
- * @param now Current epoch timestamp in milliseconds.
- * @return The computed trash seconds remaining numeric value.
+ * @param now Reference time in epoch milliseconds for the countdown.
  */
 fun PrivateEntry.trashSecondsRemaining(now: Long = System.currentTimeMillis()): Int {
     val deleted = deletedAt ?: return 0
@@ -213,24 +208,24 @@ fun PrivateEntry.trashSecondsRemaining(now: Long = System.currentTimeMillis()): 
 @Serializable
 data class FieldChange(val field: String, val before: String = "", val after: String = "") {
     /**
-     * Account: Converts this record into JSON.
+     * Converts this field change into a JSON object.
      *
-     * @return JSON object representing to JSON.
+     * @return JSON object with the field name, before value, and after value.
      */
     fun toJson(): JSONObject = encodeToJsonObject()
 
     companion object {
         /**
-         * Rebuilds this account record from protected JSON data.
+         * Reads a field change from JSON.
          *
-         * @param value Input value to store, parse, or format.
-         * @return Parsed instance constructed from the JSON data.
+         * @param value JSON object holding the saved field change.
+         * @return Field change decoded from the saved fields.
          */
         fun fromJson(value: JSONObject): FieldChange = value.decodeJsonObject()
     }
 }
 
-// Private account activity lives in the encrypted device vault; secrets are described, never copied in.
+// Private account activity lives in the encrypted device vault. Secrets are described, never copied in.
 @Serializable
 data class SettingsEvent(
     val id: String = UUID.randomUUID().toString(),
@@ -240,18 +235,18 @@ data class SettingsEvent(
     val changes: List<FieldChange> = emptyList(),
 ) {
     /**
-     * Converts this account record into protected JSON data.
+     * Converts this settings event into JSON with a readable timestamp.
      *
-     * @return JSON object representing to JSON.
+     * @return JSON object with the event fields and a readable timestamp.
      */
     fun toJson(): JSONObject = encodeToJsonObject().putReadableTime("timestamp", timestamp)
 
     companion object {
         /**
-         * Rebuilds this account record from protected JSON data.
+         * Reads a settings event from JSON. The ID and timestamp fields are required.
          *
-         * @param value Input value to store, parse, or format.
-         * @return Parsed instance constructed from the JSON data.
+         * @param value JSON object holding the saved settings event.
+         * @return Settings event decoded from the saved fields.
          */
         fun fromJson(value: JSONObject): SettingsEvent {
             value.getString("id")
@@ -270,18 +265,18 @@ data class TriggerEvent(
     val lastResult: String = "No PIN attempt",
 ) {
     /**
-     * Converts this account record into protected JSON data.
+     * Converts this trigger event into JSON with a readable timestamp.
      *
-     * @return JSON object representing to JSON.
+     * @return JSON object with the trigger fields and a readable timestamp.
      */
     fun toJson(): JSONObject = encodeToJsonObject().putReadableTime("timestamp", timestamp)
 
     companion object {
         /**
-         * Rebuilds this activity record from its saved JSON fields.
+         * Reads a trigger event from JSON. The ID and timestamp fields are required.
          *
-         * @param value Input value to store, parse, or format.
-         * @return Parsed instance constructed from the JSON data.
+         * @param value JSON object holding the saved trigger event.
+         * @return Trigger event decoded from the saved fields.
          */
         fun fromJson(value: JSONObject): TriggerEvent {
             value.getString("id")
@@ -293,18 +288,10 @@ data class TriggerEvent(
 
 /**
  * Changes are recorded field by field so the history can show old and new values clearly.
- *
- * @param before Before supplied to [profileChanges].
- * @param after After supplied to [profileChanges].
- * @return List of resulting profile changes items.
  */
 fun profileChanges(before: UserProfile, after: UserProfile): List<FieldChange> = buildList {
     /**
      * Records a setting only when the old and new values differ.
-     *
-     * @param field Field supplied to [changed].
-     * @param old Old supplied to [changed].
-     * @param new New supplied to [changed].
      */
     fun changed(field: String, old: String, new: String) {
         if (old != new) add(FieldChange(field, old, new))
@@ -346,8 +333,7 @@ fun profileChanges(before: UserProfile, after: UserProfile): List<FieldChange> =
         /**
          * Formats the summary shown by account storage.
          *
-         * @param contacts Collection of contact records.
-         * @return The resulting summary.
+         * @param contacts Safe contacts to format into the history summary.
          */
         fun summary(contacts: List<SafeContact>) = contacts.joinToString("; ") {
             "${it.name}: ${it.details}${if (it.safeToStay) " (Safe to stay)" else ""}${if (it.linkedUid.isNotBlank()) " (Linked chat account)" else ""}"
@@ -356,7 +342,7 @@ fun profileChanges(before: UserProfile, after: UserProfile): List<FieldChange> =
     }
 }
 
-// All account roles: loads and saves Firebase account profiles.
+// Loads and saves Firebase account profiles.
 
 // Real accounts use Firebase Auth, while each user's private profile gets its own Storage file.
 class FirebaseAccountRepository(
@@ -369,16 +355,13 @@ class FirebaseAccountRepository(
     /**
      * Change this path together with firebase/storage.rules and its tests.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting profile object.
+     * @param uid UID of the account whose profile file is addressed.
      */
     private fun profileObject(uid: String) = storage.reference.child("accounts/$uid/profile.json")
     /**
      * Returns the Firebase Storage folder used by this account's history.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param category Category supplied to [historyFolder].
-     * @return The resulting history folder.
+     * @param uid UID of the account whose history folder is addressed.
      */
     private fun historyFolder(uid: String, category: String) =
         storage.reference.child("accounts/$uid/history/$category")
@@ -386,10 +369,9 @@ class FirebaseAccountRepository(
     /**
      * Change this alias only with an account migration or existing usernames will stop signing in.
      *
-     * @param username Account username.
-     * @param password Account password string.
-     * @param role Account role determining workspace permissions.
-     * @return The resulting [AccountIdentity] instance.
+     * @param username Username to register, validated and normalized before use.
+     * @param password Password for the new account, checked against the username.
+     * @param role Role of the new account. Only USER and SAFE_CONTACT are allowed here.
      */
     override suspend fun create(
         username: String,
@@ -418,12 +400,11 @@ class FirebaseAccountRepository(
     }
 
     /**
-     * Account: Authenticates the account.
+     * Authenticates the account.
      *
-     * @param username Account username.
-     * @param password Account password string.
-     * @param role Account role determining workspace permissions.
-     * @return The resulting [AccountIdentity] instance.
+     * @param username Username or organization login identifier entered for sign in.
+     * @param password Password entered for sign in.
+     * @param role Role the account must have. It selects the sign in email.
      */
     override suspend fun authenticate(
         username: String,
@@ -434,7 +415,7 @@ class FirebaseAccountRepository(
         val user = try {
             auth.signInWithEmailAndPassword(primary, password).await().user
         } catch (primaryError: Exception) {
-            // Staff and admin email sign-ins can use their protected organization username as an alias.
+            // Staff and admin email sign ins can use their protected organization username as an alias.
             if (role in setOf(AccountRole.STAFF, AccountRole.ADMIN)) {
                 val result = functions.getHttpsCallable("resolveOrganizationLogin")
                     .call(mapOf("identifier" to username.trim().lowercase(), "role" to role.name))
@@ -443,7 +424,7 @@ class FirebaseAccountRepository(
                 if (alias.isBlank()) throw primaryError
                 auth.signInWithEmailAndPassword(alias, password).await().user
             } else {
-                // Accounts created before role aliases existed used the User domain; keep those logins working during migration.
+                // Accounts created before role aliases existed used the User domain. Keep those logins working during migration.
                 if (role == AccountRole.USER) throw primaryError
                 auth.signInWithEmailAndPassword(AccountPolicy.legacyUserEmail(username), password)
                     .await().user
@@ -454,7 +435,7 @@ class FirebaseAccountRepository(
             auth.signOut()
             error("This account is registered under a different account type.")
         }
-        // Sign-in has already succeeded. Refreshing the older email alias must not block access if that optional update fails.
+        // Sign in has already succeeded. Refreshing the older email alias must not block access if that optional update fails.
         if (role in setOf(AccountRole.STAFF, AccountRole.ADMIN)) {
             runCatching {
                 functions.getHttpsCallable("restoreOrganizationLoginAlias").call().await()
@@ -467,10 +448,9 @@ class FirebaseAccountRepository(
     }
 
     /**
-     * Loads the signed-in account profile from this repository.
+     * Loads the stored profile for this identity, or returns null when none exists.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @return The resulting [UserProfile], or `null` if unavailable.
+     * @param identity Identity whose UID must match the signed in Firebase user.
      */
     override suspend fun profile(identity: AccountIdentity): UserProfile? {
         check(auth.currentUser?.uid == identity.uid) { "Sign in again before syncing" }
@@ -501,8 +481,8 @@ class FirebaseAccountRepository(
     /**
      * Uploads the latest account profile to Firebase.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details.
+     * @param identity Identity whose UID and username must match the current Firebase session.
+     * @param profile Profile to encode as JSON and upload.
      */
     override suspend fun saveProfile(identity: AccountIdentity, profile: UserProfile) {
         check(auth.currentUser?.uid == identity.uid) { "Sign in again before syncing" }
@@ -521,8 +501,7 @@ class FirebaseAccountRepository(
     /**
      * One object per event avoids overwriting another device's history.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param record Record supplied to [saveHistoryRecord].
+     * @param identity Identity that owns the history record.
      */
     override suspend fun saveHistoryRecord(identity: AccountIdentity, record: HistoryRecord) {
         check(auth.currentUser?.uid == identity.uid)
@@ -541,10 +520,9 @@ class FirebaseAccountRepository(
     }
 
     /**
-     * Loads private activity-history records for this account.
+     * Loads private activity history records for this account.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @return List of resulting history records items.
+     * @param identity Identity whose history folders are listed.
      */
     override suspend fun historyRecords(identity: AccountIdentity): List<HistoryRecord> {
         check(auth.currentUser?.uid == identity.uid)
@@ -567,9 +545,7 @@ class FirebaseAccountRepository(
     /**
      * Replaces the Firebase password after the current password is confirmed.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param currentPassword Current password supplied to [changePassword].
-     * @param newPassword New password supplied to [changePassword].
+     * @param identity Identity whose password is changed. Its UID must match the current user.
      */
     override suspend fun changePassword(
         identity: AccountIdentity,
@@ -590,15 +566,11 @@ class FirebaseAccountRepository(
     }
 
     /**
-     * Account: Authenticates the accountd uid.
-     *
-     * @return The resulting authenticated user ID string, or `null` when unavailable.
+     * Returns the authenticated account UID.
      */
     override fun authenticatedUid(): String? = auth.currentUser?.uid
     /**
      * Checks the username and password, then returns the matching account.
-     *
-     * @return The resulting authenticated username string, or `null` when unavailable.
      */
     override fun authenticatedUsername(): String? =
         auth.currentUser?.displayName?.takeIf(InputPolicy::validExistingUsername)
@@ -606,8 +578,6 @@ class FirebaseAccountRepository(
 
     /**
      * Returns the authenticated role.
-     *
-     * @return The resulting [AccountRole], or `null` if unavailable.
      */
     override suspend fun authenticatedRole(): AccountRole? {
         val claim = auth.currentUser?.getIdToken(false)?.await()?.claims?.get("role")
@@ -615,12 +585,12 @@ class FirebaseAccountRepository(
     }
 
     /**
-     * Account: Signs out the current account.
+     * Signs out the current account.
      */
     override fun signOut() = auth.signOut()
 
     /**
-     * Records this Android installation for cross-device sign-in notifications.
+     * Records this Android installation for cross device sign in notifications.
      *
      * @param deviceId The ID of the device participating in the operation.
      * @param registerOnly Whether the request should only register this device.
@@ -633,10 +603,6 @@ class FirebaseAccountRepository(
 
     /**
      * Converts a stored activity JSON record into short text suitable for the history screen.
-     *
-     * @param category Category supplied to [readableHistory].
-     * @param raw Raw supplied to [readableHistory].
-     * @return The resulting readable history string.
      */
     private fun readableHistory(category: String, raw: String): String {
         val value = JSONObject(raw)
@@ -650,19 +616,12 @@ class FirebaseAccountRepository(
 
     /**
      * Converts account profile details into the JSON saved in protected storage.
-     *
-     * @return The resulting JSON metadata.
      */
     private fun jsonMetadata() = StorageMetadata.Builder().setContentType("application/json")
         .setCustomMetadata("schemaVersion", "2").setCustomMetadata("format", "pretty-json").build()
 
     /**
      * Uploads profile JSON only when its content changed.
-     *
-     * @param reference Reference supplied to [rewriteIfNeeded].
-     * @param current Current supplied to [rewriteIfNeeded].
-     * @param readable Readable supplied to [rewriteIfNeeded].
-     * @param limit Limit supplied to [rewriteIfNeeded].
      */
     private suspend fun rewriteIfNeeded(
         reference: StorageReference,
@@ -686,62 +645,55 @@ class FirebaseAccountRepository(
     }
 }
 
-// All account roles: loads and saves account profiles.
+// Loads and saves account profiles.
 
 // The UI talks to this one doorway whether accounts are local test accounts or real Firebase accounts.
 interface AccountRepository {
     /**
      * Creates a new account with the selected role.
      *
-     * @param username Account username.
-     * @param password Account password string.
-     * @param role Account role determining workspace permissions.
-     * @return The resulting [AccountIdentity] instance.
+     * @param username Username for the new account.
+     * @param password Password for the new account.
+     * @param role Role assigned to the new account.
      */
     suspend fun create(username: String, password: String, role: AccountRole): AccountIdentity
     /**
      * Signs in with the supplied username and password.
      *
-     * @param username Account username.
-     * @param password Account password string.
-     * @param role Account role determining workspace permissions.
-     * @return The resulting [AccountIdentity] instance.
+     * @param username Username or login identifier entered for sign in.
+     * @param password Password entered for sign in.
+     * @param role Role the account must have.
      */
     suspend fun authenticate(username: String, password: String, role: AccountRole): AccountIdentity
     /**
-     * Loads the signed-in account profile from this repository.
+     * Loads the stored profile for the signed in account.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @return The resulting [UserProfile], or `null` if unavailable.
+     * @param identity Identity whose UID must match the signed in Firebase user.
      */
     suspend fun profile(identity: AccountIdentity): UserProfile?
     /**
      * Saves the account profile in the selected account repository.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details.
+     * @param identity Identity that owns the profile being saved.
+     * @param profile Profile to save. Its username must match the identity.
      */
     suspend fun saveProfile(identity: AccountIdentity, profile: UserProfile)
     /**
      * Adds one account activity record to storage.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param record Record supplied to [saveHistoryRecord].
+     * @param identity Identity that owns the history record.
      */
     suspend fun saveHistoryRecord(identity: AccountIdentity, record: HistoryRecord)
     /**
      * Loads the private activity history saved for this account.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @return List of resulting history records items.
+     * @param identity Identity whose history records are loaded.
      */
     suspend fun historyRecords(identity: AccountIdentity): List<HistoryRecord>
     /**
      * Re-encrypts this account after its password changes.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param currentPassword Current password supplied to [changePassword].
-     * @param newPassword New password supplied to [changePassword].
+     * @param identity Identity whose password is changed.
      */
     suspend fun changePassword(
         identity: AccountIdentity,
@@ -751,24 +703,18 @@ interface AccountRepository {
 
     /**
      * Confirms that the supplied password belongs to this account ID.
-     *
-     * @return The resulting authenticated user ID string, or `null` when unavailable.
      */
     fun authenticatedUid(): String?
     /**
-     * Returns the normalized username of the signed-in account.
-     *
-     * @return The resulting authenticated username string, or `null` when unavailable.
+     * Returns the normalized username of the signed in account.
      */
     fun authenticatedUsername(): String?
     /**
      * Returns the authenticated role.
-     *
-     * @return The resulting [AccountRole], or `null` if unavailable.
      */
     suspend fun authenticatedRole(): AccountRole? = null
     /**
-     * Records one device sign-in for cross-device security alerts.
+     * Records one device sign in for cross device security alerts.
      *
      * @param deviceId The ID of the device participating in the operation.
      * @param registerOnly Whether the request should only register this device.
@@ -780,17 +726,17 @@ interface AccountRepository {
     fun signOut()
 }
 
-// Only a revision counter is stored here; profile and history contents stay in their protected Storage files.
+// Only a revision counter is stored here. Profile and history contents stay in their protected Storage files.
 internal class AccountSyncRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
 ) {
     /**
      * Watches one account marker and lets the session reload the matching Storage files.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param onChange Callback invoked when the value or observed state changes.
-     * @param onError Callback invoked when an error occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param uid UID of the account whose sync marker is watched.
+     * @param onChange Called each time the account sync marker changes.
+     * @param onError Called when the marker listener reports a Firestore error.
+     * @return Subscription that stops the account sync listener.
      */
     fun observe(uid: String, onChange: () -> Unit, onError: (Exception) -> Unit): ChatSubscription {
         val listener = firestore.collection("accountSync").document(uid)
@@ -803,7 +749,7 @@ internal class AccountSyncRepository(
     /**
      * Raises the marker after a successful profile or history upload.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid UID of the account whose sync marker is raised.
      */
     suspend fun notifyChanged(uid: String) {
         firestore.collection("accountSync").document(uid).set(

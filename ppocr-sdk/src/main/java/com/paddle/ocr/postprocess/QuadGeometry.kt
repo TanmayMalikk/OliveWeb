@@ -21,7 +21,7 @@ internal object QuadGeometry {
     /**
      * Computes order minimum area rect points.
      *
-     * @param points Collection of points values to process.
+     * @param points Four corner points of a rectangle, in any order.
      * @return List of resulting order minimum area rect points items.
      */
     fun orderMinAreaRectPoints(points: Array<Point>): List<Point> {

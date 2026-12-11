@@ -1,4 +1,4 @@
-// Safe contacts: shows the user’s shared safety information to a safe contact.
+// Shows the user’s shared safety information to a safe contact.
 package com.olive.app.ui.users.safecontact
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -64,10 +64,10 @@ import java.io.File
 
 
 /**
- * Safe-contact accounts use a connection-focused dashboard and can open only records explicitly shared with them.
+ * Safe contact accounts use a connection-focused dashboard and can open only records explicitly shared with them.
  *
  * @param session Shared session view model owning application state and actions.
- * @param exit Action or callback executed for exit.
+ * @param exit Called to leave the safe contact area.
  * @param guideTopicId The optional walkthrough topic selected for this screen.
  */
 @Composable
@@ -85,7 +85,7 @@ internal fun SafeContactArea(session: SessionViewModel, exit: () -> Unit, guideT
     AnimatedContent(
         session.page, label = "safe contact page",
         transitionSpec = { fadeIn(tween(180)).togetherWith(fadeOut(tween(120))) }) { page ->
-        // Opens the selected trusted-contact dashboard section.
+        // Opens the selected trusted contact dashboard section.
         when (page) {
             SafePage.Home -> SafeContactHome(session)
             SafePage.Messages -> MessagesScreen(session, exit)
@@ -326,7 +326,7 @@ internal fun SharedEntryViewer(session: SessionViewModel) {
             openedAttachment = null
             session.messages.closeSharedPrivateEntry()
         },
-        properties = DialogProperties(usePlatformDefaultWidth = false) // Allows full-screen
+        properties = DialogProperties(usePlatformDefaultWidth = false) // Allows full screen
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -412,11 +412,9 @@ internal fun SharedEntryViewer(session: SessionViewModel) {
 }
 
 /**
- * Shows one decrypted incident value as a familiar read-only form field inside chat.
+ * Shows one decrypted incident value as a familiar read only form field inside chat.
  *
  * @param label Accessible label or display caption.
- * @param value Input value to store, parse, or format.
- * @param minLines Minimum lines supplied to [SharedIncidentField].
  */
 @Composable
 private fun SharedIncidentField(label: String, value: String, minLines: Int = 1) {
@@ -430,7 +428,7 @@ private fun SharedIncidentField(label: String, value: String, minLines: Int = 1)
     )
 }
 
-// Safe contacts: shows shared user details on safe-contact cards.
+// Shows shared user details on safe contact cards.
 
 
 /**
@@ -495,10 +493,6 @@ internal fun SafeContactIdentityCard(profile: UserProfile, onClick: () -> Unit) 
  * Safe contact dashboard cards shows this safe contact action card view so the user can view its details and use its actions.
  *
  * @param label Accessible label or display caption.
- * @param description Description supplied to [SafeContactActionCard].
- * @param icon Icon supplied to [SafeContactActionCard].
- * @param tag Tag supplied to [SafeContactActionCard].
- * @param badgeCount Badge count supplied to [SafeContactActionCard].
  * @param onClick Callback invoked when the control is activated.
  * @param modifier Compose modifier applied to the root layout.
  */
@@ -553,8 +547,6 @@ internal fun SafeContactActionCard(
  * Safe contact dashboard cards shows this safe contact profile row view so the user can view its details and use its actions.
  *
  * @param label Accessible label or display caption.
- * @param value Input value to store, parse, or format.
- * @param icon Icon supplied to [SafeContactProfileRow].
  */
 @Composable
 internal fun SafeContactProfileRow(label: String, value: String, icon: ImageVector) {

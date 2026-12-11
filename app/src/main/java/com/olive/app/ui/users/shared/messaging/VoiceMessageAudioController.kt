@@ -125,7 +125,7 @@ internal class VoiceRecording(private val context: Context) {
     }.onFailure { discard() }.isSuccess
 
     /**
-     * Stops active recording and returns the completed draft file if non-empty.
+     * Stops active recording and returns the completed draft file if non empty.
      *
      * @return Recorded draft [File] when capture succeeded, or `null` otherwise.
      */

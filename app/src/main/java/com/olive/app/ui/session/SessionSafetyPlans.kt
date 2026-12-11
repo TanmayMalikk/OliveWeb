@@ -1,4 +1,4 @@
-// Signed-in users: controls safety-plan access, editing, sharing, and sync.
+// Controls safety plan access, editing, sharing, and sync.
 package com.olive.app.ui.session
 
 import kotlin.time.Duration.Companion.milliseconds
@@ -59,7 +59,7 @@ internal data class SafetyPlansUiState(
     val available: Boolean = true,
 )
 
-// Private presentation state is cleared on exit; captured local writes finish without reopening a private screen.
+// Private presentation state is cleared on exit. Captured local writes finish without reopening a private screen.
 internal class SessionSafetyPlans(
     private val runtime: SessionRuntime,
     repositoryFactory: () -> SafetyPlanRepository = { SafetyPlanRepository() },
@@ -93,9 +93,9 @@ internal class SessionSafetyPlans(
     private var uiStateSnapshot by mutableStateOf(uiStateFlow.value)
 
     /**
-     * Atomically updates the UI state flow and updates the local state snapshot.
+     * Replaces the UI state flow value and the local state snapshot together.
      *
-     * @param transform State reducer transforming current state.
+     * @param transform Function that computes the new state from the current one.
      */
     private inline fun updateUiState(transform: (SafetyPlansUiState) -> SafetyPlansUiState) {
         uiStateSnapshot = uiStateFlow.updateAndGet(transform)
@@ -155,8 +155,6 @@ internal class SessionSafetyPlans(
 
     /**
      * Loads cached access lists.
-     *
-     * @param actor Actor supplied to [loadCachedAccessLists].
      */
     private suspend fun loadCachedAccessLists(actor: String) {
         val revision = availabilityRevision.takeUnless { savingAvailability }
@@ -168,9 +166,7 @@ internal class SessionSafetyPlans(
     }
 
     /**
-     * Allows plan work only while the signed-in role is on a screen that may use safety plans.
-     *
-     * @return The resulting authorized.
+     * Allows plan work only while the signed in role is on a screen that may use safety plans.
      */
     private fun authorized() = runtime.enrollment != null &&
             ((runtime.state.accountRole in setOf(
@@ -183,18 +179,14 @@ internal class SessionSafetyPlans(
     /**
      * Rejects old background results after the account, plan owner, or screen session changes.
      *
-     * @param actor Actor supplied to [current].
-     * @param owner Owner supplied to [current].
-     * @param token Authentication, push notification, or session token.
-     * @return The resulting current.
+     * @param token Session epoch captured when the background request started.
      */
     private fun current(actor: String, owner: String, token: Int) =
         authorized() && runtime.coverAccountId == actor && activeOwner == owner && generation == token
 
     /**
-     * Clears private plan data when its screen closes; a different screen cannot clear the active one.
+     * Clears private plan data when its screen closes. A different screen cannot clear the active one.
      *
-     * @param screenLease Optional screen lease supplied to [close].
      * @param preserveAdminIndex Whether to preserve admin index.
      */
     fun close(screenLease: Any? = null, preserveAdminIndex: Boolean = false) {
@@ -235,10 +227,8 @@ internal class SessionSafetyPlans(
     /**
      * Checks access, loads or creates the selected plan, queues cloud sync, and ignores stale results.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param ownerName Owner name supplied to [open].
-     * @param defaults Key-value mapping of defaults entries.
-     * @param screenLease Screen lease supplied to [open].
+     * @param ownerUid UID of the account that owns the plan.
+     * @param defaults Default field values used when no saved plan exists.
      */
     suspend fun open(
         ownerUid: String,
@@ -328,8 +318,7 @@ internal class SessionSafetyPlans(
     /**
      * Applies an allowed field change locally and saves it for background sync.
      *
-     * @param key Lookup key or cryptographic key.
-     * @param value Input value to store, parse, or format.
+     * @param key Plan field name to update.
      */
     fun edit(key: String, value: String) {
         val old = plan ?: return
@@ -344,8 +333,8 @@ internal class SessionSafetyPlans(
     /**
      * Resolves a sync conflict by keeping either the local text or the newer server text.
      *
-     * @param key Lookup key or cryptographic key.
-     * @param keepMine Whether to keep mine.
+     * @param key Plan field name with the sync conflict.
+     * @param keepMine Whether to keep the local text rather than the server text.
      */
     fun resolve(key: String, keepMine: Boolean) {
         val old = plan ?: return
@@ -392,8 +381,6 @@ internal class SessionSafetyPlans(
 
     /**
      * Requests or ends staff help for the account owner's safety plan.
-     *
-     * @param stop Whether to apply stop.
      */
     fun consult(stop: Boolean = false) {
         if (runtime.localMode) {
@@ -451,7 +438,7 @@ internal class SessionSafetyPlans(
     /**
      * Opens consultation.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
+     * @param conversationId Identifier of the support conversation to open.
      */
     fun openConsultation(conversationId: String) {
         val actor = runtime.coverAccountId ?: return
@@ -474,9 +461,6 @@ internal class SessionSafetyPlans(
 
     /**
      * Shares consultation documents.
-     *
-     * @param actor Actor supplied to [shareConsultationDocuments].
-     * @param updated Updated supplied to [shareConsultationDocuments].
      */
     private fun shareConsultationDocuments(actor: String, updated: SafetyPlan) {
         val source = runtime.safetyDocumentRepository ?: return
@@ -503,7 +487,7 @@ internal class SessionSafetyPlans(
     /**
      * Verifies the selected friends, syncs pending edits, and shares the plan with up to ten contacts.
      *
-     * @param friends List of friend records.
+     * @param friends Selected friends to share the plan with.
      */
     fun shareWithContacts(friends: List<Friend>) {
         if (!authorized() || runtime.state.accountRole != AccountRole.USER || runtime.localMode || friends.size > 10) return
@@ -543,7 +527,7 @@ internal class SessionSafetyPlans(
     /**
      * Adds one already-approved safe contact to the user's staff support conversation.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid UID of the safe contact to add.
      */
     fun setSupportContact(uid: String) {
         if (!authorized() || runtime.state.accountRole != AccountRole.USER || runtime.localMode) return
@@ -607,7 +591,7 @@ internal class SessionSafetyPlans(
     /**
      * Loads the staff/admin encryption identities that can read attachments on the user's own plan.
      *
-     * @return Map containing the resulting media recipients entries.
+     * @return Map of encryption identities for staff and admin readers.
      */
     suspend fun mediaRecipients(): Map<String, String> {
         val actor = runtime.coverAccountId ?: return emptyMap()
@@ -620,17 +604,13 @@ internal class SessionSafetyPlans(
     /**
      * Starts observing recipient devices.
      *
-     * @param usernames Collection of usernames values to process.
-     * @param onChange Callback invoked when the value or observed state changes.
-     * @return The resulting observe recipient devices.
+     * @param onChange Runs when the set of recipient devices changes.
      */
     fun observeRecipientDevices(usernames: Collection<String>, onChange: () -> Unit) =
         repository.observeRecipientDevices(usernames, onChange)
 
     /**
      * Uploads publish their ID after the encrypted file is available in the owner's document list.
-     *
-     * @param documents Collection of documents values to process.
      */
     fun attachPublishedDocuments(documents: List<SafetyDocument>) {
         val draft = plan ?: return
@@ -643,7 +623,7 @@ internal class SessionSafetyPlans(
     /**
      * Writes one plan change in order, then asks the durable worker to sync it when online.
      *
-     * @param change Function used to transform or provide change.
+     * @param change Plan change to write and then sync.
      */
     private fun persist(change: (SafetyPlan) -> SafetyPlan) {
         if (!authorized()) return
@@ -683,10 +663,7 @@ internal class SessionSafetyPlans(
     /**
      * Requests foreground sync.
      *
-     * @param actor Actor supplied to [requestForegroundSync].
-     * @param owner Owner supplied to [requestForegroundSync].
-     * @param token Authentication, push notification, or session token.
-     * @param immediate Whether to apply immediate.
+     * @param token Session epoch captured when the sync was requested.
      */
     private fun requestForegroundSync(actor: String, owner: String, token: Int, immediate: Boolean = false) {
         if (immediate) immediateSyncRequested = true
@@ -769,7 +746,7 @@ internal class SessionSafetyPlans(
     /**
      * Computes flush consultation.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
+     * @param conversationId Identifier of the consultation to flush.
      */
     suspend fun flushConsultation(conversationId: String) {
         val actor = runtime.coverAccountId ?: return
@@ -839,9 +816,6 @@ internal class SessionSafetyPlans(
 
     /**
      * Loads assigned consultations and the staff member's availability from local and cloud storage.
-     *
-     * @param force Whether to apply force.
-     * @return The resulting refresh consultations.
      */
     suspend fun refreshConsultations(force: Boolean = true) = consultationRefreshMutex.withLock {
         if (!authorized() || runtime.state.accountRole !in setOf(AccountRole.STAFF, AccountRole.ADMIN) || runtime.localMode) return@withLock
@@ -871,7 +845,7 @@ internal class SessionSafetyPlans(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) { // Retain the last plan snapshot and tell the signed-in account that refresh failed.
+        } catch (_: Exception) { // Retain the last plan snapshot and tell the signed in account that refresh failed.
             if (authorized() && actor == runtime.coverAccountId && runtime.epoch == session.second && accessRevision == revision) error = R.string.safety_sync_error
         } finally {
             if (authorized() && actor == runtime.coverAccountId && runtime.epoch == session.second && accessRevision == revision) loadingAccess = false
@@ -880,8 +854,6 @@ internal class SessionSafetyPlans(
 
     /**
      * Updates whether this staff member can receive new consultation requests.
-     *
-     * @param value Input value to store, parse, or format.
      */
     fun changeAvailability(value: Boolean) {
         if (!authorized() || runtime.state.accountRole != AccountRole.STAFF || runtime.localMode) return

@@ -1,4 +1,4 @@
-// Opens and manages the protected organization live-location feed for staff and admin accounts.
+// Opens and manages the protected organization live location feed for staff and admin accounts.
 package com.olive.app.ui.users.shared.organization
 
 import androidx.compose.runtime.getValue
@@ -37,7 +37,7 @@ internal class AdminLocationMapController(
     /**
      * Starts the organization feed only for an authenticated staff or admin account.
      *
-     * @param role Account role determining workspace permissions.
+     * @param role Role of the signed in account, which must be staff or admin to open the feed.
      */
     fun open(role: AccountRole) {
         if (role !in setOf(AccountRole.STAFF, AccountRole.ADMIN) || repository == null || subscription != null) return

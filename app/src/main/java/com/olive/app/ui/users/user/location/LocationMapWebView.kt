@@ -302,7 +302,7 @@ private class SupportSelectionBridge(private val onSelected: (String) -> Unit) {
     /**
      * Dispatches a selected support directory resource ID from JavaScript to the main thread.
      *
-     * @param id The identifier of the item to update or look up.
+     * @param id Support directory resource ID selected on the map.
      */
     @JavascriptInterface
     fun selected(id: String) { if (id.length in 1..512) handler.post { onSelected(id) } }
@@ -315,7 +315,7 @@ private class MapCameraBridge(private val onGesture: () -> Unit, private val onB
     /**
      * Forwards map bearing updates in degrees from JavaScript to update the compass needle.
      *
-     * @param bearing The current bearing used to orient the map or marker.
+     * @param bearing Map bearing in degrees reported by the page.
      */
     @JavascriptInterface fun onBearingChanged(bearing: Double) { if (bearing.isFinite()) handler.post { onBearing(bearing.toFloat()) } }
 }

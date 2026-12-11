@@ -1,4 +1,4 @@
-// Safe-app users: provides free-use GPS destination entry with 50ms/as-you-type autofill suggestions.
+// Provides free use GPS destination entry with 50ms/as-you-type autofill suggestions.
 package com.olive.app.ui.users.user.location
 
 import android.content.Context
@@ -455,7 +455,7 @@ internal fun FreeUseGpsDestinationCard(
 }
 
 /**
- * Observes tilt-invariant true-north compass orientation and GPS movement bearing while [enabled] is true,
+ * Observes tilt invariant true north compass orientation and GPS movement bearing while [enabled] is true,
  * returning a [State] holding a circularly smoothed heading in `[0f, 360f)` without forcing caller recomposition.
  *
  * @param enabled Whether to subscribe to heading updates.
@@ -576,7 +576,7 @@ internal fun rememberDeviceHeadingState(
 
                 val listener = object : SensorEventListener {
                     /**
-                     * Throttles orientation sensor updates and computes tilt-invariant true-north heading.
+                     * Throttles orientation sensor updates and computes tilt invariant true north heading.
                      *
                      * @param event The latest sensor sample reported by Android.
                      */
@@ -646,7 +646,7 @@ internal fun rememberDeviceHeadingState(
  * @param places The directory places available to show or search.
  * @param savedIds The IDs of bookmarked directory resources.
  * @param onToggleSave Runs when the user changes whether the item is saved.
- * @param onSelect Runs when the user chooses an option.
+ * @param onSelect Runs when the user chooses a place from the list.
  * @param onDismiss Runs when the user dismisses the dialog.
  * @param inWindow Whether the dialog is hosted in the current window.
  */
@@ -750,9 +750,8 @@ internal fun DirectoryPlacesListDialog(
 /**
  * Renders the background location button composable.
  *
- * @param requestPermission Function used to transform or provide request permission.
- * @param autoExplain Whether to apply auto explain.
- * @param onExplained Callback invoked when explained changes or occurs.
+ * @param requestPermission Launches the background location permission request.
+ * @param onExplained Called after the user has read the background location explanation.
  */
 @Composable
 internal fun BackgroundLocationButton(
@@ -791,7 +790,7 @@ internal fun BackgroundLocationButton(
  * Displays the background location permission dialog overlay.
  *
  * @param onDismiss Callback invoked when the dialog or sheet is dismissed.
- * @param onContinue Callback invoked when continue changes or occurs.
+ * @param onContinue Called to advance to the next step.
  */
 @Composable
 internal fun BackgroundLocationPermissionDialog(onDismiss: () -> Unit, onContinue: () -> Unit) {

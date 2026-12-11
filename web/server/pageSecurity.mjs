@@ -35,6 +35,24 @@ export function contentSecurityPolicy(publicNonce) {
   ].join("; ");
 }
 
+// The developer guide at /dev loads its Markdown and diagram renderers from jsDelivr, so it gets its own policy.
+export function devGuideContentSecurityPolicy() {
+  return [
+    "default-src 'self'",
+    "script-src 'self' https://cdn.jsdelivr.net",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' https://cdn.jsdelivr.net",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "upgrade-insecure-requests",
+  ].join("; ");
+}
+
 export function renderPageHtml(template, publicNonce) {
   if (!publicNonce) return template;
   if (!/^[A-Za-z0-9+/]{24}$/.test(publicNonce)) throw new Error("Invalid page nonce");

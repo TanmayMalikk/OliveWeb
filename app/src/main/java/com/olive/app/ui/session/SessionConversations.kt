@@ -1,4 +1,4 @@
-// Signed-in users: opens and closes direct and support chats.
+// Opens and closes direct and support chats.
 package com.olive.app.ui.session
 
 import com.olive.app.ui.users.shared.navigation.*
@@ -58,7 +58,7 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
         loadingConversation = false
     }
     /**
-     * Opens a direct, group, or support chat for a signed-in participant and starts loading its encrypted history.
+     * Opens a direct, group, or support chat for a signed in participant and starts loading its encrypted history.
      *
      * @param conversation The chat to open, including its current participants and ticket details.
      * @param preserveMessages Keeps existing messages and the room key when reopening the same chat.
@@ -166,7 +166,7 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
      * Starts the loading indicator and reports a timeout when the selected chat has no messages to show.
      *
      * @param conversationId The chat that is loading.
-     * @param token The session epoch captured when the chat opened.
+     * @param token Session epoch captured when the chat load started.
      */
     private fun startConversationLoadingTimeout(conversationId: String, token: Long) {
         loadingConversation = true
@@ -186,7 +186,7 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
      *
      * @param conversation The chat being opened.
      * @param uid The account opening the chat.
-     * @param token The session epoch captured when the chat opened.
+     * @param token Session epoch that must still match when the chat finishes loading.
      * @param initialKeyVersion The observed key version before loading started.
      */
     private suspend fun loadConversation(conversation: ChatConversation, uid: String, token: Long, initialKeyVersion: Int) {
@@ -248,8 +248,8 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
      * @param secure The repository that reads and decrypts encrypted chat data.
      * @param conversation The chat whose key is needed.
      * @param uid The account opening the chat.
-     * @param token The session epoch captured when the chat opened.
-     * @param hasCachedAccess Whether the device already has a cached access record.
+     * @param token Session epoch captured when the key request started.
+     * @param hasCachedAccess Whether the device already holds a cached access record for the chat.
      * @return The key that can decrypt the chat's messages.
      */
     private suspend fun openRoomKey(
@@ -294,7 +294,7 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Checks whether an asynchronous result still belongs to the selected chat and signed-in session.
+     * Checks whether an asynchronous result still belongs to the selected chat and signed in session.
      *
      * @param conversationId The chat that started the operation.
      * @param token The session epoch captured at the start.
@@ -418,7 +418,7 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
         ) R.string.messaging_send_denied else R.string.ui_unable_to_send_the_message
 
     /**
-     * Retries a message if it is eligible for retry and is first in the signed-in account's chat outbox.
+     * Retries a message if it is eligible for retry and is first in the signed in account's chat outbox.
      *
      * @param chat The visible message whose delivery should be retried.
      */
@@ -487,7 +487,7 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Hides the quick-exit hint in the current chat.
+     * Hides the quick exit hint in the current chat.
      */
     fun dismissChatQuickExitHint() {
         with(runtime) {
@@ -501,10 +501,10 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
      * Merges server messages with locally queued messages and removes acknowledged outbox entries.
      *
      * @param conversationId The chat whose timeline is being updated.
-     * @param ownerUid The signed-in account that owns the outbox.
+     * @param ownerUid The signed in account that owns the outbox.
      * @param roomKey The encryption key used to read pending messages.
      * @param suppliedOutgoing The current outbox snapshot, or null to read it from storage.
-     * @param token The session version used to ignore results from an earlier sign-in.
+     * @param token The session version used to ignore results from an earlier sign in.
      */
     private suspend fun publishMessages(
         conversationId: String,
@@ -554,7 +554,7 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
      * Listens to server messages and the device outbox so the timeline updates while the chat stays open.
      *
      * @param conversation The chat whose messages should be observed.
-     * @param ownerUid The signed-in account that owns the outbox.
+     * @param ownerUid The signed in account that owns the outbox.
      * @param roomKey The encryption key used to read messages.
      * @param token The session version captured when the chat was opened.
      */
@@ -641,7 +641,7 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Saves the signed-in account's archive or restore preference for one chat on this device.
+     * Saves the signed in account's archive or restore preference for one chat on this device.
      *
      * @param conversation The chat to move between the active and archived lists.
      * @param archived True to archive the chat, or false to restore it to the active list.
@@ -696,7 +696,7 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Saves one private note about a contact for the signed-in account on this device.
+     * Saves one private note about a contact for the signed in account on this device.
      *
      * @param target The contact the note is about.
      * @param text The replacement note body. A blank body removes the saved note.
@@ -746,7 +746,7 @@ internal class SessionConversations(private val runtime: SessionRuntime) {
     fun readMessageKey(uid: String, conversationId: String) = "read_message_${uid}_$conversationId"
 
     /**
-     * Records the chat's latest message as read for the signed-in account.
+     * Records the chat's latest message as read for the signed in account.
      *
      * @param conversation The chat and its latest known message ID.
      */

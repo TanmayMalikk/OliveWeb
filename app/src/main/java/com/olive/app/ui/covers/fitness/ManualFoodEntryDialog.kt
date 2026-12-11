@@ -70,9 +70,8 @@ import kotlinx.coroutines.CancellationException
 /**
  * Displays the manual food entry dialog overlay.
  *
- * @param onDismiss Callback invoked when the dialog or sheet is dismissed.
- * @param onContinue Callback invoked when continue changes or occurs.
- * @param initialFood Optional initial food supplied to [ManualFoodEntryDialog].
+ * @param onDismiss Runs when the dialog is dismissed.
+ * @param onContinue Called to advance to the next step.
  */
 @Composable
 internal fun ManualFoodEntryDialog(onDismiss: () -> Unit, onContinue: (NutritionFood) -> Unit, initialFood: NutritionFood? = null) {
@@ -86,7 +85,7 @@ internal fun ManualFoodEntryDialog(onDismiss: () -> Unit, onContinue: (Nutrition
     var extras by rememberSaveable { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     var scanMessage by remember { mutableStateOf<Int?>(null) }
-    // Empty labels stay visually lighter than entered values; the outline identifies missing inputs.
+    // Empty labels stay visually lighter than entered values. The outline identifies missing inputs.
     val hintColor = Muted
     val fieldColors = OutlinedTextFieldDefaults.colors(
         unfocusedBorderColor = MaterialTheme.colorScheme.outline,
@@ -203,7 +202,6 @@ internal data class ManualNutritionDraft(
     /**
      * Parses the entered nutrient amount, treating a blank optional field as zero.
      *
-     * @param field Field supplied to [amount].
      * @return The computed amount number, or `null` if unavailable.
      */
     fun amount(field: LabelNutrient): Float? {
@@ -218,8 +216,6 @@ internal data class ManualNutritionDraft(
 
     /**
      * Returns the food.
-     *
-     * @return The resulting [NutritionFood], or `null` if unavailable.
      */
     fun food(): NutritionFood? {
         if (!valid) return null
@@ -249,8 +245,7 @@ internal data class NutritionLabelReading(
 /**
  * OCR only proposes values. Missing fields remain blank for the user to check against the label.
  *
- * @param text Text string to display, parse, or send.
- * @return The resulting [NutritionLabelReading] for parse nutrition label.
+ * @param text OCR text to parse into the form fields.
  */
 internal fun parseNutritionLabel(text: String): NutritionLabelReading {
     val lines = text.take(30_000).lines().map(String::trim).filter(String::isNotEmpty)
@@ -279,7 +274,7 @@ internal fun parseNutritionLabel(text: String): NutritionLabelReading {
         }.orEmpty()
         val candidate = if (remainder.any(Char::isDigit)) remainder else next
         val number = if (field == LabelNutrient.CALORIES) {
-            // Prefer kcal explicitly; never interpret kJ as kcal or a daily-value percentage as energy.
+            // Prefer kcal explicitly. Never interpret kJ as kcal or a daily-value percentage as energy.
             Regex("""(?<![0-9.,-])([0-9]+(?:[.,][0-9]+)?)\s*kcal""", RegexOption.IGNORE_CASE)
                 .find(candidate)?.groupValues?.get(1)
                 ?: Regex("""^\s*[:/]?\s*([0-9]+(?:[.,][0-9]+)?)(?![0-9.,])\s*(?:$|cal\b)""", RegexOption.IGNORE_CASE)
@@ -310,9 +305,6 @@ internal fun parseNutritionLabel(text: String): NutritionLabelReading {
 
 /**
  * Copies a food's serving description and nutrient values into an editable manual draft.
- *
- * @param food Food supplied to [manualDraftFromFood].
- * @return The resulting manual draft from food.
  */
 internal fun manualDraftFromFood(food: NutritionFood) = ManualNutritionDraft(food.name, food.servingDescription,
     listOf(food.calories, food.proteinGrams, food.carbohydrateGrams, food.fatGrams,
@@ -323,9 +315,8 @@ internal fun manualDraftFromFood(food: NutritionFood) = ManualNutritionDraft(foo
 /**
  * Full-resolution camera input is private, bounded, and deleted after recognition or cancellation.
  *
- * @param onPhoto Callback invoked when photo changes or occurs.
- * @param onError Callback invoked when an error occurs.
- * @return The resulting [() -> Unit] for remember nutrition camera.
+ * @param onPhoto Called when photo is triggered.
+ * @param onError Receives the error when capture fails.
  */
 @Composable
 internal fun rememberNutritionCamera(onPhoto: suspend (ByteArray) -> Unit, onError: () -> Unit): () -> Unit {
@@ -389,15 +380,11 @@ internal fun rememberNutritionCamera(onPhoto: suspend (ByteArray) -> Unit, onErr
 /**
  * Fitness cover shows this add food dialog view so the user can view its details and use its actions.
  *
- * @param food Food supplied to [AddFoodDialog].
- * @param onDismiss Callback invoked when the dialog or sheet is dismissed.
- * @param onAdd Callback invoked when add changes or occurs.
- * @param initialServings Initial servings supplied to [AddFoodDialog].
- * @param initialMeal Initial meal supplied to [AddFoodDialog].
- * @param editing Whether to apply editing.
- * @param onEditFood Callback invoked when edit food changes or occurs.
+ * @param onDismiss Runs when the add food dialog is dismissed.
+ * @param onAdd Called when add is triggered.
+ * @param onEditFood Called when edit food is triggered.
  * @param isSaved Whether is saved.
- * @param onToggleSaved Callback invoked when toggle saved changes or occurs.
+ * @param onToggleSaved Called when toggle saved is triggered.
  */
 @Composable
 internal fun AddFoodDialog(
@@ -501,9 +488,6 @@ internal enum class FoodLibrarySection(val label: Int) {
 
 /**
  * Keeps saved foods in Compose state and observes changes from the food library.
- *
- * @param library Optional library supplied to [rememberSavedFoods].
- * @return List of resulting remember saved foods items.
  */
 @Composable
 internal fun rememberSavedFoods(library: FitnessFoodLibrary?): List<SavedFood> {
@@ -518,9 +502,8 @@ internal fun rememberSavedFoods(library: FitnessFoodLibrary?): List<SavedFood> {
 /**
  * Shows whether a food is saved and lets the user toggle its saved state.
  *
- * @param saved Whether to apply saved.
- * @param enabled Whether this feature or control is currently enabled.
- * @param onToggle Callback invoked when toggle changes or occurs.
+ * @param enabled Whether the save toggle accepts input.
+ * @param onToggle Called when toggle is triggered.
  */
 @Composable
 internal fun FoodBookmark(saved: Boolean, enabled: Boolean = true, onToggle: () -> Unit) {
@@ -536,11 +519,9 @@ internal fun FoodBookmark(saved: Boolean, enabled: Boolean = true, onToggle: () 
  * Adds recent search shortcuts and previously logged foods to the list.
  *
  * @receiver The lazy list scope that receives the item definitions.
- * @param foods Collection of foods values to process.
- * @param searches Collection of searches values to process.
- * @param enabled Whether this feature or control is currently enabled.
- * @param onFood Callback invoked when food changes or occurs.
- * @param onSearch Callback invoked when search changes or occurs.
+ * @param enabled Whether the shortcut rows accept input.
+ * @param onFood Receives the food chosen from a shortcut or recent entry.
+ * @param onSearch Called when search is triggered.
  */
 internal fun LazyListScope.recentFoodItems(
     foods: List<FoodLogEntry>,
@@ -567,11 +548,9 @@ internal fun LazyListScope.recentFoodItems(
  * Adds saved foods or an empty-state message to the list.
  *
  * @receiver The lazy list scope that receives the item definitions.
- * @param foods Collection of foods values to process.
- * @param repository Repository supplied to [savedFoodItems].
- * @param enabled Whether this feature or control is currently enabled.
- * @param onFood Callback invoked when food changes or occurs.
- * @param onRemove Callback invoked when remove changes or occurs.
+ * @param enabled Whether the saved food rows accept input.
+ * @param onFood Receives the saved food chosen by the user.
+ * @param onRemove Runs when the user removes a saved food.
  */
 internal fun LazyListScope.savedFoodItems(
     foods: List<SavedFood>,
@@ -589,11 +568,9 @@ internal fun LazyListScope.savedFoodItems(
 /**
  * Renders the saved food row composable.
  *
- * @param saved Saved supplied to [SavedFoodRow].
- * @param repository Repository supplied to [SavedFoodRow].
- * @param enabled Whether this feature or control is currently enabled.
- * @param onFood Callback invoked when food changes or occurs.
- * @param onRemove Callback invoked when remove changes or occurs.
+ * @param enabled Whether the row accepts input.
+ * @param onFood Receives the food when this row is chosen.
+ * @param onRemove Runs when the user removes this saved food.
  */
 @Composable
 private fun SavedFoodRow(
@@ -636,10 +613,9 @@ private fun SavedFoodRow(
 /**
  * Renders the food library row composable.
  *
- * @param food Food supplied to [FoodLibraryRow].
- * @param enabled Whether this feature or control is currently enabled.
- * @param onOpen Callback invoked when open changes or occurs.
- * @param onRemove Callback invoked when remove changes or occurs.
+ * @param enabled Whether the row accepts input.
+ * @param onOpen Runs when the user opens this library food.
+ * @param onRemove Runs when the user removes this library food.
  */
 @Composable
 private fun FoodLibraryRow(food: NutritionFood, enabled: Boolean, onOpen: () -> Unit, onRemove: (() -> Unit)? = null) {

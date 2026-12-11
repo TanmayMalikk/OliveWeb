@@ -23,7 +23,7 @@ import com.olive.app.data.network.sha256Hex
 import com.olive.app.ui.users.shared.navigation.SafePage
 
 /**
- * Top-level Table of Contents groupings for walkthrough features.
+ * Top level Table of Contents groupings for walkthrough features.
  *
  * @property labelRes Localized section heading resource ID.
  */
@@ -45,7 +45,7 @@ internal enum class WalkthroughCategory(@param:StringRes val labelRes: Int) {
  * @property targetPage Primary [SafePage] associated with this topic.
  * @property targetLabelRes Localized name of [targetPage].
  * @property icon Vector icon representing the feature.
- * @property userOnly Whether the topic is hidden from safe-contact accounts.
+ * @property userOnly Whether the topic is hidden from safe contact accounts.
  */
 internal data class WalkthroughTopic(
     val category: WalkthroughCategory,
@@ -71,7 +71,7 @@ internal data class WalkthroughTopic(
  * @property avoidId Optional larger `walkthroughTarget` bounds to stay clear of (e.g., open `+` menu).
  * @property openSupportMenu Whether the `+` Support menu must stay expanded during this step.
  * @property settingsTabTag Optional `SettingsCategory.tag` selected automatically when on Settings.
- * @property opensPopup Whether this step automatically opens a popup sheet or dialog in-window.
+ * @property opensPopup Whether this step automatically opens a popup sheet or dialog in window.
  * @property action Optional screen-level action identifier consumed via `LocalWalkthroughDirective`.
  * @property userOnly Whether this step is restricted to primary user accounts.
  */
@@ -308,7 +308,7 @@ internal fun walkthroughStepCountForTopic(role: AccountRole, topicId: String): I
  * Groups the given [topics] into ordered Table of Contents sections, omitting empty categories.
  *
  * @param topics Flat list of role-filtered walkthrough topics.
- * @return Ordered list of non-empty [WalkthroughTopicGroup] sections.
+ * @return Ordered list of non empty [WalkthroughTopicGroup] sections.
  */
 internal fun walkthroughTopicGroups(topics: List<WalkthroughTopic>): List<WalkthroughTopicGroup> =
     WalkthroughCategory.entries.mapNotNull { category ->
@@ -319,9 +319,9 @@ internal fun walkthroughTopicGroups(topics: List<WalkthroughTopic>): List<Walkth
 /**
  * Clamps a requested step index into the valid step range `[0, totalSteps - 1]`.
  *
- * @param stepIndex Zero-based step index requested by the user.
+ * @param stepIndex Zero based step index requested by the user.
  * @param totalSteps Total number of steps in the topic.
- * @return Valid zero-based step index.
+ * @return Valid zero based step index.
  */
 internal fun clampWalkthroughStep(stepIndex: Int, totalSteps: Int): Int =
     if (totalSteps <= 1) 0 else stepIndex.coerceIn(0, totalSteps - 1)
@@ -329,16 +329,16 @@ internal fun clampWalkthroughStep(stepIndex: Int, totalSteps: Int): Int =
 /**
  * Computes the next topic index when moving forward or backward through the table of contents.
  *
- * @param currentIndex Current zero-based topic index.
+ * @param currentIndex Current zero based topic index.
  * @param totalTopics Total number of available topics.
  * @param delta Step direction (positive for next, negative for previous).
- * @return Clamped zero-based topic index.
+ * @return Clamped zero based topic index.
  */
 internal fun nextWalkthroughTopicIndex(currentIndex: Int, totalTopics: Int, delta: Int): Int =
     if (totalTopics <= 1) 0 else (currentIndex + delta).coerceIn(0, totalTopics - 1)
 
 /**
- * Returns the next tour step ID during a live in-app walkthrough, or `null` when moving
+ * Returns the next tour step ID during a live in app walkthrough, or `null` when moving
  * past the last step or before the first step of [steps].
  *
  * @param steps Ordered list of role-filtered tour steps.
@@ -815,14 +815,14 @@ internal class WalkthroughVisits(context: Context, accountId: String) {
     private val initialTourKey = sha256Hex("walkthrough:initial:$accountId")
 
     /**
-     * Returns `true` if this account has already opened the automatic first-login walkthrough.
+     * Returns `true` if this account has already opened the automatic first login walkthrough.
      *
-     * @return True when the account has already opened the automatic first-login walkthrough.
+     * @return True when the account has already opened the automatic first login walkthrough.
      */
     fun hasSeenInitialTour(): Boolean = preferences.getBoolean(initialTourKey, false)
 
     /**
-     * Records that the automatic first-login walkthrough has been opened for this account.
+     * Records that the automatic first login walkthrough has been opened for this account.
      */
     fun markInitialTourSeen() {
         preferences.edit().putBoolean(initialTourKey, true).apply()

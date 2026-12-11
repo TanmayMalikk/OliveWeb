@@ -48,16 +48,16 @@ private val OliveTonalElevation: ButtonElevation
 /**
  * Renders an elevated Olive button with themed press animations.
  *
- * @param onClick Runs when the user activates the control.
- * @param modifier The Compose modifier applied to the component.
- * @param enabled Whether the control or feature is enabled.
- * @param shape The shape used to draw the component.
- * @param colors The colors for the control's visual states.
- * @param elevation The elevation used for the component's shadow or surface treatment.
- * @param border The optional stroke drawn around the component.
- * @param contentPadding The spacing between the component's edges and its content.
- * @param interactionSource The source that reports press and focus interactions.
- * @param content The composable content to render inside the component.
+ * @param onClick Runs when the user taps the button.
+ * @param modifier Modifier that sizes and positions the button.
+ * @param enabled Whether the button responds to input.
+ * @param shape Corner shape of the button surface.
+ * @param colors Container and content colors for each button state.
+ * @param elevation Shadow depth for each button state.
+ * @param border Outline drawn around the button, or null for none.
+ * @param contentPadding Padding between the button edge and its content.
+ * @param interactionSource Source that reports press and focus state for the press animation.
+ * @param content Content placed inside the button.
  */
 @Composable
 internal fun OliveButton(
@@ -82,16 +82,16 @@ internal fun OliveButton(
 /**
  * Renders a filled tonal Olive button with themed press animations.
  *
- * @param onClick Runs when the user activates the control.
- * @param modifier The Compose modifier applied to the component.
- * @param enabled Whether the control or feature is enabled.
- * @param shape The shape used to draw the component.
- * @param colors The colors for the control's visual states.
- * @param elevation The elevation used for the component's shadow or surface treatment.
- * @param border The optional stroke drawn around the component.
- * @param contentPadding The spacing between the component's edges and its content.
- * @param interactionSource The source that reports press and focus interactions.
- * @param content The composable content to render inside the component.
+ * @param onClick Runs when the user presses the control.
+ * @param modifier Modifier that sizes and positions the control.
+ * @param enabled Whether the control responds to presses.
+ * @param shape Outline shape of the button surface.
+ * @param colors Colors used for each interaction state.
+ * @param elevation Shadow depth used for each button state.
+ * @param border Stroke drawn around the button, or null for none.
+ * @param contentPadding Padding between the button edge and its content slot.
+ * @param interactionSource Source that reports press and focus state for the animation.
+ * @param content Content drawn inside the button.
  */
 @Composable
 internal fun OliveFilledTonalButton(
@@ -116,16 +116,16 @@ internal fun OliveFilledTonalButton(
 /**
  * Renders an outlined Olive button with themed press animations.
  *
- * @param onClick Runs when the user activates the control.
- * @param modifier The Compose modifier applied to the component.
- * @param enabled Whether the control or feature is enabled.
- * @param shape The shape used to draw the component.
- * @param colors The colors for the control's visual states.
- * @param elevation The elevation used for the component's shadow or surface treatment.
- * @param border The optional stroke drawn around the component.
- * @param contentPadding The spacing between the component's edges and its content.
- * @param interactionSource The source that reports press and focus interactions.
- * @param content The composable content to render inside the component.
+ * @param onClick Runs when the user activates the button.
+ * @param modifier Modifier that sizes and positions the button in its parent.
+ * @param enabled Whether the button accepts presses.
+ * @param shape Shape of the button surface.
+ * @param colors Container and content colors in each state.
+ * @param elevation Shadow and tonal depth in each state.
+ * @param border Border drawn around the button edge, or null for none.
+ * @param contentPadding Inset between the button edge and its content.
+ * @param interactionSource Source of press and focus events driving the animation.
+ * @param content Content shown inside the button.
  */
 @Composable
 internal fun OliveOutlinedButton(
@@ -150,16 +150,16 @@ internal fun OliveOutlinedButton(
 /**
  * Renders a text-only Olive button with themed press animations.
  *
- * @param onClick Runs when the user activates the control.
- * @param modifier The Compose modifier applied to the component.
- * @param enabled Whether the control or feature is enabled.
- * @param shape The shape used to draw the component.
- * @param colors The colors for the control's visual states.
- * @param elevation The elevation used for the component's shadow or surface treatment.
- * @param border The optional stroke drawn around the component.
- * @param contentPadding The spacing between the component's edges and its content.
- * @param interactionSource The source that reports press and focus interactions.
- * @param content The composable content to render inside the component.
+ * @param onClick Runs when the user taps the button.
+ * @param modifier Modifier that sizes and positions the button.
+ * @param enabled Whether the button responds to input.
+ * @param shape Corner shape of the button surface.
+ * @param colors Container and content colors for each button state.
+ * @param elevation Shadow depth for each button state.
+ * @param border Outline drawn around the button, or null for none.
+ * @param contentPadding Padding between the button edge and its content.
+ * @param interactionSource Source that reports press and focus state for the press animation.
+ * @param content Content placed inside the button.
  */
 @Composable
 internal fun OliveTextButton(
@@ -184,13 +184,13 @@ internal fun OliveTextButton(
 /**
  * Renders a standard icon button with themed press animations.
  *
- * @param onClick Runs when the user activates the control.
- * @param modifier The Compose modifier applied to the component.
- * @param enabled Whether the control or feature is enabled.
- * @param shape The shape used to draw the component.
- * @param colors The colors for the control's visual states.
- * @param interactionSource The source that reports press and focus interactions.
- * @param content The composable content to render inside the component.
+ * @param onClick Runs when the user presses the control.
+ * @param modifier Modifier that sizes and positions the control.
+ * @param enabled Whether the control responds to presses.
+ * @param shape Outline shape of the button surface.
+ * @param colors Colors used for each interaction state.
+ * @param interactionSource Source that reports press and focus state for the animation.
+ * @param content Content drawn inside the button.
  */
 @Composable
 internal fun OliveIconButton(
@@ -212,13 +212,13 @@ internal fun OliveIconButton(
 /**
  * Renders a filled icon button with themed press animations.
  *
- * @param onClick Runs when the user activates the control.
- * @param modifier The Compose modifier applied to the component.
- * @param enabled Whether the control or feature is enabled.
- * @param shape The shape used to draw the component.
- * @param colors The colors for the control's visual states.
- * @param interactionSource The source that reports press and focus interactions.
- * @param content The composable content to render inside the component.
+ * @param onClick Runs when the user activates the button.
+ * @param modifier Modifier that sizes and positions the button in its parent.
+ * @param enabled Whether the button accepts presses.
+ * @param shape Shape of the button surface.
+ * @param colors Container and content colors in each state.
+ * @param interactionSource Source of press and focus events driving the animation.
+ * @param content Content shown inside the button.
  */
 @Composable
 internal fun OliveFilledIconButton(
@@ -240,13 +240,13 @@ internal fun OliveFilledIconButton(
 /**
  * Renders a filled tonal icon button with themed press animations.
  *
- * @param onClick Runs when the user activates the control.
- * @param modifier The Compose modifier applied to the component.
- * @param enabled Whether the control or feature is enabled.
- * @param shape The shape used to draw the component.
- * @param colors The colors for the control's visual states.
- * @param interactionSource The source that reports press and focus interactions.
- * @param content The composable content to render inside the component.
+ * @param onClick Runs when the user taps the button.
+ * @param modifier Modifier that sizes and positions the button.
+ * @param enabled Whether the button responds to input.
+ * @param shape Corner shape of the button surface.
+ * @param colors Container and content colors for each button state.
+ * @param interactionSource Source that reports press and focus state for the press animation.
+ * @param content Content placed inside the button.
  */
 @Composable
 internal fun OliveFilledTonalIconButton(
@@ -268,14 +268,14 @@ internal fun OliveFilledTonalIconButton(
 /**
  * Renders an outlined icon button with themed press animations.
  *
- * @param onClick Runs when the user activates the control.
- * @param modifier The Compose modifier applied to the component.
- * @param enabled Whether the control or feature is enabled.
- * @param shape The shape used to draw the component.
- * @param colors The colors for the control's visual states.
- * @param border The optional stroke drawn around the component.
- * @param interactionSource The source that reports press and focus interactions.
- * @param content The composable content to render inside the component.
+ * @param onClick Runs when the user presses the control.
+ * @param modifier Modifier that sizes and positions the control.
+ * @param enabled Whether the control responds to presses.
+ * @param shape Outline shape of the button surface.
+ * @param colors Colors used for each interaction state.
+ * @param border Stroke drawn around the button, or null for none.
+ * @param interactionSource Source that reports press and focus state for the animation.
+ * @param content Content drawn inside the button.
  */
 @Composable
 internal fun OliveOutlinedIconButton(
@@ -298,14 +298,14 @@ internal fun OliveOutlinedIconButton(
 /**
  * Renders a floating action button with themed press animations.
  *
- * @param onClick Runs when the user activates the control.
- * @param modifier The Compose modifier applied to the component.
- * @param shape The shape used to draw the component.
+ * @param onClick Runs when the user activates the button.
+ * @param modifier Modifier that sizes and positions the button in its parent.
+ * @param shape Shape of the button surface.
  * @param containerColor The background color of the component.
- * @param contentColor The color inherited by text and icons in the content.
- * @param elevation The elevation used for the component's shadow or surface treatment.
- * @param interactionSource The source that reports press and focus interactions.
- * @param content The composable content to render inside the component.
+ * @param contentColor Color for text and icons in the button content.
+ * @param elevation Shadow and tonal depth in each state.
+ * @param interactionSource Source of press and focus events driving the animation.
+ * @param content Content shown inside the button.
  */
 @Composable
 internal fun OliveFloatingActionButton(
@@ -329,14 +329,14 @@ internal fun OliveFloatingActionButton(
 /**
  * Renders a small floating action button with themed press animations.
  *
- * @param onClick Runs when the user activates the control.
- * @param modifier The Compose modifier applied to the component.
- * @param shape The shape used to draw the component.
+ * @param onClick Runs when the user taps the button.
+ * @param modifier Modifier that sizes and positions the button.
+ * @param shape Corner shape of the button surface.
  * @param containerColor The background color of the component.
- * @param contentColor The color inherited by text and icons in the content.
- * @param elevation The elevation used for the component's shadow or surface treatment.
- * @param interactionSource The source that reports press and focus interactions.
- * @param content The composable content to render inside the component.
+ * @param contentColor Color applied to text and icons inside the button.
+ * @param elevation Shadow depth for each button state.
+ * @param interactionSource Source that reports press and focus state for the press animation.
+ * @param content Content placed inside the button.
  */
 @Composable
 internal fun OliveSmallFloatingActionButton(
@@ -368,9 +368,7 @@ internal enum class SkeletonLayout {
 /**
  * Draws the shape of the incoming content without showing sample data or controls.
  *
- * @param layout Layout supplied to [LoadingSkeleton].
- * @param modifier Compose modifier applied to the root layout.
- * @param rows Rows supplied to [LoadingSkeleton].
+ * @param modifier Modifier applied to the placeholder shape.
  */
 @Composable
 internal fun LoadingSkeleton(
@@ -582,8 +580,8 @@ internal fun LoadingSkeleton(
 /**
  * Renders the skeleton card composable.
  *
- * @param modifier Compose modifier applied to the root layout.
- * @param content Composable content lambda rendered inside this container.
+ * @param modifier Modifier applied to the card.
+ * @param content Content drawn inside the card.
  */
 @Composable
 private fun SkeletonCard(
@@ -598,9 +596,9 @@ private fun SkeletonCard(
 /**
  * Draws stacked loading placeholders with the requested relative widths.
  *
- * @param widths Variable number of widths arguments.
- * @param modifier Compose modifier applied to the root layout.
- * @param height Target or source height in pixels or layout units.
+ * @param widths Relative widths of the placeholder lines.
+ * @param modifier Modifier applied to the placeholder column.
+ * @param height Height of each placeholder line, in layout units.
  */
 @Composable
 private fun SkeletonLines(
@@ -616,8 +614,7 @@ private fun SkeletonLines(
 /**
  * Renders the metric row composable.
  *
- * @param columns Columns supplied to [MetricRow].
- * @param compact Whether the layout should render in compact phone sizing.
+ * @param compact Whether the row uses the compact phone layout.
  */
 @Composable
 private fun MetricRow(columns: Int, compact: Boolean = false) {
@@ -641,8 +638,6 @@ private fun MetricRow(columns: Int, compact: Boolean = false) {
 
 /**
  * Draws a row of placeholders for actions while their content loads.
- *
- * @param count Count supplied to [SkeletonActions].
  */
 @Composable
 private fun SkeletonActions(count: Int) {
@@ -683,9 +678,7 @@ private fun FitnessChartPlaceholder() {
 /**
  * Draws a loading placeholder with the supplied size, shape, and color.
  *
- * @param modifier Compose modifier applied to the root layout.
- * @param shape Shape supplied to [SkeletonBlock].
- * @param color Color supplied to [SkeletonBlock].
+ * @param modifier Modifier applied to the placeholder.
  */
 @Composable
 internal fun SkeletonBlock(
@@ -697,9 +690,9 @@ internal fun SkeletonBlock(
 }
 
 /**
- * Uses the app's existing polite live-region pattern for an in-progress secure file open.
+ * Uses the app's existing polite live-region pattern for an in progress secure file open.
  *
- * @param modifier Compose modifier applied to the root layout.
+ * @param modifier Modifier applied to the live region.
  */
 @Composable
 internal fun SecureFileOpeningIndicator(modifier: Modifier = Modifier) {

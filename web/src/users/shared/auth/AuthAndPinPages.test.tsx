@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyProfile } from "../../../domain/DomainModels";
-import { createMockSession, installDomMocks, renderWithSession } from "../../../test-utils/domTestHarness";
+import { installDomMocks, renderWithSession } from "../../../test-utils/domTestHarness";
 
 const mocks = vi.hoisted(() => ({
   identity: { uid: "uid-1", username: "user_one", role: "USER" as const } as {

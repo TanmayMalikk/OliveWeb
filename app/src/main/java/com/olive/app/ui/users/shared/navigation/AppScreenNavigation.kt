@@ -1,4 +1,4 @@
-// All safe-app roles: routes each account role to its allowed screen.
+// All safe app roles, routes each account role to its allowed screen.
 package com.olive.app.ui.users.shared.navigation
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -70,8 +70,7 @@ import com.olive.app.ui.session.SessionRuntime
 /**
  * Keep the chosen cover loaded under the safe flow so Quick exit can reveal it fast.
  *
- * @param usesCover Whether to apply uses cover.
- * @return `true` if should compose cover, or `false` otherwise.
+ * @return True when the app should compose cover.
  */
 internal fun shouldComposeCover(usesCover: Boolean) = usesCover
 
@@ -81,7 +80,6 @@ internal val LocalQuickExit = staticCompositionLocalOf<(() -> Unit)?> { null }
  * Chooses the account, cover, onboarding, or Safe App root screen.
  *
  * @param session Shared session view model owning application state and actions.
- * @param locationPermissionVersion Location permission version supplied to [OliveRoot].
  * @param closeApp Action or callback executed for close app.
  */
 @Composable
@@ -309,7 +307,7 @@ internal fun OliveRoot(
         }
     }
     Box(Modifier.fillMaxSize().then(if (isCover) Modifier else Modifier.imePadding())) {
-        // User accounts keep their cover loaded underneath; the other roles never create a cover screen.
+        // User accounts keep their cover loaded underneath. The other roles never create a cover screen.
         Box(
             if (isCover && !navigation.privacyBlackout) Modifier.fillMaxSize().testTag("cover_root")
                 .semantics { paneTitle = coverTitle } else Modifier.fillMaxSize()
@@ -653,11 +651,10 @@ internal enum class ActivityCategory { Settings, Triggers, PinAttempts, Privacy 
 internal enum class CredentialFieldError { InvalidUsername, InvalidPassword, UsernameTaken, IncorrectPassword }
 
 /**
- * Creates the messaging identity used after account sign-in.
+ * Creates the messaging identity used after account sign in.
  *
  * @param identity Authenticated account identity containing UID and username.
  * @param publicKey Raw public key byte array.
- * @return The resulting messaging identity marker string.
  */
 internal fun messagingIdentityMarker(identity: AccountIdentity, publicKey: ByteArray): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(publicKey)
@@ -668,10 +665,9 @@ internal fun messagingIdentityMarker(identity: AccountIdentity, publicKey: ByteA
 /**
  * Registers an encryption identity before opening secure messaging.
  *
- * @param savedMarker Optional saved marker supplied to [shouldRegisterMessagingIdentity].
  * @param identity Authenticated account identity containing UID and username.
  * @param publicKey Raw public key byte array.
- * @return `true` if should register messaging identity, or `false` otherwise.
+ * @return True when the app should register messaging identity.
  */
 internal fun shouldRegisterMessagingIdentity(
     savedMarker: String?,
@@ -680,7 +676,7 @@ internal fun shouldRegisterMessagingIdentity(
 ) =
     savedMarker != messagingIdentityMarker(identity, publicKey)
 
-// All app roles: keeps account-entry state and sign-in actions in one place.
+// Keeps account-entry state and sign in actions in one place.
 
 internal class SessionAccountEntry(private val runtime: SessionRuntime) {
     val role get() = runtime.state.accountRole
@@ -700,9 +696,7 @@ internal class SessionAccountEntry(private val runtime: SessionRuntime) {
     val canUseAppPin get() = runtime.enrollment?.allowsAppPin() == true
 
     /**
-     * Restores the account and private-entry state saved on this device.
-     *
-     * @return The resulting load.
+     * Restores the account and private entry state saved on this device.
      */
     fun load() = runtime.accountSession.load()
     /**
@@ -716,7 +710,7 @@ internal class SessionAccountEntry(private val runtime: SessionRuntime) {
      */
     fun chooseNew() = runtime.accountSession.chooseNew()
     /**
-     * Opens the returning-account sign-in path.
+     * Opens the returning-account sign in path.
      */
     fun chooseReturning() = runtime.accountSession.chooseReturning()
     /**
@@ -730,41 +724,33 @@ internal class SessionAccountEntry(private val runtime: SessionRuntime) {
     /**
      * Signs in with Firebase, or creates the Firebase account when requested.
      *
-     * @param username Account username.
-     * @param password Account password string.
-     * @param create Whether to apply create.
-     * @return The resulting authenticate.
+     * @param username Username used to sign in or create the account.
+     * @param password Password used to sign in or create the account.
      */
     fun authenticate(username: String, password: String, create: Boolean) =
         runtime.accountSignIn.authenticate(username, password, create)
 
     /**
      * Saves the profile collected during account setup.
-     *
-     * @param value Input value to store, parse, or format.
      */
     fun saveSetupProfile(value: UserProfile) = runtime.accountSession.saveSetupProfile(value)
     /**
-     * Checks both PIN fields before saving the first private-entry PIN.
+     * Checks both PIN fields before saving the first private entry PIN.
      *
-     * @param pin User-entered PIN string.
-     * @param confirmation Confirmation supplied to [createDevicePin].
-     * @return The resulting create device PIN.
+     * @param pin New device PIN entered by the user.
      */
     fun createDevicePin(pin: String, confirmation: String) =
         runtime.accountSession.createDevicePin(pin, confirmation)
 
     /**
-     * Saves the hidden phrase chosen during first-time setup.
-     *
-     * @param trigger Trigger supplied to [saveProvisionedTrigger].
+     * Saves the hidden phrase chosen during first time setup.
      */
     fun saveProvisionedTrigger(trigger: String) = runtime.accountSession.saveProvisionedTrigger(trigger)
 
     /**
      * Shows a specific account-entry error on the current screen.
      *
-     * @param text Text string to display, parse, or send.
+     * @param text Error message shown to the user.
      */
     fun showError(text: String) {
         runtime.state.failInput(text)
@@ -779,9 +765,6 @@ internal class SessionAccountEntry(private val runtime: SessionRuntime) {
 
     /**
      * Changes whether this user prefers Android lock or the app PIN.
-     *
-     * @param method Method supplied to [setSafeEntryMethod].
-     * @param currentPin Current PIN supplied to [setSafeEntryMethod].
      */
     fun setSafeEntryMethod(method: SafeEntryMethod, currentPin: String) =
         runtime.entrySettings.select(method, currentPin)
@@ -789,41 +772,31 @@ internal class SessionAccountEntry(private val runtime: SessionRuntime) {
     /**
      * Saves or replaces the user's backup app PIN.
      *
-     * @param currentPin Current PIN supplied to [saveSafeEntryPin].
-     * @param pin User-entered PIN string.
-     * @param confirmation Confirmation supplied to [saveSafeEntryPin].
-     * @param usePin Whether to use PIN.
+     * @param pin New PIN to save for safe entry.
+     * @param usePin Whether the PIN is enabled for safe entry.
      */
     fun saveSafeEntryPin(currentPin: String, pin: String, confirmation: String, usePin: Boolean) =
         runtime.entrySettings.savePin(currentPin, pin, confirmation, usePin)
 
     /**
-     * Opens Android device authentication for entry or first-time enrolment.
-     *
-     * @param enroll Whether to apply enroll.
-     * @return The resulting authenticate device lock.
+     * Opens Android device authentication for entry or first time enrolment.
      */
     fun authenticateDeviceLock(enroll: Boolean = false) = runtime.deviceAccess.authenticate(enroll)
     /**
      * Confirms device authentication before changing the hidden trigger phrase.
-     *
-     * @param trigger Trigger supplied to [changeDeviceLockTrigger].
-     * @return The resulting change device lock trigger.
      */
     fun changeDeviceLockTrigger(trigger: String) = runtime.deviceAccess.authenticate(false, trigger)
 
     /**
      * Checks whether cover-app search text matches the saved hidden phrase.
      *
-     * @param value Input value to store, parse, or format.
-     * @return `true` if intercept search, or `false` otherwise.
+     * @return True when intercept search.
      */
     fun interceptSearch(value: String): Boolean = runtime.access.interceptSearch(value)
     /**
      * Computes intercept search async.
      *
-     * @param value Input value to store, parse, or format.
-     * @return `true` if intercept search async, or `false` otherwise.
+     * @return True when intercept search async.
      */
     suspend fun interceptSearchAsync(value: String): Boolean = runtime.access.interceptSearchAsync(value)
     /**
@@ -831,10 +804,9 @@ internal class SessionAccountEntry(private val runtime: SessionRuntime) {
      */
     fun beginDiscreetEntry() = runtime.access.beginDiscreetEntry()
     /**
-     * Checks the entered app PIN against the current private-entry challenge.
+     * Checks the entered app PIN against the current private entry challenge.
      *
-     * @param pin User-entered PIN string.
-     * @param challenge Challenge supplied to [submitPin].
+     * @param pin PIN entered by the user to verify.
      */
     fun submitPin(pin: String, challenge: Int = runtime.state.pinChallengeVersion) =
         runtime.access.submitPin(pin, challenge)

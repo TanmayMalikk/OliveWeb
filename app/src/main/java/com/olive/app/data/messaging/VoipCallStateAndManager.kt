@@ -78,7 +78,6 @@ data class VoipCall(
  * Computes connected participant count for this VoIP call.
  *
  * @receiver The voice call whose participants or join state are inspected.
- * @return The computed connected participant count numeric value.
  */
 fun VoipCall.connectedParticipantCount(): Int =
     participants.count { it.status == VoipParticipantStatus.ACCEPTED }
@@ -87,8 +86,7 @@ fun VoipCall.connectedParticipantCount(): Int =
  * Checks whether the caller can be rejoined by.
  *
  * @receiver The voice call whose participants or join state are inspected.
- * @param userId User ID supplied to [canBeRejoinedBy].
- * @return `true` if can be rejoined by, or `false` otherwise.
+ * @return True when can be rejoined by.
  */
 fun VoipCall.canBeRejoinedBy(userId: String): Boolean =
     status == VoipCallStatus.ACTIVE &&
@@ -99,8 +97,7 @@ fun VoipCall.canBeRejoinedBy(userId: String): Boolean =
  * Lets an invited chat member enter an active call from its chat log. Pending members accept the invitation, while disconnected members rejoin an established room.
  *
  * @receiver The voice call whose participants or join state are inspected.
- * @param userId User ID supplied to [canBeJoinedBy].
- * @return `true` if can be joined by, or `false` otherwise.
+ * @return True when can be joined by.
  */
 fun VoipCall.canBeJoinedBy(userId: String): Boolean {
     return status == VoipCallStatus.ACTIVE && when (participants.firstOrNull { it.userId == userId }?.status) {
@@ -114,8 +111,6 @@ fun VoipCall.canBeJoinedBy(userId: String): Boolean {
  * Computes other party name for this VoIP call.
  *
  * @receiver The voice call whose participants or join state are inspected.
- * @param currentUid Current user ID supplied to [otherPartyName].
- * @return The resulting other party name string.
  */
 internal fun VoipCall.otherPartyName(currentUid: String): String =
     if (callerId == currentUid) name else callerName.ifBlank { name }
@@ -147,8 +142,7 @@ class VoipApiException(
 /**
  * Checks whether VoIP API configured.
  *
- * @param apiBaseUrl API base URL supplied to [isVoipApiConfigured].
- * @return `true` if is VoIP API configured, or `false` otherwise.
+ * @return True when is VoIP API configured.
  */
 internal fun isVoipApiConfigured(apiBaseUrl: String = BuildConfig.VOIP_API_BASE_URL): Boolean =
     apiBaseUrl.isNotBlank()
@@ -197,12 +191,9 @@ class VoipManager(
     /**
      * Creates a new call record and invites each selected participant.
      *
-     * @param name Field, key, or display name.
+     * @param name Display name for the new call.
      * @param callerId Firebase UID of the caller initiating the call.
-     * @param participantIds Collection of participant IDs values to process.
-     * @param callerName Caller name supplied to [startCall].
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @return The resulting [VoipCall] for start call.
+     * @param conversationId Conversation whose participants are invited to the call.
      */
     suspend fun startCall(
         name: String,
@@ -234,8 +225,7 @@ class VoipManager(
     /**
      * Returns live kit connection details.
      *
-     * @param callId Unique identifier of the VoIP call session.
-     * @return The resulting [LiveKitConnectionDetails] for get live kit connection details.
+     * @param callId Call whose LiveKit room credentials are requested.
      */
     suspend fun getLiveKitConnectionDetails(callId: String): LiveKitConnectionDetails {
         require(callId.isNotBlank()) { "Call ID must not be blank" }
@@ -252,9 +242,7 @@ class VoipManager(
     }
 
     /**
-     * Loads every call record currently visible to the signed-in client.
-     *
-     * @return List of resulting list calls items.
+     * Loads every call record currently visible to the signed in client.
      */
     suspend fun listCalls(): List<VoipCall> {
         val response = request("GET", "/api/calls")
@@ -263,9 +251,6 @@ class VoipManager(
 
     /**
      * Loads the unanswered call invitations for one user.
-     *
-     * @param userId User ID supplied to [getIncomingCalls].
-     * @return List of resulting get incoming calls items.
      */
     suspend fun getIncomingCalls(userId: String): List<VoipInvitation> {
         require(userId.isNotBlank()) { "User ID must not be blank" }
@@ -279,9 +264,7 @@ class VoipManager(
     /**
      * Polls the server and updates the ringing state until the collector stops.
      *
-     * @param userId User ID supplied to [receiveCalls].
      * @param pollingIntervalMillis Duration or timestamp for polling interval, in milliseconds.
-     * @return The resulting [Flow] for receive calls.
      */
     fun receiveCalls(
         userId: String,
@@ -292,7 +275,7 @@ class VoipManager(
 
         // Repeats the invitation check at the requested interval while this flow is active.
         return flow {
-            // Messaging: Keeps receive calls active while current coroutine context is active.
+            // Messaging. Keeps receive calls active while current coroutine context is active.
             while (currentCoroutineContext().isActive) {
                 val invitations = getIncomingCalls(userId)
                 mutableState.value = invitations.firstOrNull()?.let {
@@ -307,9 +290,7 @@ class VoipManager(
     /**
      * Accepts the incoming VoIP call and starts its audio session.
      *
-     * @param callId Unique identifier of the VoIP call session.
-     * @param userId User ID supplied to [acceptCall].
-     * @return The resulting [VoipCall] for accept call.
+     * @param callId Incoming call to accept.
      */
     suspend fun acceptCall(callId: String, userId: String): VoipCall =
         respondToInvitation(callId, userId, "accept")
@@ -317,9 +298,7 @@ class VoipManager(
     /**
      * Declines the incoming VoIP call and closes its session.
      *
-     * @param callId Unique identifier of the VoIP call session.
-     * @param userId User ID supplied to [declineCall].
-     * @return The resulting [VoipCall] for decline call.
+     * @param callId Incoming call to decline.
      */
     suspend fun declineCall(callId: String, userId: String): VoipCall =
         respondToInvitation(callId, userId, "decline")
@@ -327,7 +306,7 @@ class VoipManager(
     /**
      * Deletes the server call record after the call has ended.
      *
-     * @param callId Unique identifier of the VoIP call session.
+     * @param callId Call record to end and delete on the server.
      */
     suspend fun endCall(callId: String) {
         require(callId.isNotBlank()) { "Call ID must not be blank" }
@@ -337,7 +316,7 @@ class VoipManager(
     /**
      * Removes this phone from a group call without disconnecting everyone else.
      *
-     * @param callId Unique identifier of the VoIP call session.
+     * @param callId Group call that this device leaves.
      */
     suspend fun leaveCall(callId: String) {
         require(callId.isNotBlank()) { "Call ID must not be blank" }
@@ -347,8 +326,7 @@ class VoipManager(
     /**
      * Restores a previous member while at least two people are still in the group call.
      *
-     * @param callId Unique identifier of the VoIP call session.
-     * @return The resulting [VoipCall] for rejoin call.
+     * @param callId Group call that this device rejoins.
      */
     suspend fun rejoinCall(callId: String): VoipCall {
         require(callId.isNotBlank()) { "Call ID must not be blank" }
@@ -360,8 +338,8 @@ class VoipManager(
     /**
      * Registers push token.
      *
-     * @param deviceId Stable identifier for this device installation.
-     * @param token Authentication, push notification, or session token.
+     * @param deviceId Installation identifier that owns the push token.
+     * @param token Firebase messaging token to register for call invitations.
      */
     suspend fun registerPushToken(deviceId: String, token: String) {
         require(deviceId.isNotBlank()) { "Device ID must not be blank" }
@@ -376,7 +354,7 @@ class VoipManager(
     /**
      * Unregisters push token.
      *
-     * @param deviceId Stable identifier for this device installation.
+     * @param deviceId Installation identifier whose push token is removed.
      */
     suspend fun unregisterPushToken(deviceId: String) {
         require(deviceId.isNotBlank()) { "Device ID must not be blank" }
@@ -386,10 +364,7 @@ class VoipManager(
     /**
      * Sends one user's accept or decline choice to the matching call endpoint.
      *
-     * @param callId Unique identifier of the VoIP call session.
-     * @param userId User ID supplied to [respondToInvitation].
-     * @param response Response supplied to [respondToInvitation].
-     * @return The resulting [VoipCall] for respond to invitation.
+     * @param callId Invitation call that receives the response.
      */
     private suspend fun respondToInvitation(
         callId: String,
@@ -405,10 +380,8 @@ class VoipManager(
     /**
      * Runs one authenticated API request and converts its response into JSON.
      *
-     * @param method Method supplied to [request].
-     * @param path Path supplied to [request].
-     * @param body Body text content, or null when not provided.
-     * @return JSON object representing request.
+     * @param body JSON body to send, or null for a request without a body.
+     * @return Serialized JSON object for request.
      */
     private suspend fun request(method: String, path: String, body: JSONObject? = null): JSONObject =
         withContext(Dispatchers.IO) {
@@ -430,13 +403,9 @@ class VoipManager(
         }
 
     /**
-     * Builds one request with the Firebase identity currently available for this signed-in account.
+     * Builds one request with the Firebase identity currently available for this signed in account.
      *
-     * @param method Method supplied to [authenticatedRequest].
-     * @param path Path supplied to [authenticatedRequest].
-     * @param body Body text content, or null when not provided.
-     * @param bearerToken Optional bearer token supplied to [authenticatedRequest].
-     * @return The resulting [Request] for authenticated request.
+     * @param body JSON body to send, or null for a request without a body.
      */
     private fun authenticatedRequest(
         method: String,
@@ -457,8 +426,7 @@ class VoipManager(
     /**
      * Retries only DNS lookup failures, then parses the server response or reports its exact error.
      *
-     * @param request Request supplied to [executeWithDnsRetries].
-     * @return JSON object representing execute with dns retries.
+     * @return Serialized JSON object for execute with dns retries.
      */
     private suspend fun executeWithDnsRetries(request: Request): JSONObject {
             // Unknown-host failures happen before a request reaches the server, so retrying cannot
@@ -492,7 +460,7 @@ class VoipManager(
                     lastDnsError = error
                     if (attempt + 1 < attempts) delay((750L * (attempt + 1)).milliseconds)
                 } catch (error: IOException) {
-                    // A GET can be replayed safely; never retry an ambiguous call-creation POST.
+                    // A GET can be replayed safely. Never retry an ambiguous call-creation POST.
                     val transientRead = request.method == "GET" && (error is java.net.SocketTimeoutException ||
                         error is java.net.ConnectException || error is java.net.SocketException ||
                         (error is VoipApiException && error.statusCode in 500..599))
@@ -509,8 +477,7 @@ class VoipManager(
     /**
      * Converts one call JSON object into the model used by the app.
      *
-     * @param json JSON object containing serialized fields.
-     * @return The resulting [VoipCall] for parse call.
+     * @param json Call record JSON returned by the server.
      */
     private fun parseCall(json: JSONObject): VoipCall =
         VoipCall(
@@ -535,7 +502,6 @@ class VoipManager(
      * Converts a server array into call models.
      *
      * @receiver The JSON array containing the call or participant records.
-     * @return List of resulting to call list items.
      */
     private fun JSONArray.toCallList(): List<VoipCall> =
         (0 until length()).map { parseCall(getJSONObject(it)) }
@@ -544,7 +510,6 @@ class VoipManager(
      * Converts a server array into invitation models for the ringing screen.
      *
      * @receiver The JSON array containing the call or participant records.
-     * @return List of resulting to invitation list items.
      */
     private fun JSONArray.toInvitationList(): List<VoipInvitation> =
         (0 until length()).map { index ->
@@ -563,7 +528,6 @@ class VoipManager(
      * Converts a server array into the participants and their current responses.
      *
      * @receiver The JSON array containing the call or participant records.
-     * @return List of resulting to participant list items.
      */
     private fun JSONArray.toParticipantList(): List<VoipParticipant> =
         (0 until length()).map { index ->
@@ -577,9 +541,6 @@ class VoipManager(
 
     /**
      * Validates a server status before exposing it to the rest of the app.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting [VoipParticipantStatus] for parse participant status.
      */
     private fun parseParticipantStatus(value: String): VoipParticipantStatus =
         try {
@@ -591,8 +552,7 @@ class VoipManager(
     /**
      * Parses call status.
      *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting [VoipCallStatus] for parse call status.
+     * @param value Status name returned by the server.
      */
     private fun parseCallStatus(value: String): VoipCallStatus =
         try {
@@ -603,9 +563,6 @@ class VoipManager(
 
     /**
      * Escapes a call ID so special characters cannot change the request path.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting encode path segment string.
      */
     private fun encodePathSegment(value: String): String =
         URLEncoder.encode(value, StandardCharsets.UTF_8.name()).replace("+", "%20")
@@ -618,7 +575,7 @@ class VoipManager(
 // Keeps an active voice call alive when the user leaves Olive Branch or turns off the screen.
 class VoipCallForegroundService : Service() {
     /**
-     * Initializes the component and sets up its state or UI when created by Android.
+     * Creates the notification channels used by the call service.
      */
     override fun onCreate() {
         super.onCreate()
@@ -628,10 +585,7 @@ class VoipCallForegroundService : Service() {
     /**
      * Android requires the foreground notification immediately after the call service starts.
      *
-     * @param intent Android intent containing the action and optional extras for this component.
-     * @param flags Flags supplied to [onStartCommand].
-     * @param startId Start ID supplied to [onStartCommand].
-     * @return The computed on start command numeric value.
+     * @param intent Start request carrying the call ID and quick-exit flag.
      */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val callId = intent?.getStringExtra(EXTRA_CALL_ID)
@@ -678,9 +632,7 @@ class VoipCallForegroundService : Service() {
     /**
      * Invokes action.
      *
-     * @param action Action supplied to [callAction].
-     * @param callId Unique identifier of the VoIP call session.
-     * @return The resulting [PendingIntent] for call action.
+     * @param callId Call that the notification action applies to.
      */
     private fun callAction(action: String, callId: String): PendingIntent {
         val intent = Intent(action)
@@ -693,8 +645,7 @@ class VoipCallForegroundService : Service() {
     /**
      * Returns the binder interface for clients connecting to this service.
      *
-     * @param intent Android intent containing the action and optional extras for this component.
-     * @return The resulting [IBinder], or `null` if unavailable.
+     * @param intent Bind request, which this service does not support.
      */
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -709,9 +660,8 @@ class VoipCallForegroundService : Service() {
         /**
          * Starts the notification while the call room is connecting or connected.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param callId Unique identifier of the VoIP call session.
-         * @param quickExit Whether to apply quick exit.
+         * @param context Context used to start the foreground call service.
+         * @param callId Call shown in the call notification.
          */
         fun start(context: Context, callId: String, quickExit: Boolean) {
             ContextCompat.startForegroundService(
@@ -724,7 +674,7 @@ class VoipCallForegroundService : Service() {
         /**
          * Removes the call notification after the room has closed or failed.
          *
-         * @param context Android context used to access system services, resources, or storage.
+         * @param context Context used to stop the call service.
          */
         fun stop(context: Context) {
             context.stopService(Intent(context, VoipCallForegroundService::class.java))
@@ -745,7 +695,7 @@ object VoipPushTokenRegistration {
     /**
      * Subscribes to Firebase messaging updates and uploads the latest push token.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to store the refreshed push token.
      */
     suspend fun registerForTokenUpdates(context: Context) {
         FirebaseMessaging.getInstance().register().await()
@@ -753,10 +703,10 @@ object VoipPushTokenRegistration {
     }
 
     /**
-     * Personal accounts can receive calls; organization accounts remove any token left by a previous user.
+     * Personal accounts can receive calls. Organization accounts remove any token left by a previous user.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param role Account role determining workspace permissions.
+     * @param context Context used to store the enabled flag and manage registration work.
+     * @param role Role that decides whether call invitations are enabled.
      */
     suspend fun configureForRole(context: Context, role: AccountRole) {
         val enabled = role in setOf(AccountRole.USER, AccountRole.SAFE_CONTACT) && isVoipApiConfigured()
@@ -772,7 +722,7 @@ object VoipPushTokenRegistration {
     /**
      * Registers the current device token once the user is signed in.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read the saved call settings.
      */
     suspend fun registerCurrentToken(context: Context) {
         check(FirebaseAuth.getInstance().currentUser != null) {
@@ -783,9 +733,9 @@ object VoipPushTokenRegistration {
     }
 
     /**
-     * Removes this device's call-invitation token from the server on sign-out.
+     * Removes this device's call-invitation token from the server on sign out.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read this device's installation ID.
      */
     suspend fun unregisterCurrentDevice(context: Context) {
         check(FirebaseAuth.getInstance().currentUser != null) {
@@ -799,7 +749,7 @@ object VoipPushTokenRegistration {
     /**
      * Replaces the existing push token with a fresh installation ID.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to store the replacement push token.
      */
     suspend fun rotateCurrentToken(context: Context) {
         check(FirebaseAuth.getInstance().currentUser != null) {
@@ -822,8 +772,8 @@ object VoipPushTokenRegistration {
     /**
      * Saves a refreshed Firebase token and schedules background registration.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param token Authentication, push notification, or session token.
+     * @param context Context used to save the refreshed token and schedule registration.
+     * @param token New Firebase messaging token.
      */
     internal fun onTokenRefreshed(context: Context, token: String) {
         require(token.isNotBlank()) { "Firebase returned a blank push token" }
@@ -834,10 +784,10 @@ object VoipPushTokenRegistration {
     }
 
     /**
-     * Checks whether enabled.
+     * Checks whether VoIP calling is configured and enabled on this device.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @return `true` if is enabled, or `false` otherwise.
+     * @param context Context used to read the saved call-enabled flag.
+     * @return True when VoIP calling is enabled.
      */
     internal fun isEnabled(context: Context): Boolean =
         isVoipApiConfigured() && preferences(context).getBoolean(ENABLED_KEY, false)
@@ -845,8 +795,8 @@ object VoipPushTokenRegistration {
     /**
      * Saves token.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param token Authentication, push notification, or session token.
+     * @param context Context used to write the token preference.
+     * @param token Firebase messaging token to store.
      */
     private fun saveToken(context: Context, token: String) {
         require(token.isNotBlank()) { "Firebase returned a blank push token" }
@@ -856,8 +806,7 @@ object VoipPushTokenRegistration {
     /**
      * Computes device ID.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @return The resulting device ID string.
+     * @param context Context used to read the persistent installation ID.
      */
     private fun deviceId(context: Context): String =
         persistentInstallationId(context, PREFERENCES, DEVICE_ID_KEY)
@@ -865,8 +814,7 @@ object VoipPushTokenRegistration {
     /**
      * Computes preferences.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @return The resulting preferences.
+     * @param context Context used to open the VoIP preferences file.
      */
     private fun preferences(context: Context) =
         context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
@@ -874,8 +822,8 @@ object VoipPushTokenRegistration {
     /**
      * Enqueues registration.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param token Authentication, push notification, or session token.
+     * @param context Context used to schedule the registration work.
+     * @param token Token to upload in the background job.
      */
     private fun enqueueRegistration(context: Context, token: String) {
         val input = Data.Builder()
@@ -898,9 +846,9 @@ object VoipPushTokenRegistration {
 class VoipPushTokenRegistrationWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     /**
-     * Executes the scheduled WorkManager background task and returns the resulting work status.
+     * Uploads the saved call-invitation token and maps failures to a retry or failure result.
      *
-     * @return WorkManager [Result] indicating success, retry, or failure.
+     * @return Success when registered or no longer needed, retry for transient errors, otherwise failure.
      */
     override suspend fun doWork(): Result {
         val token = inputData.getString(VoipPushTokenRegistration.INPUT_TOKEN_KEY) ?: return Result.failure()

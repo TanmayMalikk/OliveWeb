@@ -21,11 +21,6 @@ import { database } from "./LocalDataStore";
 import { authorizeMessagingPeer } from "./FriendInviteService";
 import { accountKeysetWrappers } from "./AccountKeysetCrypto";
 import type { Identity } from "../domain/DomainModels";
-export interface DirectoryUser {
-  uid: string;
-  username: string;
-  publicKey: string;
-}
 export interface Friend {
   friendshipId: string;
   friendUid: string;
@@ -129,8 +124,6 @@ export async function removeTicketFriend(conversationId: string, participantUid:
   const { httpsCallable } = await import("firebase/functions");
   await httpsCallable(functions, "conversationRemoveParticipant")({ conversationId, participantUid });
 }
-// Makes one chat ID from two account IDs. Sorting them means both users get the same ID.
-export const pairId = (a: string, b: string) => [a, b].sort().join("--");
 // Turns encrypted bytes into text so Firebase can store them safely.
 const bytesToBase64 = (value: ArrayBuffer | Uint8Array) => {
   const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
@@ -239,21 +232,6 @@ export async function prepareSupportTickets() {
   const { httpsCallable } = await import("firebase/functions");
   await httpsCallable(functions, "supportTicketsPrepare")();
 }
-// Finds user for the web data service.
-export async function searchUser(
-  username: string,
-  currentUid: string,
-): Promise<DirectoryUser | null> {
-  if (!/^[a-z0-9_]{4,24}$/.test(username.trim().toLowerCase()))
-    throw new Error("Enter the exact 4–24 character username.");
-  await authorizeMessagingPeer(username);
-  const { db } = await firebase();
-  const row = await getDoc(
-    doc(db, "messageDirectory", username.trim().toLowerCase()),
-  );
-  const value = row.data() as DirectoryUser | undefined;
-  return value && value.uid !== currentUid ? value : null;
-}
 // Keeps the friends and request lists up to date. Three Firebase listeners are closed when the page leaves.
 export async function subscribeSocial(
   uid: string,
@@ -290,20 +268,6 @@ export async function subscribeSocial(
     ),
   ];
   return () => cleanups.forEach((stop) => stop());
-}
-// Sends a friend request by saving both account names and their shared friendship ID.
-export async function sendRequest(current: Identity, peer: DirectoryUser) {
-  await register(current);
-  const { db } = await firebase();
-  const id = `${current.uid}--${peer.uid}`;
-  await setDoc(doc(db, "friendRequests", id), {
-    senderUid: current.uid,
-    senderUsername: current.username.toLowerCase(),
-    recipientUid: peer.uid,
-    recipientUsername: peer.username,
-    friendshipId: pairId(current.uid, peer.uid),
-    createdAt: serverTimestamp(),
-  });
 }
 // Accepts a friend request and starts a blank direct chat. One batch keeps both friend lists in sync.
 export async function acceptRequest(current: Identity, request: Request) {

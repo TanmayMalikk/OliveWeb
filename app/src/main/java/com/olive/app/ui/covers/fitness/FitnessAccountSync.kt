@@ -37,26 +37,21 @@ import org.json.JSONObject
 
 /**
  * Returns the fitness authenticated user ID.
- *
- * @return The resulting fitness authenticated user ID string, or `null` when unavailable.
  */
 internal fun fitnessAuthenticatedUid(): String? = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
 
 /**
  * Hashes the account ID for use in fitness storage names.
  *
- * @param uid Firebase UID of the target user account.
- * @return The resulting fitness account key string.
+ * @param uid Account UID to hash into a storage key.
  */
 internal fun fitnessAccountKey(uid: String): String = sha256Hex(uid)
 
 /**
  * Computes fitness preferences.
  *
- * @param context Android context used to access system services, resources, or storage.
- * @param uid Firebase UID of the target user account.
- * @param workout Whether to apply workout.
- * @return The resulting [SharedPreferences] for fitness preferences.
+ * @param context Context used to open the account's preferences.
+ * @param uid Account whose preferences are opened.
  */
 internal fun fitnessPreferences(context: Context, uid: String, workout: Boolean = false): SharedPreferences {
     val prefix = if (workout) "fitness_workout_" else "fitness_cover_"
@@ -64,7 +59,7 @@ internal fun fitnessPreferences(context: Context, uid: String, workout: Boolean 
     if (!preferences.contains("_migrated")) {
         val legacyName = prefix + if (workout) uid.hashCode().toUInt().toString(16) else uid.hashCode().toString()
         val legacy = context.getSharedPreferences(legacyName, Context.MODE_PRIVATE)
-        // Record who claimed the legacy cache; a hash collision cannot migrate it into a second account.
+        // Record who claimed the legacy cache. A hash collision cannot migrate it into a second account.
         if (legacy.getString("_owner", uid) == uid) {
             legacy.edit(commit = true) { putString("_owner", uid) }
             preferences.edit(commit = true) {
@@ -80,8 +75,7 @@ internal fun fitnessPreferences(context: Context, uid: String, workout: Boolean 
  * Stores fitness value on shared preferences editor.
  *
  * @receiver The preferences editor receiving the fitness value.
- * @param key Lookup key or cryptographic key.
- * @param value Input value to store, parse, or format, or null when not provided.
+ * @param key Preference key to write.
  */
 private fun SharedPreferences.Editor.putFitnessValue(key: String, value: Any?) {
     when (value) {
@@ -97,15 +91,14 @@ private fun SharedPreferences.Editor.putFitnessValue(key: String, value: Any?) {
 /**
  * Computes cloud fitness key.
  *
- * @param key Lookup key or cryptographic key.
- * @return The resulting cloud fitness key.
+ * @param key Preference key to test against the cloud sync rules.
  */
 internal fun cloudFitnessKey(key: String) = key in setOf("weight_kg", "height_cm", "step_goal",
     "calorie_goal", "protein_goal", "carbohydrate_goal", "fat_goal", "water_goal_ml", "workout_history") ||
     savedFoodKeyPattern.matches(key) ||
     Regex("""(?:activity_steps|heart_rate_[a-z_]+)_\d{4}-\d{2}-\d{2}""").matches(key)
 
-// The cloud is account-owned; the preferences are an offline cache and durable per-document outbox.
+// The cloud is account-owned. The preferences are an offline cache and durable per-document outbox.
 internal object FitnessAccountSync {
     val ready = MutableStateFlow(true)
     val failed = MutableStateFlow(false)
@@ -119,8 +112,7 @@ internal object FitnessAccountSync {
     /**
      * Binds the fitness account sync.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param accountId Optional account ID supplied to [bind].
+     * @param context Context used to cancel old work and bind the watch.
      */
     fun bind(context: Context, accountId: String?) {
         if (uid == accountId && registration != null) return
@@ -201,13 +193,10 @@ internal object FitnessAccountSync {
     }
 
     /**
-     * Queues a signed-in account's meal change for sync.
+     * Queues a signed in account's meal change for sync.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param owner Owner supplied to [meal].
-     * @param date Date supplied to [meal].
-     * @param entryId Unique identifier of the private entry or note.
-     * @param entry Optional entry supplied to [meal].
+     * @param context Context used to enqueue the sync work.
+     * @param entryId Meal log ID, unique within its date.
      */
     fun meal(context: Context, owner: String, date: String, entryId: String, entry: String?) {
         if (owner == "guest") return
@@ -215,13 +204,10 @@ internal object FitnessAccountSync {
     }
 
     /**
-     * Queues a signed-in account's water entry change for sync.
+     * Queues a signed in account's water entry change for sync.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param owner Owner supplied to [water].
-     * @param date Date supplied to [water].
-     * @param entryId Unique identifier of the private entry or note.
-     * @param entry Entry supplied to [water].
+     * @param context Context used to enqueue the sync work.
+     * @param entryId Drink log ID, unique within its date.
      */
     fun water(context: Context, owner: String, date: String, entryId: String, entry: String) {
         if (owner == "guest") return
@@ -230,10 +216,6 @@ internal object FitnessAccountSync {
 
     /**
      * Applies meal.
-     *
-     * @param local Local supplied to [applyMeal].
-     * @param id ID supplied to [applyMeal].
-     * @param entry Optional entry supplied to [applyMeal].
      */
     private fun applyMeal(local: SharedPreferences, id: String, entry: String?) {
         val drink = id.startsWith("drink_")
@@ -254,19 +236,15 @@ internal object FitnessAccountSync {
     /**
      * Opens the local queue for the specified account's pending fitness updates.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param owner Owner supplied to [outbox].
-     * @return The resulting outbox.
+     * @param context Context used to open the outbox preferences.
      */
     internal fun outbox(context: Context, owner: String) = context.getSharedPreferences("fitness_outbox_${fitnessAccountKey(owner)}", Context.MODE_PRIVATE)
 
     /**
      * Computes queue.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param owner Owner supplied to [queue].
-     * @param key Lookup key or cryptographic key.
-     * @param value Input value to store, parse, or format, or null when not provided.
+     * @param context Context used to write the outbox and schedule the upload.
+     * @param key Outbox key for the changed value.
      */
     private fun queue(context: Context, owner: String, key: String, value: Any?) {
         val payload = JSONObject().put("type", when (value) {
@@ -279,9 +257,6 @@ internal object FitnessAccountSync {
 
     /**
      * Decodes the fitness account sync.
-     *
-     * @param payload Payload supplied to [decode].
-     * @return The resulting [Any], or `null` if unavailable.
      */
     internal fun decode(payload: String): Any? = runCatching {
         val value = JSONObject(payload)
@@ -295,8 +270,7 @@ internal object FitnessAccountSync {
     /**
      * Publishes the fitness account sync.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param owner Owner supplied to [publish].
+     * @param context Context used to send the watch update.
      */
     internal fun publish(context: Context, owner: String) {
         if (uid != owner || !ready.value || fitnessAuthenticatedUid() != owner) return
@@ -306,8 +280,7 @@ internal object FitnessAccountSync {
 /**
      * Schedules the fitness account sync.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param owner Owner supplied to [schedule].
+     * @param context Context used to enqueue the upload work.
      */
     private fun schedule(context: Context, owner: String) {
         if (fitnessAuthenticatedUid() != owner) return
@@ -318,7 +291,7 @@ internal object FitnessAccountSync {
     }
 }
 
-// Fitness cover users: syncs the signed-in account's 14-day fitness summary for the web viewer.
+// Syncs the signed in account's 14-day fitness summary for the web viewer.
 
 internal object FitnessCloudSync {
     private const val MIN_SYNC_INTERVAL_MS = 30_000L
@@ -328,12 +301,10 @@ internal object FitnessCloudSync {
     /**
      * Uploads only changed summaries and never more than once every 30 seconds.
      *
-     * @param accountId Account ID supplied to [upload].
-     * @param snapshot Firestore or data snapshot containing the latest state.
-     * @param history Collection of history values to process.
+     * @param snapshot Latest fitness snapshot to summarize.
      */
     suspend fun upload(accountId: String, snapshot: FitnessSnapshot, history: List<FitnessHistoryDay>) {
-        // Local previews and UI tests may not have a Firebase app; there is no cloud account to sync.
+        // Local previews and UI tests may not have a Firebase app. There is no cloud account to sync.
         val user = try {
             FirebaseAuth.getInstance().currentUser
         } catch (_: IllegalStateException) {
@@ -364,7 +335,7 @@ internal object FitnessCloudSync {
             lastPayloadByAccount[accountId] = payloadSignature
             lastUploadAtByAccount[accountId] = now
         } catch (_: Exception) {
-            // Fitness sync: a temporary network or Firebase failure must not close the cover app.
+            // Fitness sync, a temporary network or Firebase failure must not close the cover app.
         } finally {
             bytes.fill(0)
         }
@@ -373,9 +344,7 @@ internal object FitnessCloudSync {
     /**
      * Serializes the fitness summary for the web viewer.
      *
-     * @param snapshot Firestore or data snapshot containing the latest state.
-     * @param history Collection of history values to process.
-     * @return The resulting summary JSON.
+     * @param snapshot Latest fitness snapshot to summarize.
      */
     private fun summaryJson(snapshot: FitnessSnapshot, history: List<FitnessHistoryDay>) = JSONObject().apply {
         put("stepGoal", snapshot.profile.stepGoal)
@@ -412,7 +381,7 @@ internal object FitnessCloudSync {
 
 internal class FitnessUploadWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     /**
-     * Executes the scheduled WorkManager background task and returns the resulting work status.
+     * Uploads queued fitness changes and the summary for the signed in account.
      *
      * @return WorkManager [Result] indicating success, retry, or failure.
      */
@@ -454,8 +423,7 @@ internal class FitnessFoodLibrary(private val preferences: SharedPreferences) {
      * Starts observing saved foods.
      *
      * @param emitInitial Whether to emit the current list immediately upon registration.
-     * @param onChange Callback invoked when the value or observed state changes.
-     * @return The resulting [AutoCloseable] for observe saved foods.
+     * @param onChange Called with the saved foods after a change.
      */
     fun observeSavedFoods(emitInitial: Boolean = true, onChange: (List<SavedFood>) -> Unit): AutoCloseable {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -468,8 +436,6 @@ internal class FitnessFoodLibrary(private val preferences: SharedPreferences) {
 
     /**
      * Returns the saved foods.
-     *
-     * @return List of resulting saved foods items.
      */
     fun savedFoods(): List<SavedFood> = preferences.all.asSequence()
         .filter { (key, _) -> savedFoodKeyPattern.matches(key) }
@@ -485,9 +451,6 @@ internal class FitnessFoodLibrary(private val preferences: SharedPreferences) {
 
     /**
      * Sets saved.
-     *
-     * @param food Food supplied to [setSaved].
-     * @param saved Whether to apply saved.
      */
     fun setSaved(food: NutritionFood, saved: Boolean) {
         if (!saved) {
@@ -503,15 +466,11 @@ internal class FitnessFoodLibrary(private val preferences: SharedPreferences) {
 
     /**
      * Removes the fitness food library.
-     *
-     * @param id ID supplied to [remove].
      */
     fun remove(id: String) = preferences.edit { remove(key(id)) }
 
     /**
      * Returns the searches.
-     *
-     * @return List of resulting searches items.
      */
     fun searches(): List<RecentFoodSearch> = runCatching {
         val stored = JSONArray(preferences.getString(RECENT_SEARCHES, "[]"))
@@ -524,8 +483,6 @@ internal class FitnessFoodLibrary(private val preferences: SharedPreferences) {
 
     /**
      * Records search.
-     *
-     * @param search Search supplied to [recordSearch].
      */
     fun recordSearch(search: RecentFoodSearch) {
         val normalized = search.copy(query = search.query.trim())
@@ -539,9 +496,6 @@ internal class FitnessFoodLibrary(private val preferences: SharedPreferences) {
 
     /**
      * Computes key.
-     *
-     * @param id ID supplied to [key].
-     * @return The resulting key.
      */
     private fun key(id: String) = SAVED_FOOD_PREFIX + fitnessAccountKey(id)
 }
@@ -562,8 +516,8 @@ private const val COACH_MEMBERSHIP_PERIOD_END_KEY = "coach_membership_period_end
 /**
  * Returns cached active Coach membership until its current period end or renewal timestamp.
  *
- * @param preferences Account-scoped fitness SharedPreferences instance.
- * @param nowMillis Current wall-clock time in milliseconds since epoch.
+ * @param preferences Preferences holding the cached Coach membership.
+ * @param nowMillis Time used to check whether the cached membership has expired.
  * @return The cached active [CoachMembership], or `null` if uncached or expired.
  */
 internal fun cachedActiveCoachMembership(
@@ -583,9 +537,9 @@ internal fun cachedActiveCoachMembership(
 /**
  * Stores active Coach membership and expiration timestamp, or clears cache if inactive or expired.
  *
- * @param preferences Account-scoped fitness SharedPreferences instance.
+ * @param preferences Preferences holding the cached Coach membership.
  * @param membership Latest membership returned by billing status.
- * @param nowMillis Current wall-clock time in milliseconds since epoch.
+ * @param nowMillis Time used to check whether the period end is still in the future.
  */
 internal fun saveCoachMembershipCache(
     preferences: SharedPreferences,
@@ -607,7 +561,7 @@ internal fun saveCoachMembershipCache(
 /**
  * Clears any locally cached AI Coach subscription state from SharedPreferences.
  *
- * @param preferences Account-scoped fitness SharedPreferences instance.
+ * @param preferences Preferences holding the cached Coach membership.
  */
 internal fun clearCoachMembershipCache(preferences: SharedPreferences) {
     preferences.edit {
@@ -620,9 +574,9 @@ internal fun clearCoachMembershipCache(preferences: SharedPreferences) {
 /**
  * Returns true when a cached active subscription is still within its billing period and does not need rechecking.
  *
- * @param membership Cached or in-memory membership snapshot.
+ * @param membership Cached or in memory membership snapshot.
  * @param forceRefresh True when returning from billing management or an explicit user refresh.
- * @param nowMillis Current wall-clock time in milliseconds since epoch.
+ * @param nowMillis Time used to check whether the billing period has ended.
  * @return `true` if remote status lookup can be skipped until period end, `false` otherwise.
  */
 internal fun shouldSkipCoachStatusCheck(
@@ -646,30 +600,21 @@ internal data class FitnessCoachDay(
 internal interface FitnessCoachService {
     /**
      * Returns the membership.
-     *
-     * @return The resulting [CoachMembership] instance.
      */
     suspend fun membership(): CoachMembership
     /**
      * Returns the billing portal.
-     *
-     * @return The resulting [Uri] for billing portal.
      */
     suspend fun billingPortal(): Uri
     /**
      * Returns the payment sheet.
-     *
-     * @return The resulting [CoachPayment] for payment sheet.
      */
     suspend fun paymentSheet(): CoachPayment
     /**
      * Sends the fitness coach service.
      *
-     * @param text Text string to display, parse, or send.
-     * @param turns Collection of turns values to process.
-     * @param profile Account profile details.
-     * @param history Collection of history values to process.
-     * @return The resulting [CoachReply] instance.
+     * @param text Message the user sent to the coach.
+     * @param profile Fitness profile sent with the message.
      */
     suspend fun send(
         text: String,
@@ -689,9 +634,9 @@ internal class FitnessCoachClient(
     /**
      * Invokes the fitness coach client.
      *
-     * @param name Field, key, or display name.
-     * @param input Input stream, matrix, or value to process.
-     * @return Map containing the resulting call entries.
+     * @param name Name of the cloud function to call.
+     * @param input Request payload sent to the function.
+     * @return Response data returned by the function.
      */
     private suspend fun call(name: String, input: Map<String, Any>): Map<*, *> {
         check(FirebaseAuth.getInstance().currentUser?.uid == uid)
@@ -703,8 +648,6 @@ internal class FitnessCoachClient(
 
     /**
      * Returns the membership.
-     *
-     * @return The resulting [CoachMembership] instance.
      */
     override suspend fun membership(): CoachMembership {
         val data = call("fitnessAiBilling", mapOf("action" to "status"))
@@ -714,8 +657,6 @@ internal class FitnessCoachClient(
 
     /**
      * Returns the billing portal.
-     *
-     * @return The resulting [Uri] for billing portal.
      */
     override suspend fun billingPortal(): Uri {
         val data = call("fitnessAiBilling", mapOf("action" to "portal"))
@@ -726,8 +667,6 @@ internal class FitnessCoachClient(
 
     /**
      * Returns the payment sheet.
-     *
-     * @return The resulting [CoachPayment] for payment sheet.
      */
     override suspend fun paymentSheet(): CoachPayment {
         val data = call("fitnessAiBilling", mapOf("action" to "paymentSheet"))
@@ -740,11 +679,8 @@ internal class FitnessCoachClient(
     /**
      * Sends the fitness coach client.
      *
-     * @param text Text string to display, parse, or send.
-     * @param turns Collection of turns values to process.
-     * @param profile Account profile details.
-     * @param history Collection of history values to process.
-     * @return The resulting [CoachReply] instance.
+     * @param text Message the user sent to the coach.
+     * @param profile Fitness profile sent with the message.
      */
     override suspend fun send(
         text: String,
@@ -782,8 +718,7 @@ internal class FitnessCoachClient(
 /**
  * Builds the named goal values supplied to the fitness coach.
  *
- * @param profile Account profile details.
- * @return The resulting coach goals.
+ * @param profile Fitness profile to read goals from.
  */
 internal fun coachGoals(profile: FitnessProfile) = mapOf(
     "steps" to profile.stepGoal, "calories" to profile.calorieGoal, "protein" to profile.proteinGoal,
@@ -794,7 +729,7 @@ internal fun coachGoals(profile: FitnessProfile) = mapOf(
  * Copies the fitness profile with valid goals supplied by the coach.
  *
  * @receiver The existing fitness profile that supplies the current goals.
- * @param goals Key-value mapping of goals entries.
+ * @param goals Goal values from the coach, keyed by goal name.
  * @return A profile with valid coach goal changes applied and all other fields preserved.
  */
 internal fun FitnessProfile.withCoachGoals(goals: Map<String, Int>) = copy(
@@ -809,12 +744,8 @@ internal fun FitnessProfile.withCoachGoals(goals: Map<String, Int>) = copy(
 /**
  * Computes automatic coach goals.
  *
- * @param before Before supplied to [automaticCoachGoals].
- * @param current Current supplied to [automaticCoachGoals].
- * @param proposed Key-value mapping of proposed entries.
- * @param lastUpdate Last update supplied to [automaticCoachGoals].
- * @param today Today supplied to [automaticCoachGoals].
- * @return Map containing the resulting automatic coach goals entries.
+ * @param proposed Goal values proposed by the coach, keyed by goal name.
+ * @return Goal changes to apply, keyed by goal name.
  */
 internal fun automaticCoachGoals(
     before: FitnessProfile,
@@ -840,30 +771,21 @@ internal interface FoodNutritionDataSource {
     /**
      * Searches the food nutrition data source.
      *
-     * @param query Search query string entered by the user.
-     * @param page Page supplied to [search].
-     * @return The resulting [FoodSearchResult] instance.
+     * @param query Search text to send to the food providers.
      */
     suspend fun search(query: String, page: Int): FoodSearchResult
     /**
      * Computes suggestions.
      *
-     * @param query Search query string entered by the user.
-     * @return List of resulting suggestions items.
+     * @param query Partial search text to complete.
      */
     suspend fun suggestions(query: String): List<String>
     /**
      * Looks up barcode.
-     *
-     * @param barcode Barcode supplied to [lookupBarcode].
-     * @return The resulting [FoodSearchResult] for lookup barcode.
      */
     suspend fun lookupBarcode(barcode: String): FoodSearchResult
     /**
      * Computes food by ID.
-     *
-     * @param id ID supplied to [foodById].
-     * @return The resulting [NutritionFood], or `null` if unavailable.
      */
     suspend fun foodById(id: String): NutritionFood? = null
 }
@@ -883,27 +805,21 @@ internal class FoodNutritionRepository(
     /**
      * Both sources are independent. A failure in one source does not hide results from the other.
      *
-     * @param query Search query string entered by the user.
-     * @return The resulting [FoodSearchResult] instance.
+     * @param query Search text to send to the food providers.
      */
     suspend fun search(query: String): FoodSearchResult = search(query, 0)
 
     /**
-     * Searches the target.
+     * Searches FatSecret and Open Food Facts for one page of results.
      *
-     * @param query Search query string entered by the user.
-     * @param page Page supplied to [search].
-     * @return The resulting [FoodSearchResult] instance.
+     * @param query Search text to send to the food providers.
      */
     override suspend fun search(query: String, page: Int): FoodSearchResult = search(query, page, "")
 
     /**
-     * Searches the target.
+     * Searches both food sources, skipping Open Food Facts when a food type is set.
      *
-     * @param query Search query string entered by the user.
-     * @param page Page supplied to [search].
-     * @param foodType Food type supplied to [search].
-     * @return The resulting [FoodSearchResult] instance.
+     * @param query Search text to send to the food providers.
      */
     suspend fun search(query: String, page: Int = 0, foodType: String): FoodSearchResult = coroutineScope {
         val cleanQuery = query.trim().take(80)
@@ -945,8 +861,7 @@ internal class FoodNutritionRepository(
     /**
      * Computes suggestions.
      *
-     * @param query Search query string entered by the user.
-     * @return List of resulting suggestions items.
+     * @param query Partial search text to complete.
      */
     override suspend fun suggestions(query: String): List<String> {
         val response = remoteFunctions.getHttpsCallable("nutritionFoodSearch")
@@ -957,9 +872,6 @@ internal class FoodNutritionRepository(
 
     /**
      * Looks up barcode.
-     *
-     * @param barcode Barcode supplied to [lookupBarcode].
-     * @return The resulting [FoodSearchResult] for lookup barcode.
      */
     override suspend fun lookupBarcode(barcode: String): FoodSearchResult = try {
         fatSecret(mapOf("barcode" to barcode.trim()))
@@ -974,19 +886,13 @@ internal class FoodNutritionRepository(
     /**
      * Searches fat secret.
      *
-     * @param query Search query string entered by the user.
-     * @param page Page supplied to [searchFatSecret].
-     * @param foodType Food type supplied to [searchFatSecret].
-     * @return The resulting search fat secret.
+     * @param query Search text sent to FatSecret.
      */
     private suspend fun searchFatSecret(query: String, page: Int, foodType: String) =
         fatSecret(mapOf("query" to query, "page" to page, "foodType" to foodType))
 
     /**
      * Computes food by ID.
-     *
-     * @param id ID supplied to [foodById].
-     * @return The resulting [NutritionFood], or `null` if unavailable.
      */
     override suspend fun foodById(id: String): NutritionFood? {
         val foodId = id.removePrefix("fatsecret:").substringBefore(':')
@@ -998,8 +904,7 @@ internal class FoodNutritionRepository(
     /**
      * Computes fat secret.
      *
-     * @param parameters WorkManager parameters supplied for this worker execution.
-     * @return The resulting [FoodSearchResult] for fat secret.
+     * @param parameters Request fields sent to the nutrition function.
      */
     private suspend fun fatSecret(parameters: Map<String, Any>): FoodSearchResult {
         val response = remoteFunctions.getHttpsCallable("nutritionFoodSearch")
@@ -1015,9 +920,7 @@ internal class FoodNutritionRepository(
     /**
      * Searches Open Food Facts when packaged-food results are needed.
      *
-     * @param query Search query string entered by the user.
-     * @param page Page supplied to [searchOpenFoodFacts].
-     * @return The resulting [FoodSearchResult] for search open food facts.
+     * @param query Search text sent to Open Food Facts.
      */
     private suspend fun searchOpenFoodFacts(query: String, page: Int): FoodSearchResult =
         withContext(Dispatchers.IO) {
@@ -1054,9 +957,6 @@ internal data class FoodSearchResult(
 
 /**
  * Converts a FatSecret result into the shared nutrition model.
- *
- * @param value Input value to store, parse, or format.
- * @return The resulting [NutritionFood], or `null` if unavailable.
  */
 internal fun parseFatSecretFood(value: Map<*, *>): NutritionFood? {
     val name = value["name"]?.toString()?.trim().orEmpty()
@@ -1089,10 +989,7 @@ internal fun parseFatSecretFood(value: Map<*, *>): NutritionFood? {
 }
 
 /**
- * Fitness cover: Converts open food facts product.
- *
- * @param product Optional product supplied to [parseOpenFoodFactsProduct].
- * @return The resulting [NutritionFood], or `null` if unavailable.
+ * Converts open food facts product.
  */
 private fun parseOpenFoodFactsProduct(product: JSONObject?): NutritionFood? {
     product ?: return null
@@ -1126,7 +1023,7 @@ private fun parseOpenFoodFactsProduct(product: JSONObject?): NutritionFood? {
  * Keeps only foods that include calories and the three main macros.
  *
  * @receiver The JSON object containing the stored fields.
- * @return `true` if has core nutrition, or `false` otherwise.
+ * @return True when has core nutrition.
  */
 private fun JSONObject.hasCoreNutrition() =
     has("energy-kcal_100g") && has("proteins_100g") &&
@@ -1135,7 +1032,7 @@ private fun JSONObject.hasCoreNutrition() =
 /**
  * Cancellation belongs to the screen lifecycle, not to provider fallback.
  *
- * @param block Callback or suspending lambda executed within this scope.
+ * @param block Provider lookup to run.
  * @param T The type of data returned by the food lookup provider.
  * @return Outcome [Result] wrapping the provider result result or failure.
  */

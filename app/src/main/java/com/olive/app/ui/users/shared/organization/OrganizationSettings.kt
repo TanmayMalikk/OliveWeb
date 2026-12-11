@@ -1,4 +1,4 @@
-// All safe-app roles: shows staff and admin account settings, workload cards, and live organization map.
+// All safe app roles, shows staff and admin account settings, workload cards, and live organization map.
 package com.olive.app.ui.users.shared.organization
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -236,7 +236,7 @@ internal fun OrganizationSettings(session: SessionViewModel, onBack: () -> Unit)
     }
 }
 
-// All safe-app roles: collects staff and admin setup details.
+// All safe app roles, collects staff and admin setup details.
 
 /**
  * Staff and administrators complete organization contact details on first login.
@@ -260,8 +260,6 @@ internal fun OrganizationProfileSetup(session: SessionViewModel) {
     val required = listOf(fullName.isNotBlank(), InputPolicy.validDob(dob), emailValid)
     /**
      * Enables the next button only when every field on the current setup page is valid.
-     *
-     * @return The resulting page valid.
      */
     fun pageValid() =
         if (page == 0) fullName.isNotBlank() && InputPolicy.validDob(dob) else emailValid
@@ -338,14 +336,13 @@ internal fun OrganizationProfileSetup(session: SessionViewModel) {
     }
 }
 
-// Staff and admins: shows every available user location on the protected organization map.
+// Shows every available user location on the protected organization map.
 
 /**
- * Opens the organization feed and draws each user as a red live or last-known marker.
+ * Opens the organization feed and draws each user as a red live or last known marker.
  *
  * @param session Shared session view model owning application state and actions.
  * @param onBack Callback invoked when the user navigates back.
- * @param initialFollowUid Optional initial follow user ID supplied to [OrganizationMap].
  */
 @Composable
 internal fun OrganizationMap(session: SessionViewModel, onBack: () -> Unit, initialFollowUid: String? = null) {
@@ -407,16 +404,13 @@ internal fun OrganizationMap(session: SessionViewModel, onBack: () -> Unit, init
     }
 }
 
-// Staff and admins: shows account and support totals on dashboard cards.
+// Shows account and support totals on dashboard cards.
 
 /**
  * A large, readable portal action with enough context to explain where it goes.
  *
- * @param icon Icon supplied to [OrganizationDashboardCard].
- * @param title Primary display title text.
- * @param description Description supplied to [OrganizationDashboardCard].
+ * @param title Label shown on the dashboard card.
  * @param onClick Callback invoked when the control is activated.
- * @param badgeCount Badge count supplied to [OrganizationDashboardCard].
  */
 @Composable
 internal fun OrganizationDashboardCard(

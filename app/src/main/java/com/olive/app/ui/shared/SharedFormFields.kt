@@ -98,12 +98,9 @@ import kotlin.math.max
 /**
  * Renders the address fields composable.
  *
- * @param value Input value to store, parse, or format.
- * @param cityOnlyRequired Whether to apply city only required.
- * @param cityError Optional city error supplied to [AddressFields].
- * @param shakeTrigger Monotonic counter to re-trigger shake feedback on repeated failed attempts.
- * @param onFocus Callback invoked when focus changes or occurs.
- * @param change Action or callback executed for change.
+ * @param shakeTrigger Monotonic counter to retrigger shake feedback on repeated failed attempts.
+ * @param onFocus Called with the name of the address field that gains focus.
+ * @param change Receives the updated address after any sub-field changes.
  */
 @Composable
 internal fun AddressFields(
@@ -160,10 +157,8 @@ internal fun AddressFields(
  * Renders the address text field composable.
  *
  * @param label Accessible label or display caption.
- * @param value Input value to store, parse, or format.
- * @param tag Tag supplied to [AddressTextField].
- * @param onFocus Callback invoked when focus changes or occurs.
- * @param change Action or callback executed for change.
+ * @param onFocus Called when this text field gains focus.
+ * @param change Receives the new text each time the field value changes.
  */
 @Composable
 private fun AddressTextField(
@@ -187,13 +182,10 @@ private fun AddressTextField(
 /**
  * Displays an address field with suggestions that the user can select.
  *
- * @param current Current supplied to [AddressAutocomplete].
  * @param label Accessible label or display caption.
- * @param onFocus Callback invoked when focus changes or occurs.
- * @param cityOnly Whether to apply city only.
- * @param fieldError Optional field error supplied to [AddressAutocomplete].
- * @param shakeTrigger Monotonic counter to re-trigger shake feedback on repeated failed attempts.
- * @param onChange Callback invoked when the value or observed state changes.
+ * @param onFocus Called when the field gains focus or a suggestion is chosen.
+ * @param shakeTrigger Monotonic counter to retrigger shake feedback on repeated failed attempts.
+ * @param onChange Receives the address selected from the suggestions, or the cleared value.
  */
 @Composable
 internal fun AddressAutocomplete(
@@ -214,7 +206,7 @@ internal fun AddressAutocomplete(
     var error by remember { mutableStateOf<String?>(null) }
     var requested by remember { mutableStateOf(false) }
     val query = if (cityOnly) current.city else current.line1
-    // IME dismissal clears field focus; it must not discard a list the user is selecting.
+    // IME dismissal clears field focus. It must not discard a list the user is selecting.
     LaunchedEffect(query, requested) {
         if (!requested || query.trim().length < 2 || !configured) {
             suggestions = emptyList()
@@ -300,13 +292,10 @@ internal fun rememberBirthdayInput(initialDate: String = "") = rememberSaveable(
 /**
  * Renders the birthday picker composable.
  *
- * @param value Input value to store, parse, or format.
- * @param tag Tag supplied to [BirthdayPicker].
  * @param enabled Whether this feature or control is currently enabled.
  * @param showErrors Whether to show errors.
- * @param required Whether to apply required.
- * @param shakeTrigger Monotonic counter to re-trigger shake feedback on repeated failed attempts.
- * @param onChange Callback invoked when the value or observed state changes.
+ * @param shakeTrigger Monotonic counter to retrigger shake feedback on repeated failed attempts.
+ * @param onChange Receives the selected date as text, or an empty string when cleared.
  */
 @Composable
 internal fun BirthdayPicker(
@@ -376,10 +365,8 @@ private enum class BirthdayStep(val title: Int, val columns: Int) {
 /**
  * Displays the birthday picker dialog overlay.
  *
- * @param tag Tag supplied to [BirthdayPickerDialog].
- * @param today Today supplied to [BirthdayPickerDialog].
  * @param onDismiss Callback invoked when the dialog or sheet is dismissed.
- * @param onSelect Callback invoked when select changes or occurs.
+ * @param onSelect Called when an option is selected.
  */
 @Composable
 private fun BirthdayPickerDialog(
@@ -496,7 +483,6 @@ private fun BirthdayPickerDialog(
  * Formats the year as a whole number for the date picker's spoken label.
  *
  * @receiver The numeric year to format for spoken output.
- * @return The resulting spoken year string.
  */
 private fun Int.spokenYear(): String = toString()
 
@@ -525,7 +511,7 @@ internal fun rememberFieldErrorShakeTrigger(error: String?, shakeTrigger: Int): 
 
 /**
  * Applies an exaggerated finite horizontal shake and rejection haptic when [trigger] advances above zero,
- * respecting OS animator-duration reduced-motion settings.
+ * respecting OS animator-duration reduced motion settings.
  *
  * @receiver The modifier chain to extend.
  * @param trigger Monotonic counter incremented on each invalid attempt (`0` skips initial mount motion).
@@ -568,7 +554,6 @@ internal val LocalAccessibilityMessagesVisible = staticCompositionLocalOf { true
  * Marks a layout as the boundary where TalkBack applies the shared traversal order.
  *
  * @receiver The modifier chain to extend.
- * @return The resulting [Modifier] for accessibility traversal group.
  */
 internal fun Modifier.accessibilityTraversalGroup(): Modifier = semantics {
     isTraversalGroup = true
@@ -578,8 +563,6 @@ internal fun Modifier.accessibilityTraversalGroup(): Modifier = semantics {
  * Assigns one part of an overlapping layout to its place in the shared TalkBack order.
  *
  * @receiver The modifier chain to extend.
- * @param order Order supplied to [accessibilityTraversal].
- * @return The resulting [Modifier] for accessibility traversal.
  */
 internal fun Modifier.accessibilityTraversal(order: AccessibilityTraversalOrder): Modifier =
     semantics { traversalIndex = order.index }
@@ -590,8 +573,6 @@ internal fun Modifier.accessibilityTraversal(order: AccessibilityTraversalOrder)
  *
  * @param text Text string to display, parse, or send.
  * @param modifier Compose modifier applied to the root layout.
- * @param color Color supplied to [AccessibleMessage].
- * @param style Style supplied to [AccessibleMessage].
  * @param showText Whether to show text.
  */
 @Composable
@@ -622,12 +603,9 @@ internal fun AccessibleMessage(
 }
 
 /**
- * Callers resolve action labels from Android resources; decorative icons keep a null description.
+ * Callers resolve action labels from Android resources. Decorative icons keep a null description.
  *
- * @param imageVector Image vector supplied to [LocalizedIcon].
- * @param contentDescription Optional content description supplied to [LocalizedIcon].
  * @param modifier Compose modifier applied to the root layout.
- * @param tint Tint supplied to [LocalizedIcon].
  */
 @Composable
 internal fun LocalizedIcon(
@@ -643,7 +621,6 @@ internal fun LocalizedIcon(
  * Recheck after focus changes and throughout keyboard resizing. Scrolling reveals the field without requesting focus, so it cannot steal input or TalkBack focus from another control.
  *
  * @receiver The modifier chain to extend.
- * @return The resulting [Modifier] for keep visible while typing.
  */
 internal fun Modifier.keepVisibleWhileTyping(): Modifier = composed {
     val requester = remember { BringIntoViewRequester() }
@@ -660,11 +637,10 @@ internal fun Modifier.keepVisibleWhileTyping(): Modifier = composed {
 }
 
 /**
- * UI sizing: every scrollbar is 4dp wide, sits 3dp from the edge, and keeps at least a 28dp thumb. Shared Olive scrollbar for forms and other regular vertically scrolling content.
+ * Every scrollbar is 4dp wide, sits 3dp from the edge, and keeps at least a 28dp thumb. Shared Olive scrollbar for forms and other regular vertically scrolling content.
  *
  * @receiver The modifier chain to extend.
  * @param state Current state instance to read or render.
- * @return The resulting [Modifier] for olive scrollbar.
  */
 @Composable
 internal fun Modifier.oliveScrollbar(state: ScrollState): Modifier {
@@ -693,7 +669,6 @@ internal fun Modifier.oliveScrollbar(state: ScrollState): Modifier {
  *
  * @receiver The modifier chain to extend.
  * @param state Current state instance to read or render.
- * @return The resulting [Modifier] for olive scrollbar.
  */
 @Composable
 internal fun Modifier.oliveScrollbar(state: LazyListState): Modifier {
@@ -721,11 +696,10 @@ internal fun Modifier.oliveScrollbar(state: LazyListState): Modifier {
 }
 
 /**
- * Measure partial grid rows together; full-width headings and incomplete rows retain their actual item counts.
+ * Measure partial grid rows together. Full width headings and incomplete rows retain their actual item counts.
  *
  * @receiver The modifier chain to extend.
  * @param state Current state instance to read or render.
- * @return The resulting [Modifier] for olive scrollbar.
  */
 @Composable
 internal fun Modifier.oliveScrollbar(state: LazyGridState): Modifier {
@@ -761,9 +735,6 @@ internal fun Modifier.oliveScrollbar(state: LazyGridState): Modifier {
  * Draws lazy scrollbar.
  *
  * @receiver The Compose drawing scope and its coordinate system.
- * @param start Start supplied to [drawLazyScrollbar].
- * @param end End supplied to [drawLazyScrollbar].
- * @param total Total supplied to [drawLazyScrollbar].
  * @param canBack Whether can back.
  * @param canForward Whether can forward.
  * @param track Track color for the scrollbar.
@@ -805,8 +776,6 @@ private fun DrawScope.drawLazyScrollbar(
  * Focus a visible control once its window and content are ready, without refocusing on later updates.
  *
  * @param key Lookup key or cryptographic key, or null when not provided.
- * @param ready Whether to apply ready.
- * @return The resulting [FocusRequester] for remember entry focus.
  */
 @Composable
 internal fun rememberEntryFocus(key: Any?, ready: Boolean = true): androidx.compose.ui.focus.FocusRequester {

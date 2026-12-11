@@ -1,4 +1,4 @@
-// Fitness cover users: shows today's summary, step progress, and the goals shortcut.
+// Shows today's summary, step progress, and the goals shortcut.
 package com.olive.app.ui.covers.fitness
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -70,8 +70,8 @@ import kotlin.math.sin
 /**
  * Shows a quick summary of steps, calories, macros, and goals.
  *
- * @param snapshot Firestore or data snapshot containing the latest state.
- * @param onGoals Callback invoked when goals changes or occurs.
+ * @param snapshot Fitness snapshot with today's totals, goals and history.
+ * @param onGoals Called when goals is triggered.
  * @param showGoalQuestionnairePrompt Whether to show the guided initial goal questionnaire card.
  * @param onStartQuestionnaire Callback invoked to open the initial goal setup questionnaire.
  * @param onDismissQuestionnaire Callback invoked when the user dismisses the setup prompt.
@@ -171,7 +171,7 @@ internal fun FitnessHomePage(
  *
  * @param onStartQuestionnaire Runs when the user begins the guided fitness goal setup.
  * @param onManualGoals Runs when the user chooses to enter fitness goals manually.
- * @param onDismiss Runs when the user dismisses the dialog.
+ * @param onDismiss Runs when the user dismisses the prompt card.
  */
 @Composable
 private fun FitnessGoalSetupCard(
@@ -235,9 +235,7 @@ private fun FitnessGoalSetupCard(
 /**
  * Draws one large summary value on the fitness home page.
  *
- * @param value Input value to store, parse, or format.
- * @param label Accessible label or display caption.
- * @param icon Icon supplied to [SummaryMetric].
+ * @param label Caption shown beneath the summary value.
  */
 @Composable
 private fun SummaryMetric(value: String, label: String, icon: ImageVector) {
@@ -262,7 +260,7 @@ private fun SummaryMetric(value: String, label: String, icon: ImageVector) {
 /**
  * Fitness cover shows this step summary card view so the user can view its details and use its actions.
  *
- * @param snapshot Firestore or data snapshot containing the latest state.
+ * @param snapshot Fitness snapshot shown in the step summary card.
  */
 @Composable
 private fun StepSummaryCard(snapshot: FitnessSnapshot) {
@@ -369,7 +367,7 @@ internal val FitnessContinuousCorners = GenericShape { size, _ ->
  *
  * @param totalMl Water logged today in milliliters.
  * @param goalMl Daily water goal in milliliters.
- * @param enabled Whether this feature or control is currently enabled.
+ * @param enabled Whether the water controls accept input.
  * @param onAdd Receives the saved intake adjustment and daily goal in milliliters.
  */
 @Composable
@@ -401,11 +399,9 @@ internal fun WaterTracker(totalMl: Int, goalMl: Int, enabled: Boolean, onAdd: (I
 /**
  * Displays the water log dialog overlay.
  *
- * @param totalMl Total ml supplied to [WaterLogDialog].
- * @param goalMl Goal ml supplied to [WaterLogDialog].
- * @param enabled Whether this feature or control is currently enabled.
- * @param onDismiss Callback invoked when the dialog or sheet is dismissed.
- * @param onSave Callback invoked when save changes or occurs.
+ * @param enabled Whether the water dialog accepts input.
+ * @param onDismiss Runs when the water dialog is closed.
+ * @param onSave Runs when the user saves the water entry.
  */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -424,8 +420,6 @@ private fun WaterLogDialog(
     val total = (totalMl.toLong() + adjustment).coerceAtLeast(0)
     /**
      * Changes the pending water adjustment within the allowed range and prevents a negative daily total.
-     *
-     * @param amount Amount supplied to [adjust].
      */
     fun adjust(amount: Int) {
         adjustment = (adjustment + amount).coerceIn(-minOf(totalMl, 10_000), 10_000)
@@ -525,8 +519,7 @@ private fun WaterLogDialog(
 /**
  * Draws an animated glass that fills as the user approaches the water goal.
  *
- * @param fraction Fraction supplied to [WaterGlass].
- * @param modifier Compose modifier applied to the root layout.
+ * @param modifier Modifier applied to the animated glass container.
  */
 @Composable
 private fun WaterGlass(fraction: Float, modifier: Modifier) {
@@ -549,9 +542,6 @@ private fun WaterGlass(fraction: Float, modifier: Modifier) {
                 val amplitude = minOf(1.8.dp.toPx(), size.height * .84f * fill / 3f)
                 /**
                  * Computes wave.
-                 *
-                 * @param offset Offset supplied to [wave].
-                 * @return The resulting [Path] instance.
                  */
                 fun wave(offset: Float): Path = Path().apply {
                     moveTo(0f, size.height)

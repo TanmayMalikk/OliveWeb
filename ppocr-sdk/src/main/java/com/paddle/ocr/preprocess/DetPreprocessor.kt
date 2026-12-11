@@ -40,12 +40,12 @@ object DetPreprocessor {
     /**
      * Computes preprocess.
      *
-     * @param bitmap Bitmap image to process or render.
+     * @param bitmap Bitmap to resize and normalize for detection.
      * @param limitSideLen Limit side len supplied to [preprocess].
      * @param limitType Limit type supplied to [preprocess].
      * @param maxSideLimit Maximum side limit supplied to [preprocess].
      * @param imgMode Img mode supplied to [preprocess].
-     * @return The resulting [DetPreprocessResult] instance.
+     * @return Resized tensor data with its shape and original dimensions.
      */
     fun preprocess(
         bitmap: Bitmap,

@@ -32,7 +32,7 @@ import org.json.JSONArray
 import kotlin.coroutines.resume
 
 /**
- * Protocol interface abstracting client-side OPAQUE operations.
+ * Protocol interface abstracting client side OPAQUE operations.
  * Allows pure cryptographic testing without Android WebView / FFI dependencies.
  */
 internal interface OpaqueClientProtocol {
@@ -57,9 +57,9 @@ internal interface OpaqueClientProtocol {
     )
 
     /**
-     * Begins OPAQUE password-recovery registration on the client.
+     * Begins OPAQUE password recovery registration on the client.
      *
-     * @param password User-chosen recovery password.
+     * @param password Recovery password the user chose for the new recovery envelope.
      * @return Client registration state and opaque request payload for the server.
      */
     suspend fun startRegistration(password: String): RegistrationStart
@@ -69,7 +69,7 @@ internal interface OpaqueClientProtocol {
      *
      * @param state Client registration state returned by [startRegistration].
      * @param response Server registration response payload.
-     * @param password User-chosen recovery password.
+     * @param password Recovery password used with the server response to finish the exchange.
      * @return Completed registration record and export key for envelope encryption.
      */
     suspend fun finishRegistration(state: String, response: String, password: String): RegistrationFinish
@@ -77,7 +77,7 @@ internal interface OpaqueClientProtocol {
     /**
      * Begins an OPAQUE login ceremony to recover an account key on a new device.
      *
-     * @param password User-entered recovery password.
+     * @param password Recovery password entered on this device.
      * @return Client login state and start-login request payload.
      */
     suspend fun startLogin(password: String): LoginStart
@@ -87,17 +87,17 @@ internal interface OpaqueClientProtocol {
      *
      * @param state Client login state returned by [startLogin].
      * @param response Server login response payload.
-     * @param password User-entered recovery password.
+     * @param password Recovery password entered on this device, checked by the login proof.
      * @return Completed login proof and export key, or `null` if verification failed locally.
      */
     suspend fun finishLogin(state: String, response: String, password: String): LoginFinish?
 }
 
 /**
- * Repository for client-side OPAQUE key recovery.
+ * Repository for client side OPAQUE key recovery.
  *
- * Facilitates the client-side OPAQUE exchange with Cloud Functions to enroll, rotate, and unlock
- * the Account Recovery Key (ARK). OPAQUE calls exclude plaintext passwords and export keys;
+ * Facilitates the client side OPAQUE exchange with Cloud Functions to enroll, rotate, and unlock
+ * the Account Recovery Key (ARK). OPAQUE calls exclude plaintext passwords and export keys.
  * Firebase Authentication separately verifies the shared account password.
  */
 internal class OpaqueRecoveryRepository(
@@ -108,8 +108,8 @@ internal class OpaqueRecoveryRepository(
     /**
      * Enrolls an OPAQUE password recovery failsafe for an existing unlocked ARK.
      *
-     * @param accountId Firebase UID of the signed-in account.
-     * @param password User-chosen recovery password.
+     * @param accountId UID of the account to enroll. It is reauthenticated and bound to the envelope.
+     * @param password Recovery password the user chose for the new failsafe.
      * @param recoveryKey Unlocked [AccountRecoveryKey] to wrap in the recovery envelope.
      * @return The enrolled [OpaquePasswordRecoveryEnvelope] stored on the server.
      */
@@ -159,7 +159,7 @@ internal class OpaqueRecoveryRepository(
     /**
      * Unlocks and recovers the Account Recovery Key using the account password on a new device.
      *
-     * @param accountId Firebase UID of the signed-in account.
+     * @param accountId UID of the account whose recovery key is unlocked and bound to the envelope.
      * @param password Recovery password entered by the user.
      * @return The decrypted [AccountRecoveryKey].
      */
@@ -207,7 +207,7 @@ internal class OpaqueRecoveryRepository(
     /**
      * Rotates the recovery password and updates the recovery envelope atomically.
      *
-     * @param accountId Firebase UID of the signed-in account.
+     * @param accountId UID of the account whose recovery envelope is rotated.
      * @param oldPassword Current recovery password used to unlock ARK if [currentRecoveryKey] is null.
      * @param newPassword New recovery password to enroll.
      * @param currentRecoveryKey Already unlocked recovery key, or `null` to unlock via [oldPassword].
@@ -268,7 +268,7 @@ internal class OpaqueRecoveryRepository(
     /**
      * Finalizes a staged recovery rotation only after Firebase has accepted the new password.
      *
-     * @param accountId Firebase UID of the signed-in account.
+     * @param accountId UID of the account whose staged rotation is finalized.
      * @param recordId Staged OPAQUE recovery record identifier to promote.
      * @param firebasePassword Newly updated Firebase password used to reauthenticate.
      */
@@ -281,7 +281,7 @@ internal class OpaqueRecoveryRepository(
     /**
      * Verifies the current Firebase password before performing explicit recovery synchronization.
      *
-     * @param accountId Firebase UID of the signed-in account.
+     * @param accountId UID of the account whose Firebase password is checked.
      * @param password Current Firebase password supplied by the user.
      */
     suspend fun verifyAccountPassword(accountId: String, password: String) {
@@ -302,7 +302,7 @@ internal class OpaqueRecoveryRepository(
      * Validates and normalizes a callable map response from the recovery backend.
      *
      * @param value Raw data payload returned by [AccountRecoveryCallable.call].
-     * @return String-keyed map extracted from [value].
+     * @return String keyed map extracted from [value].
      */
     private fun response(value: Any?): Map<String, Any?> =
         (value as? Map<*, *>)?.entries?.associate { (k, v) -> k.toString() to v }
@@ -317,7 +317,7 @@ internal class OpaqueRecoveryRepository(
     }
 }
 
-/** Reads and writes only the ARK-encrypted account-keyset envelope; it never receives an ARK. */
+/** Reads and writes only the ARK-encrypted account keyset envelope. It never receives an ARK. */
 internal class AccountKeysetRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
@@ -357,7 +357,7 @@ internal class AccountKeysetRepository(
     /**
      * Fetches the latest envelope from the server, bypassing Firestore's cache for recovery.
      *
-     * @param accountId The account ID that owns the key or record.
+     * @param accountId UID of the account whose keyset envelope is fetched.
      * @return The latest server envelope, or null if the account has not published a keyset.
      */
     suspend fun fetch(accountId: String): AccountKeysetEnvelope? {
@@ -378,7 +378,7 @@ internal class AccountKeysetRepository(
     /**
      * Checks from the server whether OPAQUE password recovery is enrolled for [accountId].
      *
-     * @param accountId Firebase UID of the signed-in account.
+     * @param accountId UID of the account checked for a password recovery envelope.
      * @return True when the server account keyset contains a password recovery envelope.
      */
     suspend fun isPasswordRecoveryEnrolled(accountId: String): Boolean {
@@ -411,7 +411,7 @@ internal fun interface AccountRecoveryAuthenticator {
     /**
      * Reauthenticates [accountId] with Firebase using [password] before managing recovery.
      *
-     * @param accountId Expected Firebase UID of the signed-in user.
+     * @param accountId Expected Firebase UID of the signed in user.
      * @param password Account password used to verify fresh Firebase credentials.
      */
     suspend fun reauthenticate(accountId: String, password: String)
@@ -423,7 +423,7 @@ internal class FirebaseAccountRecoveryAuthenticator(
     /**
      * Reauthenticates the active Firebase user with [password] and refreshes their ID token.
      *
-     * @param accountId Expected Firebase UID of the signed-in user.
+     * @param accountId Expected Firebase UID of the signed in user.
      * @param password Account password used to create an email credential.
      */
     override suspend fun reauthenticate(accountId: String, password: String) {
@@ -705,7 +705,7 @@ internal class AndroidOpaqueClient(
     /**
      * Starts an OPAQUE registration flow in the bundled WASM bridge.
      *
-     * @param password User-chosen recovery password.
+     * @param password Recovery password the user chose, passed to the WASM bridge.
      * @return Serialized client registration state and registration request payload.
      */
     override suspend fun startRegistration(password: String): OpaqueClientProtocol.RegistrationStart {
@@ -721,8 +721,8 @@ internal class AndroidOpaqueClient(
      *
      * @param state Serialized client state returned by [startRegistration].
      * @param response Server registration response string.
-     * @param password User-chosen recovery password.
-     * @return Serialized registration record and decoded 32/64-byte export key.
+     * @param password Recovery password passed to the bridge with the server response.
+     * @return Serialized registration record and decoded 32/64 byte export key.
      */
     override suspend fun finishRegistration(
         state: String,
@@ -742,7 +742,7 @@ internal class AndroidOpaqueClient(
     /**
      * Starts an OPAQUE login flow in the bundled WASM bridge.
      *
-     * @param password User-entered recovery password.
+     * @param password Recovery password entered on this device, passed to the WASM bridge.
      * @return Serialized client login state and start-login request payload.
      */
     override suspend fun startLogin(password: String): OpaqueClientProtocol.LoginStart {
@@ -758,7 +758,7 @@ internal class AndroidOpaqueClient(
      *
      * @param state Serialized client login state returned by [startLogin].
      * @param response Server login response string.
-     * @param password User-entered recovery password.
+     * @param password Recovery password passed to the bridge for the login proof.
      * @return Final login request and export key, or `null` when the password does not match.
      */
     override suspend fun finishLogin(

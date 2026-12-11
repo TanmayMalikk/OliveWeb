@@ -50,31 +50,27 @@ interface VoipAudioSession {
     /**
      * Sets on disconnected.
      *
-     * @param listener Action or callback executed for listener.
+     * @param listener Callback invoked with the disconnect message, if any.
      */
     fun setOnDisconnected(listener: (String?) -> Unit)
     /**
      * Sets on participant count changed.
      *
-     * @param listener Action or callback executed for listener.
+     * @param listener Callback invoked with the current number of participants.
      */
     fun setOnParticipantCountChanged(listener: (Int) -> Unit)
     /**
      * Connects the VoIP audio session.
-     *
-     * @param details Details supplied to [connect].
      */
     suspend fun connect(details: LiveKitConnectionDetails)
     /**
      * Sets microphone muted.
-     *
-     * @param muted Whether to apply muted.
      */
     suspend fun setMicrophoneMuted(muted: Boolean)
     /**
      * Sets speaker enabled.
      *
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param enabled True to route call audio through the loudspeaker.
      */
     suspend fun setSpeakerEnabled(enabled: Boolean)
     /**
@@ -106,7 +102,7 @@ class LiveKitAudioSession internal constructor(
     /**
      * Sets on disconnected.
      *
-     * @param listener Action or callback executed for listener.
+     * @param listener Callback invoked with the disconnect message, if any.
      */
     override fun setOnDisconnected(listener: (String?) -> Unit) {
         onDisconnected = listener
@@ -115,7 +111,7 @@ class LiveKitAudioSession internal constructor(
     /**
      * Sets on participant count changed.
      *
-     * @param listener Action or callback executed for listener.
+     * @param listener Callback invoked with the current number of participants.
      */
     override fun setOnParticipantCountChanged(listener: (Int) -> Unit) {
         onParticipantCountChanged = listener
@@ -123,8 +119,6 @@ class LiveKitAudioSession internal constructor(
 
     /**
      * Connects the live kit audio session.
-     *
-     * @param details Details supplied to [connect].
      */
     override suspend fun connect(details: LiveKitConnectionDetails) = mutex.withLock {
         check(room == null) { "A LiveKit room is already connected" }
@@ -180,8 +174,6 @@ class LiveKitAudioSession internal constructor(
 
     /**
      * Sets microphone muted.
-     *
-     * @param muted Whether to apply muted.
      */
     override suspend fun setMicrophoneMuted(muted: Boolean) = mutex.withLock {
         val connectedRoom = room ?: error("No LiveKit room is connected")
@@ -193,7 +185,7 @@ class LiveKitAudioSession internal constructor(
     /**
      * Sets speaker enabled.
      *
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param enabled True to route call audio through the loudspeaker.
      */
     override suspend fun setSpeakerEnabled(enabled: Boolean) = mutex.withLock {
         check(room != null) { "No LiveKit room is connected" }
@@ -203,7 +195,7 @@ class LiveKitAudioSession internal constructor(
     /**
      * Moves call audio between the private earpiece and the loudspeaker.
      *
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param enabled True to use the loudspeaker, or false for the earpiece.
      */
     private fun applySpeakerRoute(enabled: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -333,9 +325,7 @@ class VoipSessionController(
         /**
          * Creates the VoIP session controller.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param voipManager VoIP manager supplied to [create].
-         * @return The resulting create.
+         * @param context Context used to create the LiveKit audio session.
          */
         fun create(
             context: Context,
@@ -346,12 +336,9 @@ class VoipSessionController(
     /**
      * Starts and join.
      *
-     * @param name Field, key, or display name.
+     * @param name Display name for the new call.
      * @param callerId Firebase UID of the caller initiating the call.
-     * @param participantIds Collection of participant IDs values to process.
-     * @param callerName Caller name supplied to [startAndJoin].
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @return The resulting [VoipCall] for start and join.
+     * @param conversationId Conversation the call belongs to, or "direct" for a one-to-one call.
      */
     suspend fun startAndJoin(
         name: String,
@@ -368,9 +355,7 @@ class VoipSessionController(
     /**
      * Accepts and join.
      *
-     * @param callId Unique identifier of the VoIP call session.
-     * @param userId User ID supplied to [acceptAndJoin].
-     * @return The resulting [VoipCall] for accept and join.
+     * @param callId Incoming call to accept and join.
      */
     suspend fun acceptAndJoin(
         callId: String,
@@ -383,9 +368,6 @@ class VoipSessionController(
 
     /**
      * Joins call.
-     *
-     * @param call Call supplied to [joinCall].
-     * @return The resulting [VoipCall] for join call.
      */
     suspend fun joinCall(
         call: VoipCall
@@ -401,8 +383,7 @@ class VoipSessionController(
     /**
      * Computes rejoin call.
      *
-     * @param callId Unique identifier of the VoIP call session.
-     * @return The resulting [VoipCall] for rejoin call.
+     * @param callId Call to rejoin after leaving.
      */
     suspend fun rejoinCall(callId: String): VoipCall = mutex.withLock {
         check(mutableState.value == VoipSessionState.Idle) {
@@ -413,9 +394,6 @@ class VoipSessionController(
 
     /**
      * Sets microphone muted.
-     *
-     * @param muted Whether to apply muted.
-     * @return The resulting set microphone muted.
      */
     suspend fun setMicrophoneMuted(muted: Boolean) = mutex.withLock {
         val active = mutableState.value as? VoipSessionState.Active
@@ -435,8 +413,7 @@ class VoipSessionController(
     /**
      * Sets speaker enabled.
      *
-     * @param enabled Whether this feature or control is currently enabled.
-     * @return The resulting set speaker enabled.
+     * @param enabled True to route call audio through the loudspeaker.
      */
     suspend fun setSpeakerEnabled(enabled: Boolean) = mutex.withLock {
         val active = mutableState.value as? VoipSessionState.Active
@@ -455,8 +432,6 @@ class VoipSessionController(
 
     /**
      * Leaves call.
-     *
-     * @return The resulting leave call.
      */
     suspend fun leaveCall() = mutex.withLock {
         val call = when (val current = mutableState.value) {
@@ -486,8 +461,6 @@ class VoipSessionController(
 
     /**
      * Ends call.
-     *
-     * @return The resulting end call.
      */
     suspend fun endCall() = mutex.withLock {
         val call = when (val current = mutableState.value) {
@@ -532,9 +505,6 @@ class VoipSessionController(
 
     /**
      * Joins audio.
-     *
-     * @param call Call supplied to [joinAudio].
-     * @return The resulting [VoipCall] for join audio.
      */
     private suspend fun joinAudio(call: VoipCall): VoipCall {
         mutableState.value = VoipSessionState.Connecting(call)

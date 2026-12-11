@@ -1,4 +1,4 @@
-// Fitness cover users with a connected watch: shows today's heart-rate summary.
+// Fitness cover users with a connected watch, shows today's heart rate summary.
 package com.olive.app.ui.covers.fitness
 
 import com.olive.app.ui.shared.OliveCard as Card
@@ -70,9 +70,9 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
- * Shows daily heart-rate ranges, averages, and watch status.
+ * Shows daily heart rate ranges, averages, and watch status.
  *
- * @param snapshot Firestore or data snapshot containing the latest state.
+ * @param snapshot Fitness snapshot with today's heart rate readings and watch status.
  * @param listState Scroll state controlling the vitals [LazyColumn].
  */
 @Composable
@@ -155,11 +155,9 @@ internal fun FitnessVitalsPage(
 }
 
 /**
- * Draws up to 14 days of heart-rate ranges and the selected-day summary.
+ * Draws up to 14 days of heart rate ranges and the selected-day summary.
  *
- * @param history Collection of history values to process.
- * @param selectedDate Selected date supplied to [HeartRateGraphCard].
- * @param onDateSelected Callback invoked when date selected changes or occurs.
+ * @param onDateSelected Called when date selected is triggered.
  */
 @Composable
 private fun HeartRateGraphCard(
@@ -322,7 +320,7 @@ private fun HeartRateGraphCard(
                         end = Offset(selectedX + dayWidth / 2f, bottom + 8.dp.toPx()),
                         strokeWidth = 3.dp.toPx(),
                     )
-                    // Draw heart-rate ranges only when the watch has sent readings.
+                    // Draw heart rate ranges only when the watch has sent readings.
                     if (history.isNotEmpty()) {
                         history.forEach { day ->
                             val dayIndex = java.time.temporal.ChronoUnit.DAYS
@@ -354,7 +352,7 @@ private fun HeartRateGraphCard(
                         Text(label.toString(), color = Muted, style = MaterialTheme.typography.labelSmall)
                     }
                 }
-                // Place the no-data message over an empty heart-rate chart.
+                // Place the no-data message over an empty heart rate chart.
                 if (history.isEmpty()) {
                     Text(
                         text = noData,
@@ -403,10 +401,7 @@ private fun HeartRateGraphCard(
 }
 
 /**
- * Explains whether recent Wear OS heart-rate data is available.
- *
- * @param vitals Vitals supplied to [WatchStatusCard].
- * @param watchConnected Whether to apply watch connected.
+ * Explains whether recent Wear OS heart rate data is available.
  */
 @Composable
 private fun WatchStatusCard(vitals: HeartRateVitals, watchConnected: Boolean) {
@@ -477,8 +472,6 @@ private fun WatchStatusCard(vitals: HeartRateVitals, watchConnected: Boolean) {
 
 /**
  * Shows peak, lowest, resting, and average heart rate for the selected day.
- *
- * @param vitals Vitals supplied to [VitalsGrid].
  */
 @Composable
 private fun VitalsGrid(vitals: HeartRateVitals) {
@@ -516,12 +509,10 @@ private fun VitalsGrid(vitals: HeartRateVitals) {
 }
 
 /**
- * Draws one heart-rate value with its label and unit.
+ * Draws one heart rate value with its label and unit.
  *
- * @param modifier Compose modifier applied to the root layout.
- * @param label Accessible label or display caption.
- * @param value Input value to store, parse, or format.
- * @param unit Unit supplied to [VitalsMetricCard].
+ * @param modifier Modifier applied to the value container.
+ * @param label Caption shown beneath the heart rate value.
  */
 @Composable
 private fun VitalsMetricCard(
@@ -557,7 +548,7 @@ private fun VitalsMetricCard(
 /**
  * Shows setup help when no Wear OS data has been received.
  *
- * @param message Chat message or remote payload.
+ * @param message Setup text explaining how to connect a watch.
  */
 @Composable
 private fun WatchMessageCard(message: String) {
@@ -577,8 +568,7 @@ private fun WatchMessageCard(message: String) {
 /**
  * Composes the fitness health connection UI element.
  *
- * @param accountId Account ID supplied to [FitnessHealthConnection].
- * @param enabled Whether this feature or control is currently enabled.
+ * @param enabled Whether the connection controls accept input.
  */
 @Composable
 internal fun FitnessHealthConnection(accountId: String, enabled: Boolean) {
@@ -590,7 +580,7 @@ internal fun FitnessHealthConnection(accountId: String, enabled: Boolean) {
     }
     LaunchedEffect(accountId, enabled, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
-            // Check once per cover visit, before launching: dismissal or permission-screen return must not loop.
+            // Check once per cover visit, before launching, dismissal or permission-screen return must not loop.
             if (checked || !enabled || accountId == "guest" ||
                 fitnessAuthenticatedUid() != accountId || !FitnessHealthConnect.available(context)) return@repeatOnLifecycle
             try {
@@ -607,9 +597,9 @@ internal fun FitnessHealthConnection(accountId: String, enabled: Boolean) {
 
 internal class FitnessHealthPrivacyActivity : androidx.activity.ComponentActivity() {
     /**
-     * Initializes the component and sets up its state or UI when created by Android.
+     * Sets up the vitals screen state when Android creates the component.
      *
-     * @param savedInstanceState Previously saved instance state bundle, or null on a fresh creation.
+     * @param savedInstanceState Bundle restored from a previous instance, or null on a fresh launch.
      */
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)

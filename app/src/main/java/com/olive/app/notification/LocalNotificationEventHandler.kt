@@ -35,7 +35,7 @@ import kotlinx.coroutines.tasks.await
 class LocalSafeUpdateCheckWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     /**
-     * Executes the scheduled WorkManager background task and returns the resulting work status.
+     * Runs the token sync or conversation marker check and reports the outcome.
      *
      * @return WorkManager [Result] indicating success, retry, or failure.
      */
@@ -91,29 +91,23 @@ class LocalSafeUpdateCheckWorker(context: Context, parameters: WorkerParameters)
         /**
          * Keeps the saved message key name in one place for app notifications.
          *
-         * @param uid Firebase UID of the target user account.
-         * @param conversationId Unique identifier of the conversation or support ticket.
-         * @return The resulting message key.
+         * @param uid Firebase UID that owns the saved marker.
+         * @param conversationId Conversation whose last message ID is stored.
          */
         internal fun messageKey(uid: String, conversationId: String) = "last_message_${uid}_$conversationId"
 
         /**
          * Keeps the saved initialized key name in one place for app notifications.
          *
-         * @param uid Firebase UID of the target user account.
-         * @return The resulting initialized key.
+         * @param uid Firebase UID that owns the baseline flag.
          */
         internal fun initializedKey(uid: String) = "message_baseline_ready_$uid"
 
         /**
          * Sends the alert only when its account and feature are still active.
          *
-         * @param previousId Optional previous ID supplied to [shouldScheduleNotification].
-         * @param currentId Current ID supplied to [shouldScheduleNotification].
-         * @param senderUid Firebase UID of the sending account.
-         * @param currentUid Current user ID supplied to [shouldScheduleNotification].
-         * @param baselineComplete Whether to apply baseline complete.
-         * @return `true` if should schedule notification, or `false` otherwise.
+         * @param senderUid Account that sent the latest message.
+         * @return True when the app should schedule notification.
          */
         internal fun shouldScheduleNotification(
             previousId: String?, currentId: String, senderUid: String, currentUid: String,
@@ -140,7 +134,7 @@ object LocalNotificationEventHandler {
     /**
      * Starts FCM registration and foreground listeners for account events that create local notifications.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read preferences and start background work.
      */
     fun start(context: Context) {
         val currentUid = FirebaseAuth.getInstance().currentUser?.uid
@@ -162,8 +156,8 @@ object LocalNotificationEventHandler {
     /**
      * Schedules a background worker to register or refresh this device's FCM token in Firestore.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param token Authentication, push notification, or session token, or null when not provided.
+     * @param context Context used to enqueue the token sync work.
+     * @param token FCM token to upload, or null to fetch the current token from Firebase.
      */
     internal fun enqueueFcmTokenSync(context: Context, token: String?) {
         if (FirebaseAuth.getInstance().currentUser == null) return
@@ -179,10 +173,10 @@ object LocalNotificationEventHandler {
     }
 
     /**
-     * Saves a refreshed FCM installation token and syncs it to Firestore for the signed-in account.
+     * Saves a refreshed FCM installation token and syncs it to Firestore for the signed in account.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param token Authentication, push notification, or session token.
+     * @param context Context used to save the token and schedule its sync.
+     * @param token Newly refreshed FCM token.
      */
     internal fun onFcmTokenRefreshed(context: Context, token: String) {
         if (token.isBlank()) return
@@ -194,9 +188,9 @@ object LocalNotificationEventHandler {
     /**
      * Writes the device's FCM token to Firestore so Cloud Functions can push update alerts.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param uid Firebase UID of the target user account.
-     * @param token Authentication, push notification, or session token.
+     * @param context Context used to read the device ID and saved state.
+     * @param uid Firebase UID of the account that owns the token document.
+     * @param token FCM token to store for this device.
      */
     internal suspend fun saveFcmTokenToFirestore(context: Context, uid: String, token: String) {
         if (uid.isBlank() || token.isBlank()) return
@@ -219,11 +213,9 @@ object LocalNotificationEventHandler {
     /**
      * Evaluates whether an incoming FCM data payload should trigger a Safe App update notification.
      *
-     * @param data Key-value mapping of data entries.
-     * @param currentUid Optional current user ID supplied to [shouldHandleFcmNotification].
-     * @param previousMessageId Optional previous message ID supplied to [shouldHandleFcmNotification].
-     * @param hasNotificationPayload Whether has notification payload.
-     * @return `true` if should handle FCM notification, or `false` otherwise.
+     * @param data Data fields from the incoming FCM message.
+     * @param hasNotificationPayload Whether the message includes a notification payload.
+     * @return True when the app should handle FCM notification.
      */
     internal fun shouldHandleFcmNotification(
         data: Map<String, String>, currentUid: String?, previousMessageId: String? = null,
@@ -244,10 +236,10 @@ object LocalNotificationEventHandler {
     /**
      * Handles an incoming FCM message by deduplicating its conversation marker and scheduling an alert.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param data Key-value mapping of data entries.
-     * @param title Primary display title text, or null when not provided.
-     * @param body Body text content, or null when not provided.
+     * @param context Context used to show notifications and read saved markers.
+     * @param data Data fields from the incoming FCM message.
+     * @param title Title from the FCM notification payload, or null when absent.
+     * @param body Body text from the FCM notification payload, or null when absent.
      */
     internal fun onFcmMessageReceived(
         context: Context, data: Map<String, String>, title: String? = null, body: String? = null,
@@ -289,8 +281,7 @@ object LocalNotificationEventHandler {
     /**
      * Reads or creates the stable installation ID used by local notification handling.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @return The resulting device ID string.
+     * @param context Context used to read or store the installation ID.
      */
     private fun deviceId(context: Context): String =
         persistentInstallationId(context, LocalSafeUpdateCheckWorker.STATE_FILE, KEY_DEVICE_ID)
@@ -298,7 +289,7 @@ object LocalNotificationEventHandler {
     /**
      * Schedules the background check that refreshes safe update notifications.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to enqueue the background check.
      */
     internal fun scheduleBackgroundCheck(context: Context) {
         if (!BACKGROUND_CHECKS_ENABLED) return
@@ -313,7 +304,6 @@ object LocalNotificationEventHandler {
     /**
      * Local accounts can sign out even when this build has no Firebase application.
      *
-     * @param preferences Preferences supplied to [cancellationAccountId].
      * @return `true` or `false` indicating cancellation account ID, or `null` if unknown.
      */
     internal fun cancellationAccountId(preferences: SharedPreferences): String? =
@@ -323,7 +313,7 @@ object LocalNotificationEventHandler {
     /**
      * Cancels the scheduled notification check and removes the device's FCM token when signing out.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to stop listeners and remove the device token.
      */
     fun cancel(context: Context) {
         stopForegroundListeners()
@@ -344,14 +334,14 @@ object LocalNotificationEventHandler {
     }
 
     /**
-     * The unlocked messaging UI has its own listeners; pause these to avoid reading the same documents twice.
+     * The unlocked messaging UI has its own listeners. Pause these to avoid reading the same documents twice.
      */
     fun pauseForegroundListeners() = stopForegroundListeners()
 
     /**
-     * Live listeners detect updates while the process runs; FCM delivers push updates in the background.
+     * Live listeners detect updates while the process runs. FCM delivers push updates in the background.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to schedule alerts from conversation updates.
      */
     private fun startForegroundListeners(context: Context) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
@@ -375,11 +365,10 @@ object LocalNotificationEventHandler {
     /**
      * Saves the last notified message ID so the same message is not announced twice.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param uid Firebase UID of the target user account.
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param currentMessageId Current message ID supplied to [recordConversationMarker].
-     * @param senderUid Firebase UID of the sending account.
+     * @param context Context used to read and write the saved marker.
+     * @param uid Firebase UID of the account that receives the alert.
+     * @param conversationId Conversation whose marker is updated.
+     * @param senderUid Firebase UID of the account that sent the latest message.
      */
     private fun recordConversationMarker(
         context: Context, uid: String, conversationId: String, currentMessageId: String, senderUid: String
@@ -405,7 +394,7 @@ object LocalNotificationEventHandler {
     }
 }
 
-// Signed-in users: posts app alerts on Android.
+// Posts app alerts on Android.
 object OliveNotificationManager {
     internal const val CHANNEL_CALL_INVITES = "olive_calls_channel"
     internal const val CHANNEL_ACTIVE_CALLS = "olive_voice_call"
@@ -423,7 +412,7 @@ object OliveNotificationManager {
     /**
      * Creates notification channels.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to create channels and read their localized names.
      */
     fun createNotificationChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -443,12 +432,11 @@ object OliveNotificationManager {
     }
 
     /**
-     * Displays a high-priority incoming call notification with a 20-second timeout.
+     * Displays a high priority incoming call notification with a 20-second timeout.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param callId Unique identifier of the VoIP call session.
-     * @param callerId Firebase UID of the caller initiating the call.
-     * @param callName Call name supplied to [showIncomingCall].
+     * @param context Context used to build and post the call notification.
+     * @param callId ID of the incoming VoIP call, used for the notification and intent.
+     * @param callerId Firebase UID of the caller, passed to the call screen.
      */
     fun showIncomingCall(context: Context, callId: String, callerId: String, callName: String) {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
@@ -483,9 +471,8 @@ object OliveNotificationManager {
     /**
      * Displays safe update.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param body Body text content.
-     * @param tag Optional tag supplied to [showSafeUpdate].
+     * @param context Context used to build and post the update notification.
+     * @param body String resource ID for the notification text.
      */
     fun showSafeUpdate(context: Context, body: Int = R.string.notification_safe_app_activity, tag: String? = null) {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
@@ -518,7 +505,7 @@ object OliveNotificationManager {
 class SafeUpdateNotificationWorker(context: Context, parameters: WorkerParameters) :
     Worker(context, parameters) {
     /**
-     * Executes the scheduled WorkManager background task and returns the resulting work status.
+     * Shows the safe update notification when the account in the input is still signed in.
      *
      * @return WorkManager [Result] indicating success, retry, or failure.
      */
@@ -539,7 +526,7 @@ object SafeUpdateNotificationScheduler {
     /**
      * Schedules the background task for safe update notification worker.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to enqueue the delayed notification.
      */
     fun schedule(context: Context) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
@@ -553,7 +540,7 @@ object SafeUpdateNotificationScheduler {
     /**
      * Cancels the active background notification timer.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to cancel the pending notification work.
      */
     fun cancel(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
@@ -561,15 +548,12 @@ object SafeUpdateNotificationScheduler {
 
     /**
      * Spreads background checks across a small random delay to avoid bursts.
-     *
-     * @param random Random supplied to [randomDelaySeconds].
-     * @return The computed random delay seconds numeric value.
      */
     internal fun randomDelaySeconds(random: Random = Random.Default): Long =
         random.nextLong(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS + 1)
 }
 
-/** Only presentation metadata is saved here; no private account data or keys. */
+/** Only presentation metadata is saved here. No private account data or keys. */
 internal object CoverNotificationIdentity {
     private const val PREFERENCES = "olive_notification_identity"
     private const val KEY_COVER = "cover"

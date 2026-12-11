@@ -240,6 +240,7 @@ async function runBuild() {
     { name: "qr:generate", command: process.execPath, args: ["scripts/generate-download-qr.mjs"] },
     { name: "tsc -b", command: "npx", args: ["tsc", "-b"] },
     { name: "vite build", command: "npx", args: ["vite", "build"] },
+    { name: "copy dev guide", command: process.execPath, args: ["scripts/copy-dev-guide.mjs"] },
   ];
 
   for (const step of steps) {

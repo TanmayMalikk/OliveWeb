@@ -60,20 +60,20 @@ import org.json.JSONObject
 /**
  * WorkManager executor for durable, network-constrained ciphertext uploads.
  *
- * Collaborators:
- * - [MediaTransferStore] is the source of truth for restart/resume state;
- * - [MediaTicketDataSource] supplies short-lived Firebase-authorized R2 capabilities;
- * - [OkHttpClient] streams encrypted file slices directly to Cloudflare R2;
+ * Collaborators
+ * - [MediaTransferStore] is the source of truth for restart and resume state.
+ * - [MediaTicketDataSource] supplies short lived Firebase authorized R2 capabilities.
+ * - [OkHttpClient] streams encrypted file slices directly to Cloudflare R2.
  * - WorkManager supplies connectivity constraints, exponential backoff, and process recovery.
  *
- * State transition:
+ * State transition
  * `QUEUED -> CREATING_SESSION -> UPLOADING -> FINALIZING -> COMPLETE`.
- * Retryable failures return the durable job to `QUEUED`; validation/authorization failures become
+ * Retryable failures return the durable job to `QUEUED`. Validation and authorization failures become
  * `FAILED`. Multipart progress is committed after each accepted ETag, so retrying never retransmits
  * a completed part. Single PUTs have one part and therefore restart from byte zero.
  *
- * Plaintext invariant: this worker only opens the app-private `.olive` ciphertext file created by
- * `MediaTransferController`; it has no decryption or key-management dependency.
+ * Plaintext invariant, this worker only opens the app private `.olive` ciphertext file created by
+ * `MediaTransferController`. It has no decryption or key management dependency.
  */
 class MediaUploadWorker(context:Context,parameters:WorkerParameters):CoroutineWorker(context,parameters) {
     private val store=MediaTransferStore(context)
@@ -84,15 +84,15 @@ class MediaUploadWorker(context:Context,parameters:WorkerParameters):CoroutineWo
     /**
      * Uploads one encrypted file in the background and saves its cloud record.
      *
-     * @return WorkManager [Result] indicating success, retry, or failure.
+     * @return WorkManager Result: success when the upload finished or was skipped, retry when it should run again, or failure.
      */
     override suspend fun doWork():Result {
-        // WorkManager input contains only the durable job id; sensitive state is loaded from the vault.
+        // WorkManager input contains only the durable job id. Sensitive state is loaded from the vault.
         val jobId=inputData.getString(JOB_ID) ?: return Result.failure()
         var job=store.get(jobId) ?: return Result.success()
         if(job.status in setOf(MediaTransferStatus.COMPLETE,MediaTransferStatus.CANCELLED)) return Result.success()
 
-        // Never continue another signed-in user's queued transfer after an account switch.
+        // Never continue another signed in user's queued transfer after an account switch.
         if(FirebaseAuth.getInstance().currentUser?.uid!=job.ownerUid) {
             store.write(job.copy(status=MediaTransferStatus.QUEUED,
                 error="Waiting for the account that queued this upload"))
@@ -168,14 +168,12 @@ class MediaUploadWorker(context:Context,parameters:WorkerParameters):CoroutineWo
     }
 
     /**
-     * Media: Uploads the selected file.
+     * Media. Uploads the selected file.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param initial Initial supplied to [upload].
-     * @return List of resulting upload items.
+     * @param file Encrypted staging file to upload in one or more parts.
      */
     private suspend fun upload(file:File,initial:MediaUploadJob):List<MediaCompletedPart> {
-        // The server chooses the strategy: a single PUT uses the whole file as part one; multipart
+        // The server chooses the strategy, a single PUT uses the whole file as part one. Multipart
         // uses the server-returned part size so client and R2 boundaries cannot diverge.
         val partSize=if(initial.mode==MediaUploadMode.SINGLE) file.length() else initial.partSize
         require(partSize>0) { "Invalid upload part size" }
@@ -200,12 +198,8 @@ class MediaUploadWorker(context:Context,parameters:WorkerParameters):CoroutineWo
     /**
      * Uploads one encrypted file section and reports its byte progress.
      *
-     * @param ticket Ticket supplied to [put].
-     * @param file Local file to read, hash, process, or write.
-     * @param offset Offset supplied to [put].
-     * @param length Length supplied to [put].
-     * @param onProgress Callback invoked when progress changes or occurs.
-     * @return The resulting put string.
+     * @param file Encrypted staging file whose byte range is sent.
+     * @param onProgress Called with the number of bytes sent so far in this part.
      */
     private suspend fun put(ticket:MediaUploadTicket,file:File,offset:Long,length:Long,onProgress:(Long)->Unit):String {
         // FileSliceRequestBody prevents loading a large encrypted object or part into memory.
@@ -222,9 +216,7 @@ class MediaUploadWorker(context:Context,parameters:WorkerParameters):CoroutineWo
     /**
      * Separates upload errors that can be retried from errors that need user action.
      *
-     * @param job Job supplied to [permanent].
-     * @param message Chat message or remote payload.
-     * @return The resulting [Result] instance.
+     * @param message Reason shown to the user and stored on the job.
      */
     private fun permanent(job:MediaUploadJob,message:String):Result {
         // A permanent result requires explicit user/app intervention rather than automatic backoff.
@@ -234,9 +226,7 @@ class MediaUploadWorker(context:Context,parameters:WorkerParameters):CoroutineWo
     /**
      * Saves the upload error and asks WorkManager to retry after a delay.
      *
-     * @param job Job supplied to [retry].
-     * @param error Throwable or error message describing a failure.
-     * @return The resulting [Result] instance.
+     * @param error Failure that caused the retry, used to build the saved message.
      */
     private fun retry(job:MediaUploadJob,error:Exception):Result {
         // WorkManager keeps the same unique work chain and applies the configured exponential delay.
@@ -288,8 +278,7 @@ class MediaUploadWorker(context:Context,parameters:WorkerParameters):CoroutineWo
         /**
          * Stable unique-work name shared with the controller's observer.
          *
-         * @param jobId Unique identifier of the durable background job.
-         * @return The resulting work name string.
+         * @param jobId Durable job ID appended to the unique work name.
          */
         fun workName(jobId: String): String {
             return "olive_media_$jobId"
@@ -299,9 +288,8 @@ class MediaUploadWorker(context:Context,parameters:WorkerParameters):CoroutineWo
          * Schedules one network-constrained worker per job. KEEP prevents repeated UI taps from
          * creating concurrent writers for the same multipart session.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param jobId Unique identifier of the durable background job.
-         * @param replaceDelayedWork Whether to apply replace delayed work.
+         * @param context Context used to reach WorkManager.
+         * @param jobId Durable job ID whose work is scheduled.
          */
         fun enqueue(context:Context,jobId:String,replaceDelayedWork:Boolean=false) {
             val request=OneTimeWorkRequestBuilder<MediaUploadWorker>().setInputData(workDataOf(JOB_ID to jobId))
@@ -322,8 +310,6 @@ class MediaUploadWorker(context:Context,parameters:WorkerParameters):CoroutineWo
  * Large ciphertext PUTs need a longer write window than OkHttp's short interactive-request
  * default. The total call remains below the server's ten-minute signed-ticket lifetime so a stalled
  * request fails before its capability expires and WorkManager can obtain a fresh ticket.
- *
- * @return The resulting [OkHttpClient] for media upload HTTP client.
  */
 internal fun mediaUploadHttpClient():OkHttpClient=OkHttpClient.Builder()
     .retryOnConnectionFailure(true)
@@ -340,20 +326,14 @@ private class FileSliceRequestBody(
 ):RequestBody() {
     /**
      * Reads the encrypted upload response content type.
-     *
-     * @return The resulting content type.
      */
     override fun contentType()="application/octet-stream".toMediaType()
     /**
      * Reads the encrypted upload response size.
-     *
-     * @return The resulting content length.
      */
     override fun contentLength()=length
     /**
      * Streams encrypted upload bytes to the remote request body.
-     *
-     * @param sink Sink supplied to [writeTo].
      */
     override fun writeTo(sink:BufferedSink) {
         file.inputStream().use { input ->
@@ -369,7 +349,7 @@ private class FileSliceRequestBody(
             var sent = 0L
             // Turn an unexpected write to failure into a readable message.
             try {
-                // Media: Keeps write to active while remaining>0.
+                // Media. Keeps write to active while remaining>0.
                 while(remaining>0) {
                     val count=input.read(buffer,0,minOf(buffer.size.toLong(),remaining).toInt())
                     if(count<0) throw IOException("Encrypted upload ended early")
@@ -385,23 +365,16 @@ private class FileSliceRequestBody(
  * Bridges OkHttp's callback API to structured coroutine cancellation.
  *
  * @receiver The OkHttp call to start asynchronously.
- * @return The resulting [Response] instance.
  */
 private suspend fun Call.await():Response=suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }
     enqueue(object:Callback {
         /**
          * Turns an R2 upload failure into a clear media-upload result.
-         *
-         * @param call Call supplied to [onFailure].
-         * @param e E supplied to [onFailure].
          */
         override fun onFailure(call:Call,e:IOException) { if(continuation.isActive) continuation.resumeWithException(e) }
         /**
          * Reads the R2 upload response and confirms that the encrypted file was accepted.
-         *
-         * @param call Call supplied to [onResponse].
-         * @param response Response supplied to [onResponse].
          */
         override fun onResponse(call:Call,response:Response) { if(continuation.isActive) continuation.resume(response) else response.close() }
     })
@@ -411,9 +384,9 @@ private suspend fun Call.await():Response=suspendCancellableCoroutine { continua
 class OfflineMediaCleanupWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     /**
-     * Executes the scheduled WorkManager background task and returns the resulting work status.
+     * Removes expired upload-reuse ciphertext and reports whether the cleanup succeeded.
      *
-     * @return WorkManager [Result] indicating success, retry, or failure.
+     * @return WorkManager Result: success after cleanup, or retry if cleanup throws.
      */
     override suspend fun doWork(): Result = runCatching {
         OfflineMediaCache(applicationContext).cleanupExpiredCandidates()
@@ -424,8 +397,7 @@ class OfflineMediaCleanupWorker(context: Context, parameters: WorkerParameters) 
         /**
          * Enqueues the offline media cleanup worker.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param candidateId Candidate ID supplied to [enqueue].
+         * @param context Context used to reach WorkManager.
          */
         fun enqueue(context: Context, candidateId: String) {
             val request = OneTimeWorkRequestBuilder<OfflineMediaCleanupWorker>()
@@ -445,60 +417,49 @@ class OfflineMediaCleanupWorker(context: Context, parameters: WorkerParameters) 
  *
  * Implementations exchange authorization and metadata only. Bulk bytes are deliberately absent from
  * this interface so they cannot accidentally transit Firebase. [MediaUploadWorker] and
- * `MediaTransferController` use the returned short-lived capabilities for direct R2 PUT/GET requests.
+ * `MediaTransferController` use the returned short lived capabilities for direct R2 PUT/GET requests.
  */
 interface MediaTicketDataSource {
     /**
      * Creates or recovers an idempotent server upload session for [job].
-     *
-     * @param job Job supplied to [createUpload].
-     * @return The resulting [MediaUploadSession] for create upload.
      */
     suspend fun createUpload(job: MediaUploadJob): MediaUploadSession
 
     /**
-     * Requests a short-lived PUT capability for exactly one single/multipart part.
+     * Requests a short lived PUT capability for exactly one single/multipart part.
      *
-     * @param jobId Unique identifier of the durable background job.
-     * @param partNumber Part number supplied to [uploadTicket].
-     * @return The resulting [MediaUploadTicket] for upload ticket.
+     * @param jobId ID of the upload job the PUT capability is issued for.
      */
     suspend fun uploadTicket(jobId: String, partNumber: Int): MediaUploadTicket
 
     /**
      * Commits accepted ETags and publishes immutable media metadata after R2 size verification.
      *
-     * @param jobId Unique identifier of the durable background job.
-     * @param parts Collection of parts values to process.
-     * @return The resulting [CloudMediaRecord] for complete upload.
+     * @param jobId ID of the upload job whose accepted parts are committed.
      */
     suspend fun completeUpload(jobId: String, parts: List<MediaCompletedPart>): CloudMediaRecord
 
     /**
      * Aborts a pending R2 multipart session and removes its pending Firestore state.
      *
-     * @param jobId Unique identifier of the durable background job.
+     * @param jobId ID of the upload job to abort.
      */
     suspend fun abortUpload(jobId: String)
 
     /**
-     * Returns a short-lived GET capability after the callable checks `allowed_users`.
+     * Returns a short lived GET capability after the callable checks `allowed_users`.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @return The resulting [MediaDownloadTicket] for download ticket.
+     * @param mediaId ID of the media object to download.
      */
     suspend fun downloadTicket(mediaId: String): MediaDownloadTicket
 
     /**
      * Atomically replaces recipients plus their account/device-wrapped AES keys.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @param wrappedKeys Key-value mapping of wrapped keys entries.
-     * @param deviceWrappedKeys Key-value mapping of device wrapped keys entries.
-     * @param accountWrappedKeys Key-value mapping of account keyset wrapped keys entries.
-     * @param grantIndependentRecipients Collection of grant independent recipients values to process.
-     * @param revokeIndependentRecipients Collection of revoke independent recipients values to process.
-     * @return The resulting [CloudMediaRecord] for update access.
+     * @param mediaId ID of the media object whose access list is replaced.
+     * @param wrappedKeys Account primary key wrappers, keyed by recipient UID.
+     * @param deviceWrappedKeys Key copies wrapped for each recipient device.
+     * @param accountWrappedKeys Key value mapping of account keyset wrapped keys entries.
      */
     suspend fun updateAccess(
         mediaId: String,
@@ -512,11 +473,10 @@ interface MediaTicketDataSource {
     /**
      * Updates plan access.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @param wrappedKeys Key-value mapping of wrapped keys entries.
-     * @param deviceWrappedKeys Key-value mapping of device wrapped keys entries.
-     * @param accountWrappedKeys The account-keyset wrappers indexed by recipient UID.
-     * @return The resulting [CloudMediaRecord] for update plan access.
+     * @param mediaId ID of the attachment whose plan access list is replaced.
+     * @param wrappedKeys Account primary key wrappers for plan recipients.
+     * @param deviceWrappedKeys Key copies wrapped for each plan recipient device.
+     * @param accountWrappedKeys The account keyset wrappers indexed by recipient UID.
      */
     suspend fun updatePlanAccess(
         mediaId: String,
@@ -526,14 +486,12 @@ interface MediaTicketDataSource {
     ): CloudMediaRecord = error("Plan attachment sharing is unavailable")
 
     /**
-     * Shares in chat.
+     * Sends the media reference into a chat conversation.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @param outgoing Outgoing supplied to [shareInChat].
-     * @param recipientUids Collection of recipient uids values to process.
-     * @param wrappedKeys Key-value mapping of wrapped keys entries.
-     * @param deviceWrappedKeys Key-value mapping of device wrapped keys entries.
-     * @param accountWrappedKeys Key-value mapping of account keyset wrapped keys entries.
+     * @param mediaId ID of the media object being shared.
+     * @param wrappedKeys Account primary key wrappers for the chat recipients.
+     * @param deviceWrappedKeys Key copies wrapped for the chat recipients' devices.
+     * @param accountWrappedKeys Key value mapping of account keyset wrapped keys entries.
      */
     suspend fun shareInChat(
         mediaId: String,
@@ -547,26 +505,24 @@ interface MediaTicketDataSource {
     }
 
     /**
-     * Adds AES-key copies encrypted for the signed-in account's other registered devices.
+     * Adds AES-key copies encrypted for the signed in account's other registered devices.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @param deviceWrappedKeys Key-value mapping of device wrapped keys entries.
-     * @return The resulting [CloudMediaRecord] for update device keys.
+     * @param mediaId ID of the media object gaining device access.
+     * @param deviceWrappedKeys Key copies wrapped for the newly authorized devices.
      */
     suspend fun updateDeviceKeys(mediaId: String, deviceWrappedKeys: Map<String, String>): CloudMediaRecord
 
     /**
      * Changes the owner's evidence label without changing or decrypting file contents.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @param evidence Whether to apply evidence.
+     * @param mediaId ID of the media object whose evidence label changes.
      */
     suspend fun updateEvidence(mediaId: String, evidence: Boolean)
 
     /**
      * Deletes both the owner's R2 object and its Firestore metadata through trusted code.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
+     * @param mediaId ID of the media object to delete.
      */
     suspend fun deleteMedia(mediaId: String)
 }
@@ -580,8 +536,8 @@ class MediaDeviceVerificationRetryableException(message: String, cause: Exceptio
 /**
  * Checks whether an App Check failure was caused by transient network or rate-limiting issues.
  *
- * @param failure Exception or failure reason encountered during execution.
- * @return `true` if retrying App Check token retrieval may succeed, or `false` otherwise.
+ * @param failure App Check failure to classify.
+ * @return True when retrying App Check token retrieval may succeed.
  */
 internal fun isRetryableAppCheckFailure(failure: Throwable): Boolean {
     val visited = mutableSetOf<Throwable>()
@@ -598,12 +554,12 @@ internal fun isRetryableAppCheckFailure(failure: Throwable): Boolean {
 }
 
 /**
- * Public account-keyset descriptor for an authorized recipient of an encrypted upload.
+ * Public account keyset descriptor for an authorized recipient of an encrypted upload.
  *
  * @property keyId Unique identifier of the recipient's account keyset.
  * @property epoch Keyset rotation epoch expected when unwrapping the key.
  * @property algorithm Asymmetric key-wrapping algorithm identifier.
- * @property publicKey Base64-encoded RSA public key for the account keyset.
+ * @property publicKey Base64 encoded RSA public key for the account keyset.
  */
 data class MediaRecipientAccountKeyset(
     val keyId: String,
@@ -616,7 +572,7 @@ data class MediaRecipientAccountKeyset(
  * Public device encryption key descriptor for an authorized upload recipient.
  *
  * @property deviceId Recipient device identifier registered in Firestore.
- * @property publicKey Base64-encoded RSA public key for that device.
+ * @property publicKey Base64 encoded RSA public key for that device.
  * @property mgf1Digest OAEP mask-generation digest declared by the recipient device.
  */
 data class MediaRecipientDeviceKey(
@@ -628,7 +584,7 @@ data class MediaRecipientDeviceKey(
 /**
  * Public encryption keys for an additional recipient authorized on initial media upload.
  *
- * @property uid Firebase UID of the recipient account.
+ * @property uid UID of the additional recipient account.
  * @property accountKeyset Optional enrolled account keyset public key descriptor.
  * @property publicKey Primary directory public key for the recipient, if published.
  * @property devices Registered device public keys for immediate device decryption.
@@ -641,12 +597,12 @@ data class MediaUploadRecipient(
 )
 
 /**
- * Combined zero-knowledge key envelopes produced during encrypted media preparation.
+ * Combined zero knowledge key envelopes produced during encrypted media preparation.
  *
  * @property allowedUsers Ordered list of authorized Firebase UIDs.
- * @property wrappedKeys Per-account primary public key wrappers.
- * @property deviceWrappedKeys Per-device RSA-OAEP wrappers keyed by `uid--deviceId`.
- * @property accountWrappedKeys Account-keyset wrappers used for cross-device recovery.
+ * @property wrappedKeys Per account primary public key wrappers.
+ * @property deviceWrappedKeys Per device RSA-OAEP wrappers keyed by `uid--deviceId`.
+ * @property accountWrappedKeys Account keyset wrappers used for cross device recovery.
  */
 internal data class MediaUploadKeyEnvelopes(
     val allowedUsers: List<String>,
@@ -733,7 +689,7 @@ internal fun wrapMediaKeyForRecipients(
 }
 
 /**
- * Builds the zero-knowledge upload manifest without unwrapping or exporting the media AES key.
+ * Builds the zero knowledge upload manifest without unwrapping or exporting the media AES key.
  *
  * @param job The upload job whose state or request data is being read.
  * @return The upload request fields, including the ciphertext metadata and wrapped media keys.
@@ -758,11 +714,11 @@ internal fun mediaCreateUploadRequest(job: MediaUploadJob): Map<String, Any> = j
 /**
  * Firebase Functions implementation of [MediaTicketDataSource].
  *
- * Relationship summary for diagram generation:
- * - called by [MediaUploadWorker] for upload session/ticket/finalization operations;
- * - called by `MediaTransferController` for download tickets;
- * - delegates authorization and R2 signing to `functions/src/mediaTickets.js`;
- * - never accepts plaintext file content or raw AES keys; only ciphertext facts and opaque wrappers cross it.
+ * Relationship summary for diagram generation
+ * - called by [MediaUploadWorker] for upload session/ticket/finalization operations.
+ * - called by `MediaTransferController` for download tickets.
+ * - delegates authorization and R2 signing to `functions/src/mediaTickets.js`.
+ * - never accepts plaintext file content or raw AES keys. Only ciphertext facts and opaque wrappers cross it.
  *
  * Every returned URL is locally constrained to HTTPS on Cloudflare's R2 hostname before OkHttp sees
  * it. This limits the impact of a malformed or compromised callable response.
@@ -773,10 +729,7 @@ class MediaRepository(
     private val appCheck: FirebaseAppCheck = FirebaseAppCheck.getInstance(),
 ) : MediaTicketDataSource {
     /**
-     * Requests short-lived upload URLs for one encrypted file.
-     *
-     * @param job Job supplied to [createUpload].
-     * @return The resulting [MediaUploadSession] for create upload.
+     * Requests short lived upload URLs for one encrypted file.
      */
     override suspend fun createUpload(job: MediaUploadJob): MediaUploadSession {
         val source = job.source
@@ -802,9 +755,7 @@ class MediaRepository(
     /**
      * Requests a protected upload ticket for an encrypted media file.
      *
-     * @param jobId Unique identifier of the durable background job.
-     * @param partNumber Part number supplied to [uploadTicket].
-     * @return The resulting [MediaUploadTicket] for upload ticket.
+     * @param jobId ID of the upload job this ticket is issued for.
      */
     override suspend fun uploadTicket(jobId: String, partNumber: Int): MediaUploadTicket {
         require(partNumber > 0)
@@ -820,9 +771,7 @@ class MediaRepository(
     /**
      * Saves a pending media upload so WorkManager can resume it later.
      *
-     * @param jobId Unique identifier of the durable background job.
-     * @param parts Collection of parts values to process.
-     * @return The resulting [CloudMediaRecord] for complete upload.
+     * @param jobId ID of the upload job whose accepted parts are committed.
      */
     override suspend fun completeUpload(jobId: String, parts: List<MediaCompletedPart>): CloudMediaRecord {
         val result = call(
@@ -838,7 +787,7 @@ class MediaRepository(
     /**
      * Deletes a completed or cancelled upload from the local queue.
      *
-     * @param jobId Unique identifier of the durable background job.
+     * @param jobId ID of the upload job to abort.
      */
     override suspend fun abortUpload(jobId: String) {
         call("mediaAbortUpload", mapOf("jobId" to jobId))
@@ -847,8 +796,7 @@ class MediaRepository(
     /**
      * Requests a protected download ticket for an encrypted media file.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @return The resulting [MediaDownloadTicket] for download ticket.
+     * @param mediaId ID of the media object to download.
      */
     override suspend fun downloadTicket(mediaId: String): MediaDownloadTicket {
         try {
@@ -874,13 +822,10 @@ class MediaRepository(
     /**
      * Saves the latest encrypted-media access keys for this account.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @param wrappedKeys Key-value mapping of wrapped keys entries.
-     * @param deviceWrappedKeys Key-value mapping of device wrapped keys entries.
-     * @param accountWrappedKeys The account-keyset wrappers indexed by recipient UID.
-     * @param grantIndependentRecipients Collection of grant independent recipients values to process.
-     * @param revokeIndependentRecipients Collection of revoke independent recipients values to process.
-     * @return The resulting [CloudMediaRecord] for update access.
+     * @param mediaId ID of the media object whose access list is replaced.
+     * @param wrappedKeys Account primary key wrappers, keyed by recipient UID.
+     * @param deviceWrappedKeys Key copies wrapped for each recipient device.
+     * @param accountWrappedKeys The account keyset wrappers indexed by recipient UID.
      */
     override suspend fun updateAccess(
         mediaId: String,
@@ -909,11 +854,10 @@ class MediaRepository(
     /**
      * Updates plan access.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @param wrappedKeys Key-value mapping of wrapped keys entries.
-     * @param deviceWrappedKeys Key-value mapping of device wrapped keys entries.
-     * @param accountWrappedKeys The account-keyset wrappers indexed by recipient UID.
-     * @return The resulting [CloudMediaRecord] for update plan access.
+     * @param mediaId ID of the attachment whose plan access list is replaced.
+     * @param wrappedKeys Account primary key wrappers for plan recipients.
+     * @param deviceWrappedKeys Key copies wrapped for each plan recipient device.
+     * @param accountWrappedKeys The account keyset wrappers indexed by recipient UID.
      */
     override suspend fun updatePlanAccess(
         mediaId: String,
@@ -932,14 +876,12 @@ class MediaRepository(
     ).record()
 
     /**
-     * Shares in chat.
+     * Sends the media reference into a chat conversation.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @param outgoing Outgoing supplied to [shareInChat].
-     * @param recipientUids Collection of recipient uids values to process.
-     * @param wrappedKeys Key-value mapping of wrapped keys entries.
-     * @param deviceWrappedKeys Key-value mapping of device wrapped keys entries.
-     * @param accountWrappedKeys The account-keyset wrappers indexed by recipient UID.
+     * @param mediaId ID of the media object being shared.
+     * @param wrappedKeys Account primary key wrappers for the chat recipients.
+     * @param deviceWrappedKeys Key copies wrapped for the chat recipients' devices.
+     * @param accountWrappedKeys The account keyset wrappers indexed by recipient UID.
      */
     override suspend fun shareInChat(
         mediaId: String,
@@ -968,9 +910,8 @@ class MediaRepository(
     /**
      * Adds the wrapped file keys needed by newly authorized devices.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @param deviceWrappedKeys Key-value mapping of device wrapped keys entries.
-     * @return The resulting [CloudMediaRecord] for update device keys.
+     * @param mediaId ID of the media object gaining device access.
+     * @param deviceWrappedKeys Key copies wrapped for the newly authorized devices.
      */
     override suspend fun updateDeviceKeys(
         mediaId: String,
@@ -984,10 +925,9 @@ class MediaRepository(
     }
 
     /**
-     * Updates the evidence label through the owner-only media function.
+     * Updates the evidence label through the owner only media function.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
-     * @param evidence Whether to apply evidence.
+     * @param mediaId ID of the media object whose evidence label changes.
      */
     override suspend fun updateEvidence(mediaId: String, evidence: Boolean) {
         call("mediaUpdateEvidence", mapOf("mediaId" to mediaId, "evidence" to evidence))
@@ -996,7 +936,7 @@ class MediaRepository(
     /**
      * Removes media for media.
      *
-     * @param mediaId Unique identifier of the encrypted media object.
+     * @param mediaId ID of the media object to delete.
      */
     override suspend fun deleteMedia(mediaId: String) {
         call("mediaDelete", mapOf("mediaId" to mediaId))
@@ -1005,13 +945,13 @@ class MediaRepository(
     /**
      * Calls the protected media function and checks its response.
      *
-     * @param name Field, key, or display name.
-     * @param data Key-value mapping of data entries.
-     * @return Map containing the resulting call entries.
+     * @param name Name of the protected Cloud Function to invoke.
+     * @param data Request payload sent to the function.
+     * @return Response map from the function, validated as a map.
      */
     private suspend fun call(name: String, data: Map<String, Any>): Map<*, *> {
         // WorkManager can start before the SDK has restored its cached tokens. Waiting here makes
-        // sure the callable receives both the signed-in account and the required App Check proof.
+        // sure the callable receives both the signed in account and the required App Check proof.
         val user = auth.currentUser ?: error("Sign in again before uploading files")
         user.getIdToken(false).await()
         // Let the SDK reuse a valid proof across the calls that make up one transfer or list refresh.
@@ -1039,9 +979,6 @@ class MediaRepository(
 
     /**
      * Accepts only secure signed R2 links without embedded usernames or passwords.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting validate URL string.
      */
     private fun validateUrl(value: String): String {
         // Signed URLs are bearer capabilities. Reject credentials, plaintext HTTP, and foreign hosts.
@@ -1054,7 +991,7 @@ class MediaRepository(
 }
 
 /**
- * Encrypted media: Reads the account-keyset wrapped AES keys from a downloaded media record.
+ * Encrypted media. Reads the account keyset wrapped AES keys from a downloaded media record.
  *
  * @receiver The remote media record containing wrapped keys or attachment metadata.
  * @param name The field name that contains the recipient key wrappers.
@@ -1067,10 +1004,9 @@ private fun Map<*, *>.accountWrappedKeyMap(name: String): Map<String, AccountKey
     }.orEmpty()
 
 /**
- * Encrypted media: Rebuilds a cloud media record by reading each validated field from the downloaded map.
+ * Encrypted media. Rebuilds a cloud media record by reading each validated field from the downloaded map.
  *
  * @receiver The remote media record containing wrapped keys or attachment metadata.
- * @return The resulting record.
  */
 private fun Map<*, *>.record() = CloudMediaRecord(
     requireString("mediaId"),

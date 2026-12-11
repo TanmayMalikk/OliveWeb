@@ -24,6 +24,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.olive.app.data.messaging.ChatConversation
 import com.olive.app.data.account.AccountCounts
+import com.olive.app.security.ScreenCapturePreferences
 import com.olive.app.ui.users.admin.AccountCountGrid
 import org.junit.Assert.*
 import org.junit.Test
@@ -240,7 +241,10 @@ class AccessibilityUiTest : OliveUiTestBase() {
         unlock()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val session = ViewModelProvider(compose.activity)[SessionViewModel::class.java]
-        instrumentation.runOnMainSync { session.captureDetected("Screen recording") }
+        instrumentation.runOnMainSync {
+            ScreenCapturePreferences.setEnabled(compose.activity, requireNotNull(session.coverAccountId), true)
+            session.captureDetected("Screen recording")
+        }
         waitFor("privacy_blackout")
         compose.waitForIdle()
         // Finds the compose needed by this test.

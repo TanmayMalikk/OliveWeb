@@ -1,4 +1,4 @@
-// Safe-app users: manages user location actions.
+// Manages user location actions.
 package com.olive.app.ui.users.user.location
 
 
@@ -83,8 +83,7 @@ internal data class LocationMapState(
     /**
      * Chooses the user's own map marker from live or saved location data.
      *
-     * @param role Account role determining workspace permissions.
-     * @return The resulting displayed own.
+     * @param role Account role; regular users see the live marker, other roles see the saved one.
      */
     fun displayedOwn(role: AccountRole) =
         if (role == AccountRole.USER) livePoint ?: ownPoint else ownPoint
@@ -127,10 +126,9 @@ internal class LocationMapController(
     }
 
     /**
-     * Opens a saved user or trusted-contact marker on the map.
+     * Opens a saved user or trusted contact marker on the map.
      *
-     * @param configuration Configuration supplied to [open].
-     * @param requestPermission Function used to transform or provide request permission.
+     * @param requestPermission Suspending check that requests location access before the marker opens.
      */
     fun open(configuration: LocationMapConfiguration, requestPermission: suspend () -> Boolean) {
         closeMap()
@@ -242,8 +240,8 @@ internal class LocationMapController(
     /**
      * Updates the controller's live own-position marker, trail, bearing, and speed from a GPS fix.
      *
-     * @param token The session epoch captured when the operation started.
-     * @param uid The account UID used to scope this operation.
+     * @param token Map session generation; fixes from an older session are dropped.
+     * @param uid UID of the account that owns the own-position marker.
      * @param youLabel The localized label for the current user's map marker.
      * @param fix The latest location fix available to navigation.
      */
@@ -307,7 +305,7 @@ internal class LocationMapController(
     }
 
     /**
-     * User location controller: Stops map.
+     * User location controller. Stops map.
      */
     fun closeMap() {
         generation++
@@ -336,7 +334,7 @@ internal class LocationMapController(
     /**
      * Selects which trusted contact or user the map should route toward.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid UID of the trusted contact or user to route toward.
      */
     fun selectNavigationTarget(uid: String) {
         if (!state.navigating && state.contacts.any { it.uid == uid && it.live })
@@ -393,9 +391,7 @@ internal class LocationMapController(
     /**
      * Selects private destination.
      *
-     * @param name Field, key, or display name.
-     * @param latitude Latitude supplied to [selectPrivateDestination].
-     * @param longitude Longitude supplied to [selectPrivateDestination].
+     * @param name Label shown for the destination.
      */
     fun selectPrivateDestination(name: String, latitude: Double, longitude: Double) {
         if (state.navigating) return
@@ -424,10 +420,6 @@ internal class LocationMapController(
 
     /**
      * Requests a route to the selected person and starts map navigation.
-     *
-     * @param notConfiguredMessage Not configured message supplied to [startNavigation].
-     * @param unavailableMessage Unavailable message supplied to [startNavigation].
-     * @param failedMessage Failed message supplied to [startNavigation].
      */
     fun startNavigation(
         notConfiguredMessage: String,
@@ -468,7 +460,7 @@ internal class LocationMapController(
         navigationJob = scope.launch {
             var lastRoutedTarget: MapLocationPoint? = null
             var lastRequestAt = 0L
-            // User location controller: Keeps start navigation active while is active and state navigating.
+            // User location controller. Keeps start navigation active while is active and state navigating.
             while (isActive && state.navigating) {
                 val origin = state.ownPoint
                 val target = state.privateDestination ?: state.contacts.firstOrNull {
@@ -523,10 +515,8 @@ internal class LocationMapController(
     /**
      * Routes needs refresh for user location controller.
      *
-     * @param origin Origin supplied to [routeNeedsRefresh].
-     * @param target Target destination or output object to write to.
-     * @param lastTarget Optional last target supplied to [routeNeedsRefresh].
-     * @return `true` if route needs refresh, or `false` otherwise.
+     * @param target Destination point compared with the last routed target.
+     * @return True when route needs refresh.
      */
     private fun routeNeedsRefresh(
         origin: MapLocationPoint,
@@ -539,10 +529,6 @@ internal class LocationMapController(
 
     /**
      * Calculates the straight-line distance between two map points.
-     *
-     * @param first First supplied to [distanceBetween].
-     * @param second Second supplied to [distanceBetween].
-     * @return The computed distance between numeric value.
      */
     private fun distanceBetween(first: MapLocationPoint, second: MapLocationPoint): Float {
         val result = FloatArray(1)
@@ -557,10 +543,10 @@ internal class LocationMapController(
     }
 
     /**
-     * Adds or removes one safe contact from the next live-location share.
+     * Adds or removes one safe contact from the next live location share.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param uid UID of the safe contact to add to or remove from the share.
+     * @param enabled True to include the contact in the next share, false to remove it.
      */
     fun selectContact(uid: String, enabled: Boolean) {
         if (state.liveActive || state.working) return
@@ -569,13 +555,10 @@ internal class LocationMapController(
     }
 
     /**
-     * Starts the user's live-location sharing session.
+     * Starts the user's live location sharing session.
      *
-     * @param configuration Configuration supplied to [startSharing].
-     * @param durationMillis Duration or timestamp for duration, in milliseconds.
-     * @param requestPermission Function used to transform or provide request permission.
-     * @param permissionError Permission error supplied to [startSharing].
-     * @param startError Start error supplied to [startSharing].
+     * @param durationMillis Length of the sharing session in milliseconds.
+     * @param requestPermission Suspending check that requests location access before sharing starts.
      */
     fun startSharing(
         configuration: LocationMapConfiguration,
@@ -598,14 +581,10 @@ internal class LocationMapController(
     /**
      * Starts live sharing with the selected trusted contact.
      *
-     * @param configuration Configuration supplied to [startSharingWith].
-     * @param recipients Collection of recipients values to process.
-     * @param durationMillis Duration or timestamp for duration, in milliseconds.
-     * @param requestPermission Function used to transform or provide request permission.
-     * @param permissionError Permission error supplied to [startSharingWith].
-     * @param startError Start error supplied to [startSharingWith].
-     * @param onError Callback invoked when an error occurs.
-     * @param onStarted Callback invoked when started changes or occurs.
+     * @param durationMillis Lifetime of the live share, in milliseconds.
+     * @param requestPermission Suspending check run before location updates begin for the share.
+     * @param onError Called with a message when sharing cannot start.
+     * @param onStarted Called when started is triggered.
      */
     fun startSharingWith(
         configuration: LocationMapConfiguration, recipients: List<Friend>, durationMillis: Long,
@@ -673,7 +652,7 @@ internal class LocationMapController(
     }
 
     /**
-     * User location controller: Stops sharing.
+     * User location controller. Stops sharing.
      */
     fun stopSharing() {
         val uid = state.ownerUid
@@ -690,10 +669,9 @@ internal class LocationMapController(
     }
 
     /**
-     * Publishes or removes the user's saved-address marker for approved safe contacts.
+     * Publishes or removes the user's saved address marker for approved safe contacts.
      *
-     * @param configuration Configuration supplied to [updateStaticSharing].
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param enabled True to publish the saved address to approved contacts, false to remove it.
      */
     fun updateStaticSharing(configuration: LocationMapConfiguration, enabled: Boolean) {
         if (configuration.localMode || state.working) return
@@ -745,7 +723,7 @@ internal class LocationMapController(
     }
 }
 
-// User location sharing: validates the selected sharing period and converts it to milliseconds.
+// User location sharing, validates the selected sharing period and converts it to milliseconds.
 
 internal object ShareDurationPolicy {
     const val TEST_DURATION_MILLISECONDS = 10_000L
@@ -753,9 +731,8 @@ internal object ShareDurationPolicy {
     private const val MILLISECONDS_PER_HOUR = 60L * 60L * 1_000L
 
     /**
-     * Converts an allowed number of hours to milliseconds; values outside the supported range are rejected.
+     * Converts an allowed number of hours to milliseconds. Values outside the supported range are rejected.
      *
-     * @param hours Hours supplied to [millisecondsForHours].
      * @return The computed milliseconds for hours number, or `null` if unavailable.
      */
     fun millisecondsForHours(hours: Long): Long? =
@@ -764,7 +741,6 @@ internal object ShareDurationPolicy {
     /**
      * Reads custom hours from the field and rejects text, zero, negative values, and overflow.
      *
-     * @param value Input value to store, parse, or format.
      * @return The computed custom duration milliseconds number, or `null` if unavailable.
      */
     fun customDurationMilliseconds(value: String): Long? =
@@ -781,7 +757,7 @@ private val mapClientLock = Any()
 /**
  * Lazily creates and returns the disk-cached OkHttp client used for map tiles and styles.
  *
- * @param context The Android context used for resources or system services.
+ * @param context Context used to reach the application cache directory.
  * @return The reusable HTTP client with a disk cache for map resources.
  */
 private fun getOrCreateMapClient(context: Context): OkHttpClient {
@@ -811,7 +787,7 @@ private fun isMapTileHost(host: String): Boolean =
 /**
  * Fetches a remote map style or tile asset via OkHttp, falling back to stale cache offline.
  *
- * @param context The Android context used for resources or system services.
+ * @param context Context used to build the cached client for the map resource.
  * @param uri The URI of the map asset requested by the WebView.
  * @return The map resource response, or null when no permitted response is available.
  */
@@ -863,10 +839,9 @@ private fun fetchCachedMapResource(context: Context, uri: Uri): WebResourceRespo
 /**
  * A local HTTPS origin lets the vector renderer use workers without granting file access.
  *
- * @param context Android context used to access system services, resources, or storage.
- * @param url HTTPS URL to validate, fetch, or open.
+ * @param context Context used to open the bundled map assets.
+ * @param url Requested URL checked against the bundled asset host.
  * @param method HTTP method for the request.
- * @return The resulting [WebResourceResponse], or `null` if unavailable.
  */
 internal fun bundledMapAsset(context: Context, url: Uri, method: String = "GET"): WebResourceResponse? {
     if (url.scheme != "https") return null

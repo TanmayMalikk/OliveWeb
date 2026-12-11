@@ -1,4 +1,4 @@
-// Safe-app voice calls: invitation polling, live audio call controls, and background service management.
+// Safe app voice calls, invitation polling, live audio call controls, and background service management.
 package com.olive.app.ui.users.shared.navigation
 
 import android.app.Application
@@ -39,10 +39,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * Determines whether the app should leave group call.
  *
- * @param call Call supplied to [shouldLeaveGroupCall].
- * @param currentUid Current user ID supplied to [shouldLeaveGroupCall].
- * @param remoteParticipantCount Remote participant count supplied to [shouldLeaveGroupCall].
- * @return `true` if should leave group call, or `false` otherwise.
+ * @return True when the app should leave group call.
  */
 internal fun shouldLeaveGroupCall(
     call: VoipCall,
@@ -123,9 +120,9 @@ internal class SessionCalls(
     }
 
     /**
-     * Starts one invitation listener while this signed-in person has the messaging screen open.
+     * Starts one invitation listener while this signed in person has the messaging screen open.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Firebase UID of the user who receives the call invitations.
      * @param role Account role determining workspace permissions.
      */
     fun observeInvitations(uid: String, role: AccountRole) {
@@ -212,7 +209,6 @@ internal class SessionCalls(
      * Starts a call with every other person in a direct or personal group chat.
      *
      * @param conversation Conversation metadata including participants and ticket status.
-     * @param callerUid Caller user ID supplied to [start].
      * @param role Account role determining workspace permissions.
      */
     fun start(conversation: ChatConversation, callerUid: String, role: AccountRole) {
@@ -245,8 +241,6 @@ internal class SessionCalls(
     /**
      * Accepts the selected invitation and joins its LiveKit audio room.
      *
-     * @param invitation Invitation supplied to [accept].
-     * @param currentUid Current user ID supplied to [accept].
      * @param role Account role determining workspace permissions.
      */
     fun accept(invitation: VoipInvitation, currentUid: String, role: AccountRole) {
@@ -256,9 +250,7 @@ internal class SessionCalls(
     }
 
     /**
-     * Hides the invitation before Android opens its microphone permission window. This prevents the polling loop from restoring the full-screen prompt while permission is being answered.
-     *
-     * @param invitation Invitation supplied to [hide].
+     * Hides the invitation before Android opens its microphone permission window. This prevents the polling loop from restoring the full screen prompt while permission is being answered.
      */
     fun hide(invitation: VoipInvitation) {
         suppressInvitation(invitation.callId)
@@ -267,8 +259,6 @@ internal class SessionCalls(
     /**
      * Declines the invitation without opening the microphone or joining its room.
      *
-     * @param invitation Invitation supplied to [decline].
-     * @param currentUid Current user ID supplied to [decline].
      * @param role Account role determining workspace permissions.
      */
     fun decline(invitation: VoipInvitation, currentUid: String, role: AccountRole) {
@@ -284,8 +274,6 @@ internal class SessionCalls(
     /**
      * Joins an active call from the event shown in chat, using the member's current call status.
      *
-     * @param call Call supplied to [joinActive].
-     * @param currentUid Current user ID supplied to [joinActive].
      * @param role Account role determining workspace permissions.
      */
     fun joinActive(call: VoipCall, currentUid: String, role: AccountRole) {
@@ -302,17 +290,15 @@ internal class SessionCalls(
 
     /**
      * Updates whether other people in the active call can hear this device's microphone.
-     *
-     * @param muted Whether to apply muted.
      */
     fun setMuted(muted: Boolean) {
         scope.launch { runCallAction { controller.setMicrophoneMuted(muted) } }
     }
 
     /**
-     * Sets speaker enabled.
+     * Routes call audio to the speaker or earpiece.
      *
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param enabled Whether speaker output is turned on.
      */
     fun setSpeakerEnabled(enabled: Boolean) {
         scope.launch { runCallAction { controller.setSpeakerEnabled(enabled) } }
@@ -321,7 +307,7 @@ internal class SessionCalls(
     /**
      * Launches call join.
      *
-     * @param action Action or callback executed for action.
+     * @param action Suspending call operation that starts joining the call.
      */
     private fun launchCallJoin(action: suspend () -> Unit) {
         if (callJoinJob?.isActive == true || state.value is VoipSessionState.Active ||
@@ -333,7 +319,7 @@ internal class SessionCalls(
      * Checks whether the caller can handle notification.
      *
      * @param callId Unique identifier of the VoIP call session.
-     * @return `true` if can handle notification, or `false` otherwise.
+     * @return True when can handle notification.
      */
     fun canHandleNotification(callId: String): Boolean = when (val current = state.value) {
         is VoipSessionState.Connecting -> current.call.callId == callId
@@ -343,10 +329,6 @@ internal class SessionCalls(
 
     /**
      * A caller ends the room. A member leaving a group only disconnects their own phone.
-     *
-     * @param currentUid Current user ID supplied to [finish].
-     * @param expectedCallId Optional expected call ID supplied to [finish].
-     * @return The resulting [Job] instance.
      */
     fun finish(currentUid: String, expectedCallId: String? = null): Job {
         val joining = callJoinJob
@@ -418,7 +400,6 @@ internal class SessionCalls(
      *
      * @param conversationId Unique identifier of the conversation or support ticket.
      * @param role Account role determining workspace permissions.
-     * @return List of resulting history for items.
      */
     fun historyFor(conversationId: String, role: AccountRole): List<VoipCall> =
         if (canUseVoip(role)) callHistory.filter { it.conversationId == conversationId }
@@ -446,8 +427,6 @@ internal class SessionCalls(
 
     /**
      * Computes remember suppressed.
-     *
-     * @param callIds Collection of call IDs values to process.
      */
     private fun rememberSuppressed(callIds: Set<String>) {
         suppressedInvitationIds += callIds
@@ -459,7 +438,7 @@ internal class SessionCalls(
     /**
      * Executes call action.
      *
-     * @param action Action or callback executed for action.
+     * @param action Suspending call operation whose failure is reported to the UI.
      */
     private suspend fun runCallAction(action: suspend () -> Unit) {
         message = null

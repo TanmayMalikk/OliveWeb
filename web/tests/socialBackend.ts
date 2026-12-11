@@ -1,9 +1,8 @@
-import type { DirectoryUser, Friend, Request } from "../src/services/MessagingService";
+import type { Friend, Request } from "../src/services/MessagingService";
 import { friend } from "./safetyPlanBackend";
 
 const identity = { uid: "owner", username: "Owner" };
-const candidate: DirectoryUser = { uid: "candidate", username: "new_contact", publicKey: "fixture-key" };
-const known: DirectoryUser = { uid: friend.friendUid, username: friend.friendUsername, publicKey: "fixture-key" };
+const candidate = { uid: "candidate", username: "new_contact", publicKey: "fixture-key" };
 const requests = (sender: { uid: string; username: string }, recipient: { uid: string; username: string }): Request => ({
   id: sender.uid + ":" + recipient.uid,
   senderUid: sender.uid, senderUsername: sender.username,
@@ -19,13 +18,6 @@ export async function subscribeSocial(_uid: string, update: (social: typeof stat
   observers.add(update);
   update(structuredClone(state));
   return () => observers.delete(update);
-}
-export async function searchUser(username: string) {
-  return [candidate, known, { ...asking, publicKey: "fixture-key" }].find(row => row.username.toLowerCase() === username.trim().toLowerCase()) ?? null;
-}
-export async function sendRequest(sender: typeof identity, recipient: DirectoryUser) {
-  state.outgoing.push(requests(sender, recipient));
-  broadcast();
 }
 export async function dismissRequest(request: Request) {
   state.incoming = state.incoming.filter(row => row.id !== request.id);

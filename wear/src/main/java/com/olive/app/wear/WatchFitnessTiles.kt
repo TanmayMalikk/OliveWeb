@@ -42,7 +42,7 @@ internal object WatchTileData {
     /**
      * Reads the latest synchronized fitness snapshot used by both watch tiles.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read the synchronized fitness snapshot.
      * @return The resulting [WatchTileSnapshot] instance.
      */
     fun read(context: Context): WatchTileSnapshot {

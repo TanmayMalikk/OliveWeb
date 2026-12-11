@@ -1,4 +1,4 @@
-// News cover users: opens an article in the app reader.
+// Opens an article in the app reader.
 package com.olive.app.ui.covers.news
 
 import android.graphics.Bitmap
@@ -73,13 +73,10 @@ import com.olive.app.ui.shared.rememberResourceText
 import java.net.URI
 
 /**
- * Newspaper cards load cached/publisher metadata, show the section and article photo, and tag known paywalls without filtering. Story details form one TalkBack target; the bookmark remains a separate action.
+ * Newspaper cards load cached/publisher metadata, show the section and article photo, and tag known paywalls without filtering. Story details form one TalkBack target. The bookmark remains a separate action.
  *
- * @param article Article supplied to [NewsArticleCard].
- * @param language Language supplied to [NewsArticleCard].
- * @param saved Whether to apply saved.
- * @param onOpen Callback invoked when open changes or occurs.
- * @param onBookmark Callback invoked when bookmark changes or occurs.
+ * @param onOpen Runs when the user opens the article.
+ * @param onBookmark Runs when the user toggles the bookmark.
  */
 @Composable
 internal fun NewsArticleCard(
@@ -255,22 +252,19 @@ internal fun NewsArticleCard(
 }
 
 /**
- * Google News and publisher redirects stay inside the reader; local files and app intents do not open.
+ * Google News and publisher redirects stay inside the reader. Local files and app intents do not open.
  *
- * @param url HTTPS URL to validate, fetch, or open.
- * @return `true` if is news reader URL allowed, or `false` otherwise.
+ * @param url URL to check before it opens in the reader.
+ * @return True when the URL may open in the news reader.
  */
 internal fun isNewsReaderUrlAllowed(url: String): Boolean = isSecureNewsUrl(url)
 
 /**
- * Show the publisher page in an in-app WebView; ads and subscription requirements remain controlled by the publisher. Publisher pages require JavaScript. Navigation remains HTTPS-only and the WebView exposes no native bridge or files.
+ * Show the publisher page in an in app WebView. Ads and subscription requirements remain controlled by the publisher. Publisher pages require JavaScript. Navigation remains HTTPS-only and the WebView exposes no native bridge or files.
  *
- * @param article Article supplied to [NewsArticleReader].
- * @param saved Whether to apply saved.
- * @param active Whether to apply active.
- * @param modifier Compose modifier applied to the root layout.
- * @param onBack Callback invoked when the user navigates back.
- * @param onBookmark Callback invoked when bookmark changes or occurs.
+ * @param modifier Modifier applied to the reader container.
+ * @param onBack Runs when the user goes back from the reader.
+ * @param onBookmark Runs when the user toggles the bookmark for this article.
  */
 @android.annotation.SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -412,7 +406,7 @@ internal fun NewsArticleReader(
                     factory = { context ->
                         WebView(context).apply {
                             // Required for interactive publisher articles. Remote scripts still carry XSS risk, so
-                            // keep the warning visible; allow HTTPS only, with no native bridge or file/content access.
+                            // keep the warning visible. Allow HTTPS only, with no native bridge or file/content access.
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.allowFileAccess = false
@@ -425,9 +419,6 @@ internal fun NewsArticleReader(
                             webChromeClient = object : WebChromeClient() {
                                 /**
                                  * Updates the loading bar as the publisher page loads.
-                                 *
-                                 * @param view View supplied to [onProgressChanged].
-                                 * @param newProgress New progress supplied to [onProgressChanged].
                                  */
                                 override fun onProgressChanged(view: WebView, newProgress: Int) {
                                     progress = newProgress
@@ -437,9 +428,7 @@ internal fun NewsArticleReader(
                                 /**
                                  * Keeps HTTPS news links in the reader and blocks unsafe link types.
                                  *
-                                 * @param view View supplied to [shouldOverrideUrlLoading].
-                                 * @param request Request supplied to [shouldOverrideUrlLoading].
-                                 * @return `true` if should override URL loading, or `false` otherwise.
+                                 * @return True when the app should override URL loading.
                                  */
                                 override fun shouldOverrideUrlLoading(
                                     view: WebView,
@@ -453,9 +442,7 @@ internal fun NewsArticleReader(
                                 /**
                                  * Resets the reader state when a new publisher page starts loading.
                                  *
-                                 * @param view View supplied to [onPageStarted].
-                                 * @param url HTTPS URL to validate, fetch, or open.
-                                 * @param favicon Optional favicon supplied to [onPageStarted].
+                                 * @param url Publisher page URL that started loading.
                                  */
                                 override fun onPageStarted(
                                     view: WebView,
@@ -470,8 +457,7 @@ internal fun NewsArticleReader(
                                 /**
                                  * Records the final URL and completes the loading bar.
                                  *
-                                 * @param view View supplied to [onPageFinished].
-                                 * @param url HTTPS URL to validate, fetch, or open.
+                                 * @param url Final URL reached by the page.
                                  */
                                 override fun onPageFinished(view: WebView, url: String) {
                                     currentUrl = url
@@ -481,9 +467,8 @@ internal fun NewsArticleReader(
                                 /**
                                  * Clears only the Google News redirect from Back history.
                                  *
-                                 * @param view View supplied to [doUpdateVisitedHistory].
-                                 * @param url HTTPS URL to validate, fetch, or open.
-                                 * @param isReload Whether is reload.
+                                 * @param url URL reported in the history update.
+                                 * @param isReload Whether the history update came from a page reload.
                                  */
                                 override fun doUpdateVisitedHistory(
                                     view: WebView,
@@ -492,7 +477,7 @@ internal fun NewsArticleReader(
                                 ) {
                                     val pageHost = runCatching { URI(url).host }.getOrNull()
                                     if (!publisherReached && pageHost != null && pageHost != "news.google.com") {
-                                        // Skip the Google redirect only; direct publisher links keep normal history.
+                                        // Skip the Google redirect only. Direct publisher links keep normal history.
                                         if (runCatching { URI(article.link).host }.getOrNull() == "news.google.com") view.clearHistory()
                                         publisherReached = true
                                     }
@@ -502,9 +487,7 @@ internal fun NewsArticleReader(
                                 /**
                                  * Shows the reader error screen when the main page fails to load.
                                  *
-                                 * @param view View supplied to [onReceivedError].
-                                 * @param request Request supplied to [onReceivedError].
-                                 * @param error Throwable or error message describing a failure.
+                                 * @param error Error describing why the main page failed to load.
                                  */
                                 override fun onReceivedError(
                                     view: WebView,
@@ -519,10 +502,6 @@ internal fun NewsArticleReader(
 
                                 /**
                                  * Treats a failed HTTP response for the main article as a reader error.
-                                 *
-                                 * @param view View supplied to [onReceivedHttpError].
-                                 * @param request Request supplied to [onReceivedHttpError].
-                                 * @param response Response supplied to [onReceivedHttpError].
                                  */
                                 override fun onReceivedHttpError(
                                     view: WebView,
@@ -538,9 +517,7 @@ internal fun NewsArticleReader(
                                 /**
                                  * Cancels invalid HTTPS certificates instead of opening an unsafe article.
                                  *
-                                 * @param view View supplied to [onReceivedSslError].
-                                 * @param handler Handler supplied to [onReceivedSslError].
-                                 * @param error Throwable or error message describing a failure.
+                                 * @param error SSL error reported for the page.
                                  */
                                 override fun onReceivedSslError(
                                     view: WebView,

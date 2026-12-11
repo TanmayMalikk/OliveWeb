@@ -1,4 +1,4 @@
-// Signed-in users: controls who can receive shared safety items.
+// Controls who can receive shared safety items.
 package com.olive.app.ui.session
 
 import com.google.firebase.firestore.ListenerRegistration
@@ -34,16 +34,15 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
 
-/** Coordinates encrypted conversations and private-entry sharing without exposing keys to UI code. */
+/** Coordinates encrypted conversations and private entry sharing without exposing keys to UI code. */
 internal class SessionSecureSharing(private val runtime: SessionRuntime) {
     private var sharedEntriesSubscription: ListenerRegistration? = null
     private var sharedEntriesOwner: Pair<String, Long>? = null
     private var lastSyncedSharedSignature: String? = null
     /**
-     * Keeps the saved room key name in one place for the signed-in session.
+     * Keeps the saved room key name in one place for the signed in session.
      *
-     * @param conversation Conversation metadata including participants and ticket status.
-     * @return The resulting [SecretKey] for room key.
+     * @param conversation Conversation whose room key name is saved.
      */
     suspend fun roomKey(conversation: ChatConversation): javax.crypto.SecretKey {
         with(runtime) {
@@ -92,10 +91,10 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
 
     /**
      * Recovers an authorized room key from the account's recovery keyset after verifying an
-     * account-wrapped copy exists, then re-wraps it for the current device.
+     * account wrapped copy exists, then re-wraps it for the current device.
      *
-     * @param conversation The chat and its current participants.
-     * @return The symmetric key authorized for decrypting the conversation.
+     * @param conversation Chat whose room key is recovered.
+     * @return Symmetric room key authorized to decrypt the chat.
      */
     internal suspend fun recoverRoomKey(conversation: ChatConversation): javax.crypto.SecretKey {
         with(runtime) {
@@ -136,8 +135,6 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
 
     /**
      * Shares the selected item for session secure sharing.
-     *
-     * @param entry Entry supplied to [share].
      */
     fun share(entry: PrivateEntry) {
         with(runtime) {
@@ -214,7 +211,7 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
     /**
      * Shares the selected item for session secure sharing.
      *
-     * @param document Safety document metadata record.
+     * @param document Safety document to share.
      */
     fun share(document: SafetyDocument) {
         with(runtime) {
@@ -255,10 +252,8 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
     /**
      * Sends voice.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param metadata Metadata supplied to [sendVoice].
-     * @param transfers Transfers supplied to [sendVoice].
-     * @return `true` if send voice, or `false` otherwise.
+     * @param file Local audio file to send as a voice message.
+     * @return True when the voice message was sent.
      */
     fun sendVoice(file: File, metadata: String, transfers: MediaTransferController): Boolean = with(runtime) {
         with(state) {
@@ -334,11 +329,10 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Session secure sharing: Sends live location.
+     * Session secure sharing. Sends live location.
      *
-     * @param durationMillis Duration or timestamp for duration, in milliseconds.
-     * @param controller Controller supplied to [shareLiveLocation].
-     * @param requestPermission Function used to transform or provide request permission.
+     * @param durationMillis How long the live location is shared, in milliseconds.
+     * @param requestPermission Requests location permission before sharing starts.
      */
     fun shareLiveLocation(
         durationMillis: Long,
@@ -381,7 +375,7 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
     /**
      * Opens the requested item for session secure sharing.
      *
-     * @param entryId Unique identifier of the private entry or note.
+     * @param entryId Identifier of the private entry to open.
      */
     fun open(entryId: String) {
         with(runtime) {
@@ -416,11 +410,10 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Removes if shared from the signed-in session.
+     * Removes if shared from the signed in session.
      *
-     * @param message Chat message or remote payload.
-     * @param conversation Conversation metadata including participants and ticket status.
-     * @param currentUid Current user ID supplied to [revokeIfShared].
+     * @param message Message whose shared copy is removed.
+     * @param conversation Chat that the shared copy belongs to.
      */
     suspend fun revokeIfShared(
         message: ChatMessage,
@@ -443,14 +436,14 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Session secure sharing: Closes the active feature.
+     * Session secure sharing. Closes the active feature.
      */
     fun close() {
         runtime.state.viewedSharedEntry = null
     }
 
     /**
-     * Observes private entries shared with the signed-in user or safe contact and tracks recipients of owned notes.
+     * Observes private entries shared with the signed in user or safe contact and tracks recipients of owned notes.
      */
     fun observeSharedEntries() {
         with(runtime) {
@@ -488,9 +481,9 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
     /**
      * Shares or revokes a private note directly with selected accepted friends from the Notes screen.
      *
-     * @param entry The private entry to save, display, or share.
-     * @param selectedFriends The accepted friends selected to receive the private entry.
-     * @param onComplete Runs when the requested operation completes.
+     * @param entry Private note to share or revoke.
+     * @param selectedFriends Accepted friends who receive the note.
+     * @param onComplete Runs when the share or revoke finishes.
      */
     fun shareWithFriends(
         entry: PrivateEntry,
@@ -656,8 +649,8 @@ internal class SessionSecureSharing(private val runtime: SessionRuntime) {
      * Ensures that newly added conversation participants (such as an escalated Admin or added friend) receive
      * wrapped keys for previously shared notes, incidents, and documents in the active conversation.
      *
-     * @param conversation The chat and its current participants.
-     * @param messages The loaded messages used to reconcile shared files and notes.
+     * @param conversation Chat whose participants need wrapped keys.
+     * @param messages Loaded messages scanned for shared files and notes.
      */
     fun syncSharedItemsForConversation(
         conversation: ChatConversation,

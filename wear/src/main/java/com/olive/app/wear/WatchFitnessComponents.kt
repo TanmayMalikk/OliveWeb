@@ -46,8 +46,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,7 +59,7 @@ import kotlin.math.roundToInt
 /**
  * Shows today's heart-rate range and explains when the watch has no usable reading.
  *
- * @param state Current state instance to read or render.
+ * @param state Fitness state whose heart-rate summary is shown.
  */
 @Composable
 internal fun WatchVitalsSummary(state: WatchFitnessState) {
@@ -101,7 +99,7 @@ internal fun WatchVitalsSummary(state: WatchFitnessState) {
 /**
  * Draws today's steps inside one readable circular progress indicator.
  *
- * @param state Current state instance to read or render.
+ * @param state Fitness state with the step count and goal to display.
  * @param stepProgress Step progress supplied to [CircularStepSummary].
  * @param totalCaloriesBurned Total calories burned supplied to [CircularStepSummary].
  */
@@ -208,7 +206,7 @@ internal fun WatchTabs(selectedPage: WatchPage, onSelected: (WatchPage) -> Unit)
  * Lets the crown scroll long pages while preventing sideways movement.
  *
  * @param pageTitle Page title supplied to [ScrollableWatchPage].
- * @param content Composable content lambda rendered inside this container.
+ * @param content Page content laid out in the scrollable column.
  */
 @Composable
 internal fun ScrollableWatchPage(pageTitle: String, content: @Composable ColumnScope.() -> Unit) {
@@ -240,7 +238,7 @@ internal fun ScrollableWatchPage(pageTitle: String, content: @Composable ColumnS
  * Places related watch values inside one card so they are easy to scan.
  *
  * @param title Primary display title text, or null when not provided.
- * @param content Composable content lambda rendered inside this container.
+ * @param content Card content laid out in a column.
  */
 @Composable
 internal fun WatchSummaryCard(
@@ -270,8 +268,8 @@ internal fun WatchSummaryCard(
 /**
  * Shows one nutrition goal and how close the user is to reaching it.
  *
- * @param label Accessible label or display caption.
- * @param value Input value to store, parse, or format.
+ * @param label Nutrient name shown above the progress bar.
+ * @param value Grams consumed so far.
  * @param goal Goal supplied to [MacroProgressRow].
  */
 @Composable
@@ -296,8 +294,8 @@ internal fun MacroProgressRow(label: String, value: Float, goal: Int) {
 /**
  * Displays one small value and label without crowding the round screen.
  *
- * @param value Input value to store, parse, or format.
- * @param label Accessible label or display caption.
+ * @param value Text shown as the metric value.
+ * @param label Short caption describing the metric.
  */
 @Composable
 internal fun TinyMetric(value: String, label: String) {

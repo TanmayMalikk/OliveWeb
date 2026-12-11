@@ -89,10 +89,10 @@ internal fun rememberAppearanceMode(): AppearanceMode {
 }
 
 /**
- * Interactive lamp pull-chain control hanging from the top-right corner to toggle light/dark mode.
+ * Interactive lamp pull chain control hanging from the top-right corner to toggle light/dark mode.
  * Only the dangling fob carries the interactive hitbox so touches over the upper cord pass through.
  *
- * @param modifier Compose modifier applied to the root layout.
+ * @param modifier Modifier applied to the lamp control.
  */
 @Composable
 internal fun AppearancePullChain(
@@ -333,9 +333,9 @@ internal fun AppearancePullChain(
 }
 
 /**
- * Draws the animated beaded pull-chain fixture, dynamic bead curve, and lamp glow in Compose [DrawScope].
+ * Draws the animated beaded pull chain fixture, dynamic bead curve, and lamp glow in Compose [DrawScope].
  *
- * @receiver Canvas drawing scope for the pull-chain widget.
+ * @receiver Canvas drawing scope for the pull chain widget.
  * @param chainLengthPx Rest length of the chain fixture in pixels.
  * @param beadCount Number of spherical beads rendered along the chain.
  * @param pullOffsetPx Vertical extension distance pulled in pixels.

@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
-import { Moon, Sun } from "lucide-react";
 
 export type AppearanceMode = "SYSTEM" | "LIGHT" | "DARK";
 const storageKey = "olive-appearance";
@@ -16,15 +15,6 @@ export interface PullChainVector {
   stretchPx: number;
   slackCompressionPx: number;
   triggered: boolean;
-}
-
-export function dampedPullOffset(rawDy: number): number {
-  if (rawDy <= 0) return 0;
-  if (rawDy <= PULL_CHAIN_THRESHOLD_PX) return rawDy;
-  return Math.min(
-    PULL_CHAIN_MAX_PX,
-    PULL_CHAIN_THRESHOLD_PX + (rawDy - PULL_CHAIN_THRESHOLD_PX) * 0.42,
-  );
 }
 
 export function resolvePullChainVector(
@@ -112,23 +102,6 @@ function subscribe(listener: () => void) {
     window.removeEventListener("storage", listener);
     media?.removeEventListener("change", listener);
   };
-}
-
-export function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, () => resolvedAppearance(), () => "light" as const);
-  const isDark = theme === "dark";
-  return (
-    <button
-      type="button"
-      className="theme-toggle"
-      aria-pressed={isDark}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      onClick={toggleAppearance}
-    >
-      {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-      <span>{isDark ? "Light" : "Dark"}</span>
-    </button>
-  );
 }
 
 const BEAD_COUNT = 13;
@@ -462,5 +435,3 @@ export function ThemePullChain() {
     </div>
   );
 }
-
-export default ThemeToggle;

@@ -65,7 +65,7 @@ internal fun ButtonColors.withOliveContrast(scheme: ColorScheme) = copy(
 )
 
 /**
- * Returns a copy of these [CardColors] with dark-mode surface lifting and readable content contrast.
+ * Returns a copy of these [CardColors] with dark mode surface lifting and readable content contrast.
  *
  * @receiver Material 3 card colors to normalize.
  * @param scheme Active Material 3 [ColorScheme] used to detect dark backgrounds and fallbacks.
@@ -103,7 +103,7 @@ internal enum class AppearanceMode {
      * Returns whether this mode resolves to a dark theme given the current system dark setting.
      *
      * @param systemDark Whether the device OS is currently using dark mode.
-     * @return `true` if dark theme should be active, or `false` otherwise.
+     * @return True when dark theme should be active.
      */
     fun isDark(systemDark: Boolean): Boolean = this == DARK || (this == SYSTEM && systemDark)
 
@@ -132,7 +132,7 @@ internal data class PullChainVector(
 )
 
 /**
- * Returns the opposite manual appearance mode for a pull-chain or quick toggle interaction.
+ * Returns the opposite manual appearance mode for a pull chain or quick toggle interaction.
  *
  * @param currentlyDark Whether dark theme is currently active.
  * @return Next [AppearanceMode] ([AppearanceMode.LIGHT] or [AppearanceMode.DARK]).
@@ -257,7 +257,7 @@ internal fun errorShakeKeyframes(amplitudeDp: Float = 14f): List<Pair<Float, Int
 }
 
 /**
- * Returns `true` when an invalid field should fire a fresh shake: either an error newly appeared or
+ * Returns `true` when an invalid field should fire a fresh shake, either an error newly appeared or
  * changed, or an explicit submit retry incremented [currentTrigger] while [currentError] remained set.
  *
  * @param previousError Previously observed field error text, or `null`.
@@ -294,8 +294,7 @@ internal enum class AccessibilityTraversalOrder(val index: Float) {
 /**
  * Identifies accessibility actions that should also reset the privacy timer.
  *
- * @param eventType Event type supplied to [isAccessibilityUserInteraction].
- * @return `true` if is accessibility user interaction, or `false` otherwise.
+ * @return True when is accessibility user interaction.
  */
 internal fun isAccessibilityUserInteraction(eventType: Int): Boolean = eventType in setOf(
     AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED,
@@ -320,7 +319,7 @@ internal fun observeAccessibilityInteractions(view: ViewGroup, onInteraction: ()
          * @param host Host view delegating the accessibility event.
          * @param child Child view emitting the accessibility event.
          * @param event Accessibility event being dispatched.
-         * @return `true` if the underlying delegate accepted the event, or `false` otherwise.
+         * @return True when the underlying delegate accepted the event.
          */
         override fun onRequestSendAccessibilityEvent(
             host: ViewGroup,
@@ -338,7 +337,7 @@ internal fun observeAccessibilityInteractions(view: ViewGroup, onInteraction: ()
          *
          * @param host Host view populating the accessibility event.
          * @param event Accessibility event being populated.
-         * @return `true` if the event was populated by the delegate, or `false` otherwise.
+         * @return True when the event was populated by the delegate.
          */
         override fun dispatchPopulateAccessibilityEvent(
             host: View,
@@ -351,7 +350,6 @@ internal fun observeAccessibilityInteractions(view: ViewGroup, onInteraction: ()
          * Finds the Android accessibility node provider used by TalkBack.
          *
          * @param host Host view whose node provider is requested.
-         * @return The resulting [AccessibilityNodeProviderCompat], or `null` if unavailable.
          */
         override fun getAccessibilityNodeProvider(host: View): AccessibilityNodeProviderCompat? =
             previous?.getAccessibilityNodeProvider(host) ?: super.getAccessibilityNodeProvider(host)
@@ -398,7 +396,7 @@ internal fun observeAccessibilityInteractions(view: ViewGroup, onInteraction: ()
          * @param host Host view receiving the action.
          * @param action Accessibility action identifier.
          * @param args Optional action arguments bundle.
-         * @return `true` if the action was handled, or `false` otherwise.
+         * @return True when the action was handled.
          */
         override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean =
             previous?.performAccessibilityAction(host, action, args)
@@ -416,7 +414,7 @@ internal fun observeAccessibilityInteractions(view: ViewGroup, onInteraction: ()
         }
 
         /**
-         * Dispatches a pre-populated accessibility event without modification.
+         * Dispatches a pre populated accessibility event without modification.
          *
          * @param host Host view sending the event.
          * @param event Accessibility event instance to dispatch.

@@ -1,4 +1,4 @@
-// Voice calls and private contact note dialogs for safe-app messaging.
+// Voice calls and private contact note dialogs for safe app messaging.
 package com.olive.app.ui.users.shared.messaging
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -59,9 +59,6 @@ internal fun connectedCallSeconds(startedAt: Long?, now: Long): Long =
 
 /**
  * Formats call duration.
- *
- * @param totalSeconds Total seconds supplied to [formatCallDuration].
- * @return The resulting format call duration string.
  */
 internal fun formatCallDuration(totalSeconds: Long): String {
     val hours = totalSeconds / 3600
@@ -74,10 +71,9 @@ internal fun formatCallDuration(totalSeconds: Long): String {
 /**
  * Displays the incoming call dialog overlay.
  *
- * @param invitation Invitation supplied to [IncomingCallDialog].
- * @param onAccept Callback invoked when accept changes or occurs.
- * @param onDecline Callback invoked when decline changes or occurs.
- * @param onQuickExit Callback invoked when quick exit changes or occurs.
+ * @param onAccept Called when accept is triggered.
+ * @param onDecline Called when decline is triggered.
+ * @param onQuickExit Called when the user quick-exits from the incoming call prompt.
  */
 @Composable
 internal fun IncomingCallDialog(
@@ -118,12 +114,11 @@ internal fun IncomingCallDialog(
  * Displays the active call dialog overlay.
  *
  * @param state Current state instance to read or render.
- * @param currentUid Current user ID supplied to [ActiveCallDialog].
- * @param onMute Callback invoked when mute changes or occurs.
- * @param onSpeaker Callback invoked when speaker changes or occurs.
- * @param onFinish Callback invoked when finish changes or occurs.
- * @param onMinimize Callback invoked when minimize changes or occurs.
- * @param onQuickExit Callback invoked when quick exit changes or occurs.
+ * @param onMute Called when mute is triggered.
+ * @param onSpeaker Called when speaker is triggered.
+ * @param onFinish Called when finish is triggered.
+ * @param onMinimize Called when minimize is triggered.
+ * @param onQuickExit Called when the user quick-exits during an active call.
  */
 @Composable
 internal fun ActiveCallDialog(
@@ -263,7 +258,7 @@ internal fun ActiveCallDialog(
  * Shows a small movable call button while the user works elsewhere inside Olive Branch.
  *
  * @param state Current state instance to read or render.
- * @param onOpen Callback invoked when open changes or occurs.
+ * @param onOpen Called when the user taps the bubble to return to the call.
  */
 @Composable
 internal fun DraggableCallBubble(
@@ -332,9 +327,6 @@ internal fun DraggableCallBubble(
  * Prevents a dragged call bubble from covering the system edges or leaving the app window.
  *
  * @receiver The Compose offset to constrain or classify.
- * @param parent Parent supplied to [coerceInside].
- * @param child Child supplied to [coerceInside].
- * @return The resulting [Offset] for coerce inside.
  */
 private fun Offset.coerceInside(parent: IntSize, child: IntSize): Offset = Offset(
     x = x.coerceIn(0f, (parent.width - child.width).coerceAtLeast(0).toFloat()),
@@ -345,7 +337,7 @@ private fun Offset.coerceInside(parent: IntSize, child: IntSize): Offset = Offse
  * Displays the full screen call dialog overlay.
  *
  * @param onBack Callback invoked when the user navigates back.
- * @param onQuickExit Callback invoked when quick exit changes or occurs.
+ * @param onQuickExit Called when the user quick-exits from the full-screen call.
  * @param content Composable content lambda rendered inside this container.
  */
 @Composable
@@ -398,7 +390,6 @@ private fun FullScreenCallDialog(
  * Composes the call identity UI element.
  *
  * @param name Field, key, or display name.
- * @param status Status supplied to [CallIdentity].
  * @param isError Whether is error.
  * @param isGroup Whether is group.
  */
@@ -461,11 +452,8 @@ private fun AudioWaveform() {
  * Composes the call action UI element.
  *
  * @param label Accessible label or display caption.
- * @param icon Action or callback executed for icon.
+ * @param icon Icon shown on the call action button.
  * @param onClick Callback invoked when the control is activated.
- * @param color Color supplied to [CallAction].
- * @param selected Whether to apply selected.
- * @param tag Tag supplied to [CallAction].
  */
 @Composable
 private fun CallAction(
@@ -495,9 +483,8 @@ private fun CallAction(
 /**
  * Shows one voice call status card in the conversation timeline.
  *
- * @param call Call supplied to [CallHistoryRow].
  * @param canJoin Whether can join.
- * @param onJoin Callback invoked when join changes or occurs.
+ * @param onJoin Called when join is triggered.
  */
 @Composable
 internal fun CallHistoryRow(

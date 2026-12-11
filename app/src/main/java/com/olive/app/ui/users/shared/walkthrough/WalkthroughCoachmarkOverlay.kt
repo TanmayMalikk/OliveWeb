@@ -1,4 +1,4 @@
-// Safe-app users and safe contacts: theme-aware coachmark popup with red target highlight.
+// Safe app users and safe contacts, theme-aware coachmark popup with red target highlight.
 package com.olive.app.ui.users.shared.walkthrough
 
 import androidx.compose.animation.core.RepeatMode
@@ -416,7 +416,7 @@ internal fun WalkthroughCoachmarkOverlay(
 
 /**
  * Renders the Walkthrough Table of Contents screen. Selecting a feature or tapping Start full
- * walkthrough opens that live feature screen with its multi-step floating [WalkthroughCoachmarkOverlay].
+ * walkthrough opens that live feature screen with its multi step floating [WalkthroughCoachmarkOverlay].
  *
  * @param session Shared session view model owning application state and navigation.
  * @param initialTopicId Unused legacy parameter retained for signature compatibility.

@@ -92,3 +92,14 @@ describe("public advertising boundary", () => {
     expect(state.root.dataset.olivePrivateRedirect).toBe("true");
   });
 });
+
+describe("developer guide policy", () => {
+  it("allows only the guide's own scripts and its CDN renderers", async () => {
+    const { devGuideContentSecurityPolicy } = await import("./pageSecurity.mjs");
+    const policy = devGuideContentSecurityPolicy();
+    expect(policy).toContain("script-src 'self' https://cdn.jsdelivr.net");
+    expect(policy).toContain("object-src 'none'");
+    expect(policy).not.toContain("'unsafe-eval'");
+    expect(policy.split("; ").find((d) => d.startsWith("script-src "))).not.toContain("unsafe-inline");
+  });
+});

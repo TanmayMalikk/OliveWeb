@@ -1,4 +1,4 @@
-// Fitness cover users: stores step goals, nutrition goals, and the foods logged for each day.
+// Stores step goals, nutrition goals, and the foods logged for each day.
 package com.olive.app.ui.covers.fitness
 
 import android.content.Context
@@ -17,8 +17,6 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Loads fitness goals and body details saved on this phone.
-     *
-     * @return The resulting profile.
      */
     fun profile() = FitnessProfile(
         weightKg = preferences.getFloat("weight_kg", 70f),
@@ -33,9 +31,6 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Saves calorie, macro, activity, and body goals for the fitness cover.
-     *
-     * @param value Input value to store, parse, or format.
-     * @param coachUpdateDate Optional coach update date supplied to [saveProfile].
      */
     fun saveProfile(value: FitnessProfile, coachUpdateDate: LocalDate? = null) = preferences.edit {
         putFloat("weight_kg", value.weightKg.coerceIn(30f, 300f))
@@ -105,11 +100,9 @@ internal class FitnessStore(private val context: Context, private val accountId:
     }
 
     /**
-     * Loads the snapshot needed by the fitness cover.
+     * Builds the fitness snapshot for the given day from stored preferences.
      *
-     * @param today Today supplied to [snapshot].
-     * @param nowMillis Duration or timestamp for now, in milliseconds.
-     * @return The resulting [FitnessSnapshot] instance.
+     * @param nowMillis Reference time, in milliseconds, used to judge whether the watch is still active.
      */
     fun snapshot(
         today: LocalDate = LocalDate.now(),
@@ -145,11 +138,7 @@ internal class FitnessStore(private val context: Context, private val accountId:
     }
 
     /**
-     * Fitness cover users: loads up to 31 saved days for activity and nutrition graphs.
-     *
-     * @param days Days supplied to [history].
-     * @param endDate End date supplied to [history].
-     * @return List of resulting history items.
+     * Loads up to 31 saved days for activity and nutrition graphs.
      */
     fun history(
         days: Int = 14,
@@ -202,12 +191,9 @@ internal class FitnessStore(private val context: Context, private val accountId:
         }
 
     /**
-     * Phone fitness users: counts phone steps only while a worn watch is not actively reporting.
+     * Phone fitness users, counts phone steps only while a worn watch is not actively reporting.
      *
-     * @param totalSinceBoot Total since boot supplied to [recordSensorValue].
-     * @param today Today supplied to [recordSensorValue].
-     * @param nowMillis Duration or timestamp for now, in milliseconds.
-     * @return The resulting [FitnessSnapshot] for record sensor value.
+     * @param nowMillis Current time, in milliseconds, used to judge whether the watch is still active.
      */
     fun recordSensorValue(
         totalSinceBoot: Int,
@@ -251,15 +237,9 @@ internal class FitnessStore(private val context: Context, private val accountId:
     }
 
     /**
-     * Watch fitness users: makes a worn watch primary and removes phone fallback overlap.
+     * Watch fitness users, makes a worn watch primary and removes phone fallback overlap.
      *
-     * @param watchSteps Watch steps supplied to [recordWatchActivity].
-     * @param heartRate Heart rate supplied to [recordWatchActivity].
-     * @param watchUpdatedAt Watch updated at supplied to [recordWatchActivity].
-     * @param today Today supplied to [recordWatchActivity].
-     * @param nowMillis Duration or timestamp for now, in milliseconds.
-     * @param heartRateUpdatedAt Heart rate updated at supplied to [recordWatchActivity].
-     * @return The resulting [FitnessSnapshot] for record watch activity.
+     * @param nowMillis Current time, in milliseconds, used to build the returned snapshot.
      */
     fun recordWatchActivity(
         watchSteps: Int,
@@ -339,11 +319,7 @@ internal class FitnessStore(private val context: Context, private val accountId:
     }
 
     /**
-     * Health Connect aggregates overlapping step sources; merge by maximum rather than adding them.
-     *
-     * @param steps Steps supplied to [recordHealthConnect].
-     * @param samples Collection of samples values to process.
-     * @param today Today supplied to [recordHealthConnect].
+     * Health Connect aggregates overlapping step sources. Merge by maximum rather than adding them.
      */
     fun recordHealthConnect(steps: Int, samples: List<HeartRateSample>, today: LocalDate = LocalDate.now()) {
         var stats = heartRateStats(today)
@@ -371,11 +347,6 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Adds water.
-     *
-     * @param milliliters Milliliters supplied to [addWater].
-     * @param goalMl Goal ml supplied to [addWater].
-     * @param today Today supplied to [addWater].
-     * @return The resulting [FitnessSnapshot] for add water.
      */
     fun addWater(milliliters: Int, goalMl: Int, today: LocalDate = LocalDate.now()): FitnessSnapshot {
         require(milliliters in -10000..10000 && milliliters != 0 && goalMl in 250..10000)
@@ -406,12 +377,7 @@ internal class FitnessStore(private val context: Context, private val accountId:
     /**
      * Adds a selected food and its nutrients to today's diary.
      *
-     * @param food Food supplied to [addFood].
-     * @param servings Servings supplied to [addFood].
-     * @param meal Meal supplied to [addFood].
-     * @param today Today supplied to [addFood].
      * @param logId Stable key for the add operation and its Firestore document.
-     * @return The resulting [FitnessSnapshot] for add food.
      */
     fun addFood(
         food: NutritionFood,
@@ -447,10 +413,6 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Updates food.
-     *
-     * @param entry Entry supplied to [updateFood].
-     * @param today Today supplied to [updateFood].
-     * @return The resulting [FitnessSnapshot] for update food.
      */
     fun updateFood(entry: FoodLogEntry, today: LocalDate = LocalDate.now()): FitnessSnapshot {
         require(entry.servings.isFinite() && entry.servings in 0.0001f..10000f)
@@ -463,10 +425,6 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Removes one food entry from today's diary.
-     *
-     * @param logId Log ID supplied to [removeFood].
-     * @param today Today supplied to [removeFood].
-     * @return The resulting [FitnessSnapshot] for remove food.
      */
     fun removeFood(logId: String, today: LocalDate = LocalDate.now()): FitnessSnapshot {
         val existing = foods(today)
@@ -479,9 +437,6 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Computes recent foods.
-     *
-     * @param today Today supplied to [recentFoods].
-     * @return List of resulting recent foods items.
      */
     fun recentFoods(today: LocalDate = LocalDate.now()): List<FoodLogEntry> =
         FitnessHistory.datesEndingOn(today, 30).asReversed().asSequence()
@@ -490,9 +445,6 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Reads today's steps from Health Connect for the fitness dashboard.
-     *
-     * @param date Date supplied to [activitySteps].
-     * @return The computed activity steps numeric value.
      */
     private fun activitySteps(date: LocalDate): Int = preferences.getInt(
         activityStepsKey(date),
@@ -501,9 +453,6 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Combines phone step readings without counting sensor resets twice.
-     *
-     * @param date Date supplied to [phoneSteps].
-     * @return The computed phone steps numeric value.
      */
     private fun phoneSteps(date: LocalDate): Int = preferences.getInt(
         phoneStepsKey(date),
@@ -512,18 +461,12 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Gives the fitness cover the phone fallback since watch it needs.
-     *
-     * @param date Date supplied to [phoneFallbackSinceWatch].
-     * @return The resulting phone fallback since watch.
      */
     private fun phoneFallbackSinceWatch(date: LocalDate) =
         preferences.getInt(phoneFallbackKey(date), 0)
 
     /**
      * Returns the heart rate stats used by the fitness cover.
-     *
-     * @param date Date supplied to [heartRateStats].
-     * @return The resulting heart rate stats.
      */
     private fun heartRateStats(date: LocalDate) = HeartRateDayStats(
         peakBpm = preferences.getInt(heartRatePeakKey(date), 0),
@@ -535,10 +478,7 @@ internal class FitnessStore(private val context: Context, private val accountId:
     )
 
     /**
-     * Reads recent heart-rate samples for the fitness vitals graph.
-     *
-     * @param date Date supplied to [heartRateSamples].
-     * @return List of resulting heart rate samples items.
+     * Reads recent heart rate samples for the fitness vitals graph.
      */
     private fun heartRateSamples(date: LocalDate): List<HeartRateSample> {
         val encoded = preferences.getString(heartRateGraphSamplesKey(date), null) ?: return emptyList()
@@ -558,11 +498,7 @@ internal class FitnessStore(private val context: Context, private val accountId:
     }
 
     /**
-     * Fitness vitals graphs: keeps at most one point per minute and one day of points.
-     *
-     * @param existing Collection of existing values to process.
-     * @param sample Sample supplied to [appendHeartRateGraphSample].
-     * @return List of resulting append heart rate graph sample items.
+     * Fitness vitals graphs, keeps at most one point per minute and one day of points.
      */
     private fun appendHeartRateGraphSample(
         existing: List<HeartRateSample>,
@@ -576,10 +512,7 @@ internal class FitnessStore(private val context: Context, private val accountId:
     }
 
     /**
-     * Fitness cover: Converts heart rate samples.
-     *
-     * @param samples Collection of samples values to process.
-     * @return The resulting encode heart rate samples.
+     * Converts heart rate samples.
      */
     private fun encodeHeartRateSamples(samples: List<HeartRateSample>) = JSONArray().apply {
         samples.forEach { sample ->
@@ -592,116 +525,68 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Keeps the saved activity steps key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [activityStepsKey].
-     * @return The resulting activity steps key.
      */
     private fun activityStepsKey(date: LocalDate) = "activity_steps_$date"
     /**
      * Keeps the saved phone steps key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [phoneStepsKey].
-     * @return The resulting phone steps key.
      */
     private fun phoneStepsKey(date: LocalDate) = "phone_steps_$date"
     /**
      * Watches steps key for fitness cover.
-     *
-     * @param date Date supplied to [watchStepsKey].
-     * @return The resulting watch steps key.
      */
     private fun watchStepsKey(date: LocalDate) = "watch_steps_$date"
     /**
      * Keeps the saved phone fallback key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [phoneFallbackKey].
-     * @return The resulting phone fallback key.
      */
     private fun phoneFallbackKey(date: LocalDate) = "phone_fallback_since_watch_$date"
     /**
      * Watches active at key for fitness cover.
-     *
-     * @param date Date supplied to [watchActiveAtKey].
-     * @return The resulting watch active at key.
      */
     private fun watchActiveAtKey(date: LocalDate) = "watch_active_at_$date"
     /**
-     * Fitness cover: Watches report at key.
-     *
-     * @param date Date supplied to [watchReportAtKey].
-     * @return The resulting watch report at key.
+     * Watches report at key.
      */
     private fun watchReportAtKey(date: LocalDate) = "watch_report_at_$date"
     /**
      * Keeps the saved heart rate peak key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [heartRatePeakKey].
-     * @return The resulting heart rate peak key.
      */
     private fun heartRatePeakKey(date: LocalDate) = "heart_rate_peak_$date"
     /**
      * Keeps the saved heart rate lowest key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [heartRateLowestKey].
-     * @return The resulting heart rate lowest key.
      */
     private fun heartRateLowestKey(date: LocalDate) = "heart_rate_lowest_$date"
     /**
      * Keeps the saved heart rate total key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [heartRateTotalKey].
-     * @return The resulting heart rate total key.
      */
     private fun heartRateTotalKey(date: LocalDate) = "heart_rate_total_$date"
     /**
      * Keeps the saved heart rate sample count key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [heartRateSampleCountKey].
-     * @return The resulting heart rate sample count key.
      */
     private fun heartRateSampleCountKey(date: LocalDate) = "heart_rate_sample_count_$date"
     /**
      * Keeps the saved heart rate resting total key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [heartRateRestingTotalKey].
-     * @return The resulting heart rate resting total key.
      */
     private fun heartRateRestingTotalKey(date: LocalDate) = "heart_rate_resting_total_$date"
     /**
      * Keeps the saved heart rate resting sample count key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [heartRateRestingSampleCountKey].
-     * @return The resulting heart rate resting sample count key.
      */
     private fun heartRateRestingSampleCountKey(date: LocalDate) =
         "heart_rate_resting_sample_count_$date"
     /**
      * Keeps the saved heart rate last sample at key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [heartRateLastSampleAtKey].
-     * @return The resulting heart rate last sample at key.
      */
     private fun heartRateLastSampleAtKey(date: LocalDate) = "heart_rate_last_sample_at_$date"
     /**
      * Keeps the saved heart rate graph samples key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [heartRateGraphSamplesKey].
-     * @return The resulting heart rate graph samples key.
      */
     private fun heartRateGraphSamplesKey(date: LocalDate) = "heart_rate_graph_samples_$date"
     /**
      * Keeps the saved legacy steps key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [legacyStepsKey].
-     * @return The resulting legacy steps key.
      */
     private fun legacyStepsKey(date: LocalDate) = "steps_$date"
 
     /**
      * Loads food-diary entries for the selected day.
-     *
-     * @param date Date supplied to [foods].
-     * @return List of resulting foods items.
      */
     private fun foods(date: LocalDate): List<FoodLogEntry> {
         val encoded = preferences.getString(foodKey(date), null) ?: return emptyList()
@@ -717,9 +602,6 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Saves today's food diary on the phone.
-     *
-     * @param date Date supplied to [saveFoods].
-     * @param foods Collection of foods values to process.
      */
     private fun saveFoods(date: LocalDate, foods: List<FoodLogEntry>) {
         val encoded = JSONArray().apply {
@@ -730,9 +612,6 @@ internal class FitnessStore(private val context: Context, private val accountId:
 
     /**
      * Keeps the saved food key name in one place for the fitness cover.
-     *
-     * @param date Date supplied to [foodKey].
-     * @return The resulting food key.
      */
     private fun foodKey(date: LocalDate) = "foods_$date"
 
@@ -754,10 +633,10 @@ internal class FitnessStore(private val context: Context, private val accountId:
 }
 
 /**
- * Fitness cover: Converts this record into JSON.
+ * Converts this logged food entry into a JSON object.
  *
  * @receiver The logged food entry to serialize.
- * @return JSON representation of this object.
+ * @return JSON object holding the logged entry fields.
  */
 private fun FoodLogEntry.toJson() = JSONObject().apply {
     put("logId", logId)
@@ -771,8 +650,8 @@ private fun FoodLogEntry.toJson() = JSONObject().apply {
  * Serializes this instance into a JSON object.
  *
  * @receiver The nutrition record to serialize.
- * @param includeServingOptions Whether to include serving options.
- * @return JSON object representing to JSON.
+ * @param includeServingOptions Whether to write the serving options into the JSON.
+ * @return JSON object holding the nutrition food fields.
  */
 internal fun NutritionFood.toJson(includeServingOptions: Boolean = false): JSONObject = JSONObject().apply {
     put("id", id)
@@ -801,9 +680,6 @@ internal fun NutritionFood.toJson(includeServingOptions: Boolean = false): JSONO
 
 /**
  * Converts a saved food entry into the model used by the nutrition screen.
- *
- * @param value Input value to store, parse, or format.
- * @return The resulting [FoodLogEntry], or `null` if unavailable.
  */
 private fun parseFoodLogEntry(value: JSONObject): FoodLogEntry? = runCatching {
     FoodLogEntry(
@@ -819,8 +695,7 @@ private fun parseFoodLogEntry(value: JSONObject): FoodLogEntry? = runCatching {
  * Converts JSON object into nutrition food.
  *
  * @receiver The JSON object containing the stored fields.
- * @param includeServingOptions Whether to include serving options.
- * @return The resulting [NutritionFood], or `null` if unavailable.
+ * @param includeServingOptions Whether to read the stored serving options.
  */
 internal fun JSONObject.toNutritionFood(includeServingOptions: Boolean = false): NutritionFood? = runCatching {
     NutritionFood(
@@ -849,9 +724,7 @@ internal fun JSONObject.toNutritionFood(includeServingOptions: Boolean = false):
 /**
  * Reads nutrition foods.
  *
- * @param array Optional array supplied to [readNutritionFoods].
- * @param includeServingOptions Whether to include serving options.
- * @return List of resulting read nutrition foods items.
+ * @param includeServingOptions Whether to parse the serving options of each food.
  */
 internal fun readNutritionFoods(array: JSONArray?, includeServingOptions: Boolean = true): List<NutritionFood> =
     if (array == null) emptyList() else (0 until array.length()).mapNotNull {
@@ -862,7 +735,6 @@ internal fun readNutritionFoods(array: JSONArray?, includeServingOptions: Boolea
  * Formats the food serving amount shown in the diary.
  *
  * @receiver The serving amount to format for display.
- * @return The resulting display amount string.
  */
 internal fun Float.displayAmount(): String = when {
     this > 0f && this < 1f ->
@@ -956,11 +828,7 @@ internal data class HeartRateDayStats(
     val restingSampleCount: Int = 0,
 ) {
     /**
-     * Fitness watch users: adds one medically plausible watch reading to today's summary.
-     *
-     * @param heartRate Heart rate supplied to [record].
-     * @param resting Whether to apply resting.
-     * @return The resulting [HeartRateDayStats] instance.
+     * Fitness watch users, adds one medically plausible watch reading to today's summary.
      */
     fun record(heartRate: Int, resting: Boolean): HeartRateDayStats {
         if (heartRate !in 30..240) return this
@@ -975,13 +843,7 @@ internal data class HeartRateDayStats(
     }
 
     /**
-     * Fitness history: converts saved totals into values the daily vitals screen can display.
-     *
-     * @param date Date supplied to [toVitals].
-     * @param watchConnected Whether to apply watch connected.
-     * @param lastUpdatedAt Last updated at supplied to [toVitals].
-     * @param samples Collection of samples values to process.
-     * @return The resulting [HeartRateVitals], or `null` if unavailable.
+     * Fitness history, converts saved totals into values the daily vitals screen can display.
      */
     fun toVitals(
         date: LocalDate,
@@ -1056,10 +918,6 @@ internal data class FitnessHistoryDay(
 internal object FitnessHistory {
     /**
      * Creates the ordered date list used by the 14-day fitness graphs.
-     *
-     * @param endDate End date supplied to [datesEndingOn].
-     * @param days Days supplied to [datesEndingOn].
-     * @return List of resulting dates ending on items.
      */
     fun datesEndingOn(endDate: LocalDate, days: Int): List<LocalDate> =
         (days.coerceIn(1, 31) - 1 downTo 0).map { endDate.minusDays(it.toLong()) }
@@ -1068,26 +926,17 @@ internal object FitnessHistory {
 internal object FitnessMath {
     /**
      * Gives the fitness cover the stride meters it needs.
-     *
-     * @param heightCm Height cm supplied to [strideMeters].
-     * @return The resulting stride meters.
      */
     fun strideMeters(heightCm: Float) = (heightCm.coerceIn(100f, 230f) * 0.413f) / 100f
     /**
      * Estimates walking distance from the saved step count.
-     *
-     * @param steps Steps supplied to [distanceKm].
-     * @param heightCm Height cm supplied to [distanceKm].
-     * @return The resulting distance km.
      */
     fun distanceKm(steps: Int, heightCm: Float) =
         steps.coerceAtLeast(0) * strideMeters(heightCm) / 1_000f
     /**
      * Returns the walking calories used by the fitness cover.
      *
-     * @param steps Steps supplied to [walkingCalories].
-     * @param profile Account profile details.
-     * @return The resulting walking calories.
+     * @param profile Profile supplying the height and weight used in the estimate.
      */
     fun walkingCalories(steps: Int, profile: FitnessProfile) =
         distanceKm(steps, profile.heightCm) * profile.weightKg.coerceIn(30f, 300f) * 0.75f
@@ -1097,11 +946,10 @@ internal object StepSourcePolicy {
     const val WATCH_ACTIVE_WINDOW_MS = 120_000L
 
     /**
-     * Watches is active for fitness cover.
+     * Returns whether a watch has reported recently enough to be treated as active.
      *
-     * @param lastWatchActivityAt Last watch activity at supplied to [watchIsActive].
-     * @param nowMillis Duration or timestamp for now, in milliseconds.
-     * @return `true` if watch is active, or `false` otherwise.
+     * @param nowMillis Current time, in milliseconds, compared with the last watch report.
+     * @return True when the last watch report falls inside the active window.
      */
     fun watchIsActive(lastWatchActivityAt: Long, nowMillis: Long): Boolean =
         lastWatchActivityAt in 1..nowMillis &&
@@ -1110,20 +958,13 @@ internal object StepSourcePolicy {
     /**
      * Adds only new phone steps so watch and phone totals are not counted twice.
      *
-     * @param phoneDelta Phone delta supplied to [phoneDeltaToAdd].
-     * @param lastWatchActivityAt Last watch activity at supplied to [phoneDeltaToAdd].
-     * @param nowMillis Duration or timestamp for now, in milliseconds.
-     * @return The computed phone delta to add numeric value.
+     * @param nowMillis Current time, in milliseconds, used to decide whether watch steps take priority.
      */
     fun phoneDeltaToAdd(phoneDelta: Int, lastWatchActivityAt: Long, nowMillis: Long): Int =
         if (watchIsActive(lastWatchActivityAt, nowMillis)) 0 else phoneDelta.coerceAtLeast(0)
 
     /**
-     * Fitness cover: Watches delta to add.
-     *
-     * @param watchDelta Watch delta supplied to [watchDeltaToAdd].
-     * @param phoneFallbackSinceWatch Phone fallback since watch supplied to [watchDeltaToAdd].
-     * @return The computed watch delta to add numeric value.
+     * Watches delta to add.
      */
     fun watchDeltaToAdd(watchDelta: Int, phoneFallbackSinceWatch: Int): Int =
         (watchDelta.coerceAtLeast(0) - phoneFallbackSinceWatch.coerceAtLeast(0)).coerceAtLeast(0)

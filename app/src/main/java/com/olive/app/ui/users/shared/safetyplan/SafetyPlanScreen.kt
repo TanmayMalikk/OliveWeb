@@ -1,4 +1,4 @@
-// All safe-app roles: shows safety-plan content to permitted roles.
+// All safe app roles, shows safety plan content to permitted roles.
 package com.olive.app.ui.users.shared.safetyplan
 
 import androidx.compose.foundation.BorderStroke
@@ -118,10 +118,8 @@ private fun SafetyPlanTabLabel(label: String, complete: Boolean) {
  * Shared safe app safety plan screen shows this safety plan screen so the user can view its details and use its actions.
  *
  * @param session Shared session view model owning application state and actions.
- * @param ownerUid Firebase UID of the resource owner.
- * @param ownerName Owner name supplied to [SafetyPlanScreen].
- * @param displayOwnerName Display owner name supplied to [SafetyPlanScreen].
- * @param onCompleteConsultation Callback invoked when complete consultation changes or occurs.
+ * @param ownerUid Firebase UID of the account whose safety plan is shown.
+ * @param onCompleteConsultation Called when the user completes the plan consultation step.
  * @param onBack Callback invoked when the user navigates back.
  */
 @Composable
@@ -140,7 +138,7 @@ internal fun SafetyPlanScreen(
     var pendingDocumentAttachment by remember { mutableStateOf<SafetyAttachmentTarget?>(null) }
     var openedDocument by remember { mutableStateOf<Pair<SafetyDocument, File>?>(null) }
     /**
-     * Hides the keyboard before leaving or switching safety-plan sections.
+     * Hides the keyboard before leaving or switching safety plan sections.
      */
     fun leaveEditor() {
         focus.clearFocus(force = true)
@@ -155,7 +153,7 @@ internal fun SafetyPlanScreen(
     var questionnaireOpen by rememberSaveable(ownerUid) { mutableStateOf(false) }
     // Stop this screen's plan listener when it leaves composition.
     DisposableEffect(lease) { onDispose { controller.close(lease) } }
-    // Open once; its Firestore listener and durable reconciliation worker deliver later changes.
+    // Open once. Its Firestore listener and durable reconciliation worker deliver later changes.
     LaunchedEffect(lease) {
         controller.open(ownerUid, ownerName, defaults, lease)
     }
@@ -487,7 +485,7 @@ internal fun SafetyPlanScreen(
                                 )
                             }
                         }
-                        // Personal users can edit consultation and sharing; safe contacts only read.
+                        // Personal users can edit consultation and sharing. Safe contacts only read.
                         if (!organizationEditor && !safeContact) {
                             item { Box(Modifier.padding(16.dp).walkthroughTarget("safety_consultation_section")) { SafetyConsultationControls(session, plan) } }
                             item { Box(Modifier.padding(horizontal = 16.dp).walkthroughTarget("safety_share_section")) { SafetyContactSharingControls(session, plan) } }
@@ -588,12 +586,10 @@ internal fun SafeContactSafetyPlansScreen(session: SessionViewModel) {
 /**
  * Composes the shared safety plan list UI element.
  *
- * @param plans Collection of plans values to process.
  * @param loading Whether an asynchronous operation is currently in progress.
- * @param localMode Whether to apply local mode.
  * @param error Throwable or error message describing a failure, or null when not provided.
  * @param onBack Callback invoked when the user navigates back.
- * @param onOpen Callback invoked when open changes or occurs.
+ * @param onOpen Called when the user opens a shared safety plan.
  */
 @Composable
 internal fun SharedSafetyPlanList(
@@ -729,7 +725,7 @@ internal fun SafetyContactSharingControls(session: SessionViewModel, plan: Safet
 }
 
 /**
- * Lets a user request or cancel a separate plan-consult ticket.
+ * Lets a user request or cancel a separate plan consult ticket.
  *
  * @param session Shared session view model owning application state and actions.
  * @param plan Safety plan data model.
@@ -788,6 +784,5 @@ internal fun SafetyConsultationControls(session: SessionViewModel, plan: SafetyP
 /**
  * Composes the safety conflict property label UI element.
  *
- * @param property Property supplied to [safetyConflictPropertyLabel].
- * @return The localized label for the conflicting safety-plan property.
+ * @return The localized label for the conflicting safety plan property.
  */

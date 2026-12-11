@@ -1,4 +1,4 @@
-// Safe-app PIN setup and lock prompt screens.
+// Safe app PIN setup and lock prompt screens.
 package com.olive.app.ui.users.shared.auth
 
 import androidx.compose.foundation.background
@@ -76,7 +76,7 @@ import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * USER ONLY: enrollment chooses a separate app PIN or Android device authentication.
+ * USER ONLY, enrollment chooses a separate app PIN or Android device authentication.
  *
  * @param session Shared session view model owning application state and actions.
  */
@@ -84,7 +84,7 @@ import kotlin.time.Duration.Companion.milliseconds
 internal fun DevicePin(session: SessionViewModel) = SafeEntrySetup(session)
 
 /**
- * UI sizing/text: PIN setup uses the shared form spacing and full-width fields; warning copy uses the Muted color.
+ * UI sizing/text. PIN setup uses the shared form spacing and full width fields. Warning copy uses the Muted color.
  *
  * @param session Shared session view model owning application state and actions.
  * @param onBack Callback invoked when the user navigates back.
@@ -163,7 +163,7 @@ internal fun AppPinSetup(session: SessionViewModel, onBack: () -> Unit) {
 }
 
 /**
- * USER ONLY: a cover trigger opens this local PIN challenge before private content is available. App PIN entry uses the system numeric password keyboard for every user.
+ * USER ONLY, a cover trigger opens this local PIN challenge before private content is available. App PIN entry uses the system numeric password keyboard for every user.
  *
  * @param session Shared session view model owning application state and actions.
  */
@@ -203,7 +203,6 @@ internal fun PinPrompt(session: SessionViewModel) {
  * The same PIN verifier and lockout rules, with Android's numeric password keyboard for everyone.
  *
  * @param session Shared session view model owning application state and actions.
- * @param challenge Challenge supplied to [SystemPinPrompt].
  */
 @Composable
 internal fun SystemPinPrompt(session: SessionViewModel, challenge: Int) {

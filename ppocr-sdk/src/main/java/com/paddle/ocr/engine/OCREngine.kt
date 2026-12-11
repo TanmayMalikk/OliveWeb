@@ -53,10 +53,10 @@ class OCREngine(
     }
 
     /**
-     * Executes the OCR engine.
+     * Runs OCR on a bitmap and returns the recognized lines.
      *
-     * @param bitmap Bitmap image to process or render.
-     * @return The resulting [OCREngineResult] instance.
+     * @param bitmap Bitmap to run OCR on.
+     * @return Recognized lines with detection and recognition timings.
      */
     fun run(bitmap: Bitmap): OCREngineResult {
         val srcMat = BitmapUtils.bitmapToBGRMat(bitmap)
@@ -64,10 +64,10 @@ class OCREngine(
     }
 
     /**
-     * Executes the OCR engine.
+     * Decodes encoded image bytes and runs OCR on them.
      *
-     * @param imageBytes Raw image bytes byte array.
-     * @return The resulting [OCREngineResult] instance.
+     * @param imageBytes Encoded image file bytes to decode and recognize.
+     * @return Recognized lines with detection and recognition timings.
      */
     fun run(imageBytes: ByteArray): OCREngineResult {
         val srcMat = BitmapUtils.imdecodeBGR(imageBytes)
@@ -93,10 +93,10 @@ class OCREngine(
     }
 
     /**
-     * Executes the OCR engine.
+     * Runs detection and recognition on a BGR matrix.
      *
      * @param srcMat Src mat supplied to [run].
-     * @return The resulting [OCREngineResult] instance.
+     * @return Recognized lines with detection and recognition timings.
      */
     private fun run(srcMat: org.opencv.core.Mat): OCREngineResult {
         val totalStart = System.currentTimeMillis()
@@ -204,7 +204,7 @@ class OCREngine(
     }
 
     /**
-     * Computes release.
+     * Closes the detection and recognition sessions.
      */
     fun release() {
         ortManager.release()

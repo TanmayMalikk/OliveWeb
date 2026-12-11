@@ -1,4 +1,4 @@
-// All safe-app roles: holds camera view state and converts document captures to PDF.
+// All safe app roles, holds camera view state and converts document captures to PDF.
 package com.olive.app.ui.users.shared.camera
 
 import android.app.Application
@@ -50,9 +50,6 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
 
     /**
      * Connects CameraX to this camera screen.
-     *
-     * @param owner Owner supplied to [bind].
-     * @param preview Preview supplied to [bind].
      */
     fun bind(owner: LifecycleOwner, preview: PreviewView) {
         viewModelScope.launch {
@@ -65,9 +62,6 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
 
     /**
      * Switches between the front and back camera.
-     *
-     * @param owner Owner supplied to [flip].
-     * @param preview Preview supplied to [flip].
      */
     fun flip(owner: LifecycleOwner, preview: PreviewView) {
         if (_busy.value || _recording.value) return
@@ -102,8 +96,6 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
 
     /**
      * Uses the two-finger camera gesture to smoothly change CameraX's real optical zoom ratio.
-     *
-     * @param multiplier Multiplier supplied to [zoomBy].
      */
     fun zoomBy(multiplier: Float) {
         if (!multiplier.isFinite()) return
@@ -112,8 +104,6 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
 
     /**
      * Computes change zoom.
-     *
-     * @param multiplier Multiplier supplied to [changeZoom].
      */
     private fun changeZoom(multiplier: Float) {
         if (!_ready.value || (_busy.value && !_recording.value)) return
@@ -125,8 +115,8 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
     /**
      * Takes a photo and sends it to the capture preview.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param onCaptured Callback invoked when captured changes or occurs.
+     * @param file Destination file for the captured photo.
+     * @param onCaptured Called with the saved photo file after capture completes.
      */
     fun capturePhoto(file: File, onCaptured: (File) -> Unit) {
         viewModelScope.launch {
@@ -141,8 +131,8 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
     /**
      * Takes a document photo and runs OCR before previewing it.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param onCaptured Callback invoked when captured changes or occurs.
+     * @param file Destination file for the captured document image.
+     * @param onCaptured Called with the captured files and OCR result for the document.
      */
     fun captureDocument(file: File, onCaptured: (File, File, OcrResult) -> Unit) {
         if (documentJob?.isActive == true) return
@@ -189,9 +179,9 @@ internal class CameraViewModel(application: Application) : AndroidViewModel(appl
     /**
      * Starts or stops video recording for the Safe App camera.
      *
-     * @param file Local file to read, hash, process, or write.
+     * @param file Destination file for the recorded video.
      * @param includeAudio Whether to include audio.
-     * @param onCaptured Callback invoked when captured changes or occurs.
+     * @param onCaptured Called with the recorded video file when recording stops.
      */
     fun startVideo(file: File, includeAudio: Boolean, onCaptured: (File) -> Unit) {
         _error.value = null
@@ -255,10 +245,6 @@ private const val PAGE_MARGIN = 48f
 
 /**
  * Creates a real one-page PDF while keeping the camera photo upright and inside the page edges.
- *
- * @param photo Photo supplied to [convertDocumentPhotoToPdf].
- * @param pdfFile PDF file supplied to [convertDocumentPhotoToPdf].
- * @return The resulting [File] for convert document photo to PDF.
  */
 internal fun convertDocumentPhotoToPdf(photo: File, pdfFile: File): File {
     val source = decodeUprightDocumentPhoto(photo)
@@ -302,8 +288,7 @@ internal fun convertDocumentPhotoToPdf(photo: File, pdfFile: File): File {
 /**
  * Reads CameraX's EXIF flag and rotates or flips the pixels before they enter the PDF.
  *
- * @param file Local file to read, hash, process, or write.
- * @return The resulting [Bitmap], or `null` if unavailable.
+ * @param file Captured photo file to decode and rotate upright.
  */
 private fun decodeUprightDocumentPhoto(file: File): Bitmap? {
     val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return null
@@ -348,10 +333,7 @@ internal enum class BuiltInCameraFile(
 /**
  * Adds the capture date and time so a new camera file never replaces an older one.
  *
- * @param type Type supplied to [builtInCameraFileName].
  * @param timestampMillis Duration or timestamp for timestamp, in milliseconds.
- * @param timeZone Time zone supplied to [builtInCameraFileName].
- * @return The resulting built in camera file name string.
  */
 internal fun builtInCameraFileName(
     type: BuiltInCameraFile,

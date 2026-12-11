@@ -45,8 +45,6 @@ internal class AppUpdateClient(
 ) {
     /**
      * Reads the current release description without accepting redirects to an unrelated host.
-     *
-     * @return The resulting [AppReleaseManifest] for fetch latest.
      */
     fun fetchLatest(): AppReleaseManifest {
         val connection = openHttps(BuildConfig.UPDATE_MANIFEST_URL)
@@ -70,9 +68,6 @@ internal class AppUpdateClient(
 
     /**
      * Prepares the target.
-     *
-     * @param release Release supplied to [prepare].
-     * @return The resulting [File] instance.
      */
     fun prepare(release: AppReleaseManifest): File = synchronized(downloadLock) {
         release.requireValid()
@@ -82,9 +77,6 @@ internal class AppUpdateClient(
 
     /**
      * Saves the APK to private app storage while checking its declared size and SHA-256 checksum.
-     *
-     * @param release Release supplied to [download].
-     * @return The resulting [File] instance.
      */
     fun download(release: AppReleaseManifest): File {
         release.requireValid()
@@ -125,9 +117,8 @@ internal class AppUpdateClient(
     /**
      * Validates an already downloaded release APK against the manifest before Android installs it.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param release Release supplied to [verifyFile].
-     * @return `true` if verify file, or `false` otherwise.
+     * @param file Downloaded update file whose size and digest are checked.
+     * @return True when verify file.
      */
     fun verifyFile(file: File, release: AppReleaseManifest): Boolean {
         if (!file.isFile || file.length() != release.sizeBytes) return false
@@ -152,8 +143,7 @@ internal class AppUpdateClient(
     /**
      * Opens HTTPS.
      *
-     * @param url HTTPS URL to validate, fetch, or open.
-     * @return The resulting [HttpURLConnection] for open HTTPS.
+     * @param url HTTPS update endpoint to open.
      */
     private fun openHttps(url: String): HttpURLConnection {
         val uri = URI(url)
@@ -169,7 +159,6 @@ internal class AppUpdateClient(
      * Computes long version code compat for this android content pm package info.
      *
      * @receiver The Android package metadata containing the installed version.
-     * @return The computed long version code compat numeric value.
      */
     private fun android.content.pm.PackageInfo.longVersionCodeCompat(): Long =
         longVersionCode
@@ -182,9 +171,6 @@ internal class AppUpdateClient(
 
         /**
          * Builds the local APK filename from the release version code.
-         *
-         * @param versionCode Version code supplied to [fileName].
-         * @return The resulting file name string.
          */
         fun fileName(versionCode: Long): String = "olive-$versionCode.apk"
     }
@@ -194,8 +180,6 @@ internal class AppUpdateClient(
  * Reads n chars compat on java io reader.
  *
  * @receiver The character stream to read.
- * @param buffer Buffer supplied to [readNCharsCompat].
- * @return The computed read n chars compat numeric value.
  */
 private fun java.io.Reader.readNCharsCompat(buffer: CharArray): Int {
     var length = 0
@@ -223,9 +207,6 @@ internal data class AppReleaseManifest(
 ) {
     /**
      * Checks whether a newer release is mandatory for the installed app version.
-     *
-     * @param installedVersion Installed version supplied to [requiresUpdate].
-     * @return The resulting requires update.
      */
     fun requiresUpdate(installedVersion: Long) =
         versionCode > installedVersion && (mandatory || installedVersion < minimumSupportedVersionCode)
@@ -233,7 +214,7 @@ internal data class AppReleaseManifest(
     /**
      * Serializes this app release manifest into a JSON object.
      *
-     * @return JSON representation of this object.
+     * @return JSON text of this release manifest.
      */
     fun toJson(): String = oliveJson.encodeToString(this)
 
@@ -241,8 +222,8 @@ internal data class AppReleaseManifest(
         /**
          * Converts the small public REST response into values the updater can validate safely.
          *
-         * @param text Text string to display, parse, or send.
-         * @return Parsed instance constructed from the JSON data.
+         * @param text JSON text of a release manifest.
+         * @return Release manifest rebuilt from the JSON text.
          */
         fun fromJson(text: String): AppReleaseManifest {
             val decoded = oliveJson.decodeFromString<AppReleaseManifest>(text)
@@ -290,9 +271,6 @@ internal class AppUpdateStore(
 
     /**
      * Refreshes the app update store.
-     *
-     * @param client Client supplied to [refresh].
-     * @return The resulting [AppReleaseManifest] instance.
      */
     fun refresh(client: AppUpdateClient): AppReleaseManifest = synchronized(refreshLock) {
         client.fetchLatest().also(::publish)
@@ -300,8 +278,6 @@ internal class AppUpdateStore(
 
     /**
      * Returns the offer.
-     *
-     * @return The resulting [AppUpdateOffer], or `null` if unavailable.
      */
     fun offer(): AppUpdateOffer? {
         val raw = preferences.getString(RELEASE, null) ?: return null
@@ -312,8 +288,6 @@ internal class AppUpdateStore(
 
     /**
      * Publishes the app update store.
-     *
-     * @param release Release supplied to [publish].
      */
     fun publish(release: AppReleaseManifest) {
         preferences.edit {
@@ -325,8 +299,8 @@ internal class AppUpdateStore(
     /**
      * Starts observing the app update store.
      *
-     * @param onOffer Callback invoked when offer changes or occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param onOffer Called when offer is triggered.
+     * @return Handle that stops offer observation when closed.
      */
     fun observe(onOffer: (AppUpdateOffer?) -> Unit): AutoCloseable {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> onOffer(offer()) }
@@ -341,12 +315,12 @@ internal class AppUpdateStore(
     }
 }
 
-// Topic membership belongs to the installation and applies to every signed-in role.
+// Topic membership belongs to the installation and applies to every signed in role.
 class AppUpdateRegistrationWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     /**
-     * Executes the scheduled WorkManager background task and returns the resulting work status.
+     * Runs the scheduled update check and reports the result to WorkManager.
      *
-     * @return WorkManager [Result] indicating success, retry, or failure.
+     * @return Work result that tells WorkManager whether to finish, retry or fail.
      */
     override suspend fun doWork(): Result = try {
         val messaging = FirebaseMessaging.getInstance()
@@ -364,9 +338,9 @@ class AppUpdateRegistrationWorker(context: Context, parameters: WorkerParameters
 internal class AppUpdateWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     /**
-     * A failed network check is retried later; a malformed or untrusted release is never installed.
+     * A failed network check is retried later. A malformed or untrusted release is never installed.
      *
-     * @return WorkManager [Result] indicating success, retry, or failure.
+     * @return Work result for this update check: success, retry, or failure.
      */
     override suspend fun doWork(): Result = runCatching {
         val client = AppUpdateClient(applicationContext)
@@ -393,7 +367,7 @@ internal object AppUpdateScheduler {
     /**
      * Checks once after startup and then once per day on an unmetered connection because the APK is large.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to schedule periodic update checks.
      */
     fun schedule(context: Context) {
         context.getSystemService(NotificationManager::class.java).cancel(LEGACY_UPDATE_NOTIFICATION)
@@ -417,7 +391,7 @@ internal object AppUpdateScheduler {
     /**
      * Registers for updates.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to enqueue the one-time update registration.
      */
     fun registerForUpdates(context: Context) {
         WorkManager.getInstance(context).enqueueUniqueWork(
@@ -431,7 +405,7 @@ internal object AppUpdateScheduler {
     /**
      * Immediately enqueues an update check and download when an FCM release signal is received.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to enqueue an immediate update check.
      */
     fun triggerNow(context: Context) {
         val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).build()
@@ -454,8 +428,7 @@ internal object AppUpdateScheduler {
 /**
  * Builds the Android settings intent for allowing Olive to install updates.
  *
- * @param context Android context used to access system services, resources, or storage.
- * @return The resulting install updates permission intent.
+ * @param context Context whose package name is used in the settings intent.
  */
 internal fun installUpdatesPermissionIntent(context: Context) =
     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
@@ -475,9 +448,9 @@ class AppUpdateInstallerActivity : ComponentActivity() {
     }
 
     /**
-     * Initializes the component and sets up its state or UI when created by Android.
+     * Restores the release from the intent and sets up the update screen.
      *
-     * @param savedInstanceState Previously saved instance state bundle, or null on a fresh creation.
+     * @param savedInstanceState Saved state bundle, or null on a fresh launch.
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -495,8 +468,6 @@ class AppUpdateInstallerActivity : ComponentActivity() {
 
     /**
      * Records whether package installation has started so the activity can restore its state.
-     *
-     * @param outState Out state supplied to [onSaveInstanceState].
      */
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(INSTALLING, stage == AppUpdateStage.Installing)

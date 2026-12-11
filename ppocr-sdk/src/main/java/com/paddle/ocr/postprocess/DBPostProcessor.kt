@@ -193,7 +193,7 @@ object DBPostProcessor {
      * Computes box score.
      *
      * @param probMap Prob map supplied to [computeBoxScore].
-     * @param points Collection of points values to process.
+     * @param points Corner points of the candidate box in probability map coordinates.
      * @return The computed compute box score numeric value.
      */
     private fun computeBoxScore(probMap: Mat, points: List<Point>): Float {

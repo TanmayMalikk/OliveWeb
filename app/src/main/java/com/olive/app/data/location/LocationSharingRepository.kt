@@ -53,8 +53,6 @@ data class MapLocationPoint(
 internal object LocationDatabase {
     /**
      * Returns the instance used by location sharing.
-     *
-     * @return The resulting [FirebaseDatabase] instance.
      */
     fun instance(): FirebaseDatabase {
         val configured = BuildConfig.REALTIME_DATABASE_URL
@@ -70,17 +68,17 @@ internal class SavedLocationUnavailableException :
 
 internal interface LocationSharingPreferences {
     /**
-     * Returns whether saved-address sharing is enabled for this account.
+     * Returns whether saved address sharing is enabled for this account.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return `true` if static sharing enabled, or `false` otherwise.
+     * @param uid UID of the account whose saved address sharing flag is read.
+     * @return True when static sharing enabled.
      */
     fun staticSharingEnabled(uid: String): Boolean
     /**
-     * Turns saved-address sharing on or off for one trusted contact.
+     * Turns saved address sharing on or off for one trusted contact.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param uid UID of the account whose saved address sharing flag is set.
+     * @param enabled Whether saved address sharing is turned on for this account.
      */
     fun setStaticSharingEnabled(uid: String, enabled: Boolean)
 }
@@ -90,30 +88,26 @@ private class AndroidLocationSharingPreferences(context: Context) : LocationShar
         context.getSharedPreferences("olive_location_sharing", Context.MODE_PRIVATE)
 
     /**
-     * Location sharing: Reports whether static sharing enabled. It reads the value saved on this device.
+     * Location sharing. Reports whether static sharing enabled. It reads the value saved on this device.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting static sharing enabled.
+     * @param uid UID of the account whose stored flag is read from this device.
      */
     override fun staticSharingEnabled(uid: String) = values.getBoolean("static_$uid", false)
     /**
      * Saves whether trusted contacts may see this account's saved address.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param uid UID of the account whose stored flag is written on this device.
+     * @param enabled New value for the saved address sharing flag.
      */
     override fun setStaticSharingEnabled(uid: String, enabled: Boolean) {
         values.edit { putBoolean("static_$uid", enabled) }
     }
 }
 
-// Location sharing: Defines address lookup for saved locations. Implementations return map coordinates for a delivery address.
+// Location sharing. Defines address lookup for saved locations. Implementations return map coordinates for a delivery address.
 internal fun interface AddressCoordinateResolver {
     /**
      * Reads valid latitude and longitude values from this location record.
-     *
-     * @param address Address supplied to [coordinates].
-     * @return The resulting [Pair], or `null` if unavailable.
      */
     suspend fun coordinates(address: DeliveryAddress): Pair<Double, Double>?
 }
@@ -122,9 +116,6 @@ internal class AndroidAddressCoordinateResolver(private val context: Context) :
     AddressCoordinateResolver {
     /**
      * Reads valid latitude and longitude values from a route point.
-     *
-     * @param address Address supplied to [coordinates].
-     * @return The resulting coordinates.
      */
     override suspend fun coordinates(address: DeliveryAddress) = GeoapifyClient.coordinates(address)
         ?: DeviceLocation.coordinatesForAddress(context, address)
@@ -138,18 +129,17 @@ private class StaticLocationSharingDataSource(
     /**
      * Returns true when live sharing is switched on and has not expired.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting enabled.
+     * @param uid UID of the account whose sharing flag is checked.
      */
     fun enabled(uid: String) = preferences.staticSharingEnabled(uid)
 
     /**
-     * Saves one live-location point to the protected Firebase record.
+     * Saves one live location point to the protected Firebase record.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details.
-     * @param friends List of friend records.
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param identity Identity whose saved address is shared with its contacts.
+     * @param profile Profile whose name and address are published to contacts.
+     * @param friends Trusted contacts that receive the saved address.
+     * @param enabled Whether to publish the saved address or clear the shared records.
      */
     suspend fun update(
         identity: AccountIdentity,
@@ -191,12 +181,11 @@ private class StaticLocationSharingDataSource(
     }
 
     /**
-     * Listens for live-location changes and removes the listener when closed.
+     * Listens for live location changes and removes the listener when closed.
      *
-     * @param currentUid Current user ID supplied to [observe].
-     * @param friends List of friend records.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param friends Friends whose shared location rows are watched.
+     * @param onUpdate Called with the sorted map points each time a friend's row changes.
+     * @return Subscription that removes the Firestore listeners for each friend.
      */
     fun observe(
         currentUid: String,
@@ -206,8 +195,6 @@ private class StaticLocationSharingDataSource(
         val points = mutableMapOf<String, MapLocationPoint>()
         /**
          * Sends the latest sorted locations to the map whenever one friend changes.
-         *
-         * @return The resulting publish.
          */
         fun publish() = onUpdate(points.values.sortedBy { it.name })
         val listeners = friends.map { friend ->
@@ -250,9 +237,8 @@ private class LiveLocationSharingDataSource(
     /**
      * Replaces the trusted contacts allowed to receive live location.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param friends List of friend records.
-     * @return The resulting [SecretKey], or `null` if unavailable.
+     * @param ownerUid UID of the account sharing its live location.
+     * @param friends Friends who should receive the live location key.
      */
     suspend fun setRecipients(ownerUid: String, friends: List<Friend>): SecretKey? {
         require(friends.none { it.uid == ownerUid })
@@ -295,13 +281,13 @@ private class LiveLocationSharingDataSource(
     }
 
     /**
-     * Records active live-location metadata so backend notification triggers know session timing and recipients.
+     * Records active live location metadata so backend notification triggers know session timing and recipients.
      *
-     * @param ownerUid The UID of the account that owns the data.
-     * @param recipientUids The UIDs of the accounts receiving access.
-     * @param expiresAt The expiration time as Unix epoch milliseconds.
-     * @param active Whether the sharing session is active.
-     * @param startedAt The session start time as Unix epoch milliseconds.
+     * @param ownerUid UID of the account whose live session is recorded.
+     * @param recipientUids UIDs of the contacts allowed to receive the live session, capped at 25.
+     * @param expiresAt Session expiry time in epoch milliseconds. It must be after the start time to activate.
+     * @param active Whether to record an active session. Inactive sessions delete the record.
+     * @param startedAt Session start time in epoch milliseconds.
      */
     suspend fun setSessionState(ownerUid: String, recipientUids: List<String>, expiresAt: Long, active: Boolean, startedAt: Long = System.currentTimeMillis()) {
         val doc = firestore.collection("liveLocationSessions").document(ownerUid)
@@ -324,12 +310,11 @@ private class LiveLocationSharingDataSource(
     }
 
     /**
-     * Listens for live-location changes and removes the listener when closed.
+     * Listens for live location changes and removes the listener when closed.
      *
-     * @param currentUid Current user ID supplied to [observe].
-     * @param friends List of friend records.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param friends Friends whose live location rows are watched.
+     * @param onUpdate Called with the visible map points each time live data changes.
+     * @return Subscription that removes the share and live location listeners.
      */
     fun observe(
         currentUid: String,
@@ -341,18 +326,16 @@ private class LiveLocationSharingDataSource(
             ?: return ChatSubscription { }
         val trails = mutableMapOf<String, MutableMap<String, LocationTrailPoint>>()
         /**
-         * Sends recent or last-known locations to the map after an update.
-         *
-         * @return The resulting publish.
+         * Sends recent or last known locations to the map after an update.
          */
         fun publish() =
             onUpdate(points.values.filter { it.lastKnown || System.currentTimeMillis() - it.updatedAt < 5 * 60_000 }
                 .sortedBy { it.name })
 
         /**
-         * Adds the recent route trail to a live-location update when it is available.
+         * Adds the recent route trail to a live location update when it is available.
          *
-         * @param uid Firebase UID of the target user account.
+         * @param uid UID of the friend whose trail is attached to the live point.
          */
         fun attachTrail(uid: String) {
             val trail = trails[uid].orEmpty().values.sortedBy { it.updatedAt }
@@ -384,7 +367,7 @@ private class LiveLocationSharingDataSource(
                         /**
                          * Updates the map when Firebase reports a new live location.
                          *
-                         * @param snapshot Firestore or data snapshot containing the latest state.
+                         * @param snapshot Snapshot of the friend's live location node, with updatedAt, ciphertext, and active fields.
                          */
                         override fun onDataChange(snapshot: DataSnapshot) {
                             val updated =
@@ -421,7 +404,7 @@ private class LiveLocationSharingDataSource(
                         /**
                          * Reports a Firebase listener error and stops waiting for location updates.
                          *
-                         * @param error Throwable or error message describing a failure.
+                         * @param error Database error reported when the live location listener is cancelled.
                          */
                         override fun onCancelled(error: DatabaseError) {
                             points.remove(friend.uid)
@@ -432,8 +415,7 @@ private class LiveLocationSharingDataSource(
                         /**
                          * Adds a new route point from Firebase to the map trail.
                          *
-                         * @param snapshot Firestore or data snapshot containing the latest state.
-                         * @param previousChildName Optional previous child name supplied to [onChildAdded].
+                         * @param snapshot Trail point node added in Firebase.
                          */
                         override fun onChildAdded(
                             snapshot: DataSnapshot,
@@ -443,8 +425,7 @@ private class LiveLocationSharingDataSource(
                         /**
                          * Replaces a route point after Firebase reports an edit.
                          *
-                         * @param snapshot Firestore or data snapshot containing the latest state.
-                         * @param previousChildName Optional previous child name supplied to [onChildChanged].
+                         * @param snapshot Trail point node whose values changed in Firebase.
                          */
                         override fun onChildChanged(
                             snapshot: DataSnapshot,
@@ -454,7 +435,7 @@ private class LiveLocationSharingDataSource(
                         /**
                          * Removes a route point that was deleted from Firebase.
                          *
-                         * @param snapshot Firestore or data snapshot containing the latest state.
+                         * @param snapshot Trail point node removed in Firebase.
                          */
                         override fun onChildRemoved(snapshot: DataSnapshot) {
                             trails[friend.uid]?.remove(snapshot.key)
@@ -464,8 +445,7 @@ private class LiveLocationSharingDataSource(
                         /**
                          * Reorders a route point when Firebase changes its position.
                          *
-                         * @param snapshot Firestore or data snapshot containing the latest state.
-                         * @param previousChildName Optional previous child name supplied to [onChildMoved].
+                         * @param snapshot Trail point node whose position in the list changed.
                          */
                         override fun onChildMoved(
                             snapshot: DataSnapshot,
@@ -475,13 +455,13 @@ private class LiveLocationSharingDataSource(
                         /**
                          * Reports a Firebase listener error and stops waiting for location updates.
                          *
-                         * @param error Throwable or error message describing a failure.
+                         * @param error Database error reported when the trail listener is cancelled.
                          */
                         override fun onCancelled(error: DatabaseError) = Unit
                         /**
                          * Rebuilds the visible route trail whenever Firebase changes a point.
                          *
-                         * @param snapshot Firestore or data snapshot containing the latest state.
+                         * @param snapshot Trail point node carrying an encrypted position and its updatedAt time.
                          */
                         private fun update(snapshot: DataSnapshot) {
                             val updated =
@@ -525,7 +505,7 @@ private class LiveLocationSharingDataSource(
         val trail: Query, val trailListener: ChildEventListener
     ) {
         /**
-         * Location sharing: Closes the active feature. It listens for new data and stops listening when the screen closes.
+         * Location sharing. Closes the active feature. It listens for new data and stops listening when the screen closes.
          */
         fun close() {
             location.removeEventListener(locationListener)
@@ -540,19 +520,19 @@ private class LiveLocationSharingDataSource(
 
 internal interface LocationSharingDataSource {
     /**
-     * Location sharing: Reports whether static sharing enabled.
+     * Location sharing. Reports whether static sharing enabled.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return `true` if static sharing enabled, or `false` otherwise.
+     * @param uid UID of the account whose sharing flag is read.
+     * @return True when static sharing enabled.
      */
     fun staticSharingEnabled(uid: String): Boolean
     /**
      * Publishes whether this account shares its saved address.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details.
-     * @param friends List of friend records.
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param identity Identity whose saved address is published to contacts.
+     * @param profile Profile whose name and address are published to contacts.
+     * @param friends Trusted contacts that receive the saved address.
+     * @param enabled Whether saved address sharing is turned on.
      */
     suspend fun setStaticSharing(
         identity: AccountIdentity,
@@ -564,28 +544,26 @@ internal interface LocationSharingDataSource {
     /**
      * Updates which trusted contacts may read the current live location.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param friends List of friend records.
-     * @return The resulting [SecretKey], or `null` if unavailable.
+     * @param ownerUid UID of the account sharing its live location.
+     * @param friends Friends who should receive the live location key.
      */
     suspend fun setLiveRecipients(ownerUid: String, friends: List<Friend>): SecretKey?
     /**
-     * Records or clears active live-location session metadata for notification scheduling.
+     * Records or clears active live location session metadata for notification scheduling.
      *
-     * @param ownerUid The UID of the account that owns the data.
-     * @param recipientUids The UIDs of the accounts receiving access.
-     * @param expiresAt The expiration time as Unix epoch milliseconds.
-     * @param active Whether the sharing session is active.
-     * @param startedAt The session start time as Unix epoch milliseconds.
+     * @param ownerUid UID of the account whose live session is recorded or cleared.
+     * @param recipientUids UIDs of the contacts allowed to receive the live session.
+     * @param expiresAt Session expiry time in epoch milliseconds.
+     * @param active Whether to record an active session.
+     * @param startedAt Session start time in epoch milliseconds.
      */
     suspend fun setLiveSessionState(ownerUid: String, recipientUids: List<String>, expiresAt: Long, active: Boolean, startedAt: Long = System.currentTimeMillis()) = Unit
     /**
      * Watches static contacts for changes.
      *
-     * @param currentUid Current user ID supplied to [observeStaticContacts].
-     * @param friends List of friend records.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param friends Friends whose shared address rows are watched.
+     * @param onUpdate Called with the sorted map points each time a shared address changes.
+     * @return Subscription that stops the static contact listeners.
      */
     fun observeStaticContacts(
         currentUid: String,
@@ -596,10 +574,9 @@ internal interface LocationSharingDataSource {
     /**
      * Watches live friends for changes.
      *
-     * @param currentUid Current user ID supplied to [observeLiveFriends].
-     * @param friends List of friend records.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param friends Friends whose live location rows are watched.
+     * @param onUpdate Called with the visible map points each time live data changes.
+     * @return Subscription that stops the live friend listeners.
      */
     fun observeLiveFriends(
         currentUid: String,
@@ -608,7 +585,7 @@ internal interface LocationSharingDataSource {
     ): ChatSubscription
 }
 
-/** Small facade over independent static-pin and live-location stores. */
+/** Small facade over independent static-pin and live location stores. */
 internal class LocationSharingRepository private constructor(
     private val staticLocations: StaticLocationSharingDataSource,
     private val liveLocations: LiveLocationSharingDataSource,
@@ -625,19 +602,18 @@ internal class LocationSharingRepository private constructor(
     )
 
     /**
-     * Location sharing: Reports whether static sharing enabled.
+     * Location sharing. Reports whether static sharing enabled.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting static sharing enabled.
+     * @param uid UID of the account whose sharing flag is read.
      */
     override fun staticSharingEnabled(uid: String) = staticLocations.enabled(uid)
     /**
      * Publishes whether this account shares its saved address.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details.
-     * @param friends List of friend records.
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param identity Identity whose saved address is published to contacts.
+     * @param profile Profile whose name and address are published to contacts.
+     * @param friends Trusted contacts that receive the saved address.
+     * @param enabled Whether saved address sharing is turned on.
      */
     override suspend fun setStaticSharing(
         identity: AccountIdentity,
@@ -650,21 +626,21 @@ internal class LocationSharingRepository private constructor(
     /**
      * Updates which trusted contacts may read the current live location.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param friends List of friend records.
+     * @param ownerUid UID of the account sharing its live location.
+     * @param friends Friends who should receive the live location key.
      * @return The encryption key for the updated recipients, or null when no key is available.
      */
     override suspend fun setLiveRecipients(ownerUid: String, friends: List<Friend>) =
         liveLocations.setRecipients(ownerUid, friends)
 
     /**
-     * Records or clears live-location session timing and recipient metadata.
+     * Records or clears live location session timing and recipient metadata.
      *
-     * @param ownerUid The UID of the account that owns the data.
-     * @param recipientUids The UIDs of the accounts receiving access.
-     * @param expiresAt The expiration time as Unix epoch milliseconds.
-     * @param active Whether the sharing session is active.
-     * @param startedAt The session start time as Unix epoch milliseconds.
+     * @param ownerUid UID of the account whose live session is recorded or cleared.
+     * @param recipientUids UIDs of the contacts allowed to receive the live session.
+     * @param expiresAt Session expiry time in epoch milliseconds.
+     * @param active Whether to record an active session.
+     * @param startedAt Session start time in epoch milliseconds.
      */
     override suspend fun setLiveSessionState(ownerUid: String, recipientUids: List<String>, expiresAt: Long, active: Boolean, startedAt: Long) =
         liveLocations.setSessionState(ownerUid, recipientUids, expiresAt, active, startedAt)
@@ -672,10 +648,8 @@ internal class LocationSharingRepository private constructor(
     /**
      * Watches static contacts for changes.
      *
-     * @param currentUid Current user ID supplied to [observeStaticContacts].
-     * @param friends List of friend records.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @return The resulting observe static contacts.
+     * @param friends Friends whose shared address rows are watched.
+     * @param onUpdate Called with the sorted map points each time a shared address changes.
      */
     override fun observeStaticContacts(
         currentUid: String,
@@ -687,10 +661,8 @@ internal class LocationSharingRepository private constructor(
     /**
      * Watches live friends for changes.
      *
-     * @param currentUid Current user ID supplied to [observeLiveFriends].
-     * @param friends List of friend records.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @return The resulting observe live friends.
+     * @param friends Friends whose live location rows are watched.
+     * @param onUpdate Called with the visible map points each time live data changes.
      */
     override fun observeLiveFriends(
         currentUid: String,
@@ -703,9 +675,7 @@ internal class LocationSharingRepository private constructor(
 /**
  * Keeps the saved friend public key name in one place for location sharing.
  *
- * @param firestore Firestore supplied to [friendPublicKey].
- * @param friend Friend relationship record.
- * @return The resulting friend public key.
+ * @param friend Friend whose public key is looked up by username and verified against the stored UID.
  */
 private suspend fun friendPublicKey(firestore: FirebaseFirestore, friend: Friend) =
     firestore.collection("messageDirectory").document(friend.username.lowercase()).get().await()
@@ -716,7 +686,7 @@ private suspend fun friendPublicKey(firestore: FirebaseFirestore, friend: Friend
             })
         }
 
-// Users and approved supporters: looks up addresses and place suggestions.
+// Users and approved supporters, looks up addresses and place suggestions.
 
 data class AddressSuggestion(
     val id: String,
@@ -752,12 +722,10 @@ internal object GeoapifyClient {
     /**
      * Sends the typed address to Geoapify and converts its suggestions.
      *
-     * @param query Search query string entered by the user.
-     * @param cityOnly Whether to apply city only.
+     * @param query Address text typed by the user.
      * @param minLength The minimum required number of characters.
      * @param apiKey The credential used to make the API request.
-     * @param openConnection The injected factory used to open an HTTPS connection.
-     * @return List of resulting autocomplete items.
+     * @param openConnection Factory that opens the HTTPS connection for the request.
      */
     suspend fun autocomplete(
         query: String,
@@ -794,7 +762,7 @@ internal object GeoapifyClient {
     /**
      * Executes a Geoapify autocomplete HTTP request asynchronously via the shared OkHttp client.
      *
-     * @param url The request URL to open or fetch.
+     * @param url Geoapify autocomplete URL to request.
      * @return The request success flag and list of Geoapify suggestions.
      */
     private suspend fun fetchWithOkHttp(url: String): Pair<Boolean, List<AddressSuggestion>> {
@@ -809,7 +777,7 @@ internal object GeoapifyClient {
                 /**
                  * Propagates the HTTP failure exception to the suspended caller.
                  *
-                 * @param call The OkHttp call that completed or failed.
+                 * @param call Call that failed. Only the exception is passed to the caller.
                  * @param e The network exception reported by OkHttp.
                  */
                 override fun onFailure(call: Call, e: IOException) {
@@ -819,7 +787,7 @@ internal object GeoapifyClient {
                 /**
                  * Parses the HTTP response body into address suggestions and resumes the caller.
                  *
-                 * @param call The OkHttp call that completed or failed.
+                 * @param call Call that produced the response.
                  * @param response The upstream response to read and validate.
                  */
                 override fun onResponse(call: Call, response: Response) {
@@ -840,8 +808,8 @@ internal object GeoapifyClient {
     /**
      * Executes a Geoapify autocomplete request using an injected [HttpsURLConnection] factory.
      *
-     * @param url The request URL to open or fetch.
-     * @param openConnection The injected factory used to open an HTTPS connection.
+     * @param url Geoapify autocomplete URL to open over HTTPS.
+     * @param openConnection Factory that opens the HTTPS connection for the request.
      * @return The request success flag and list of Geoapify suggestions.
      */
     private suspend fun fetchWithConnection(
@@ -870,9 +838,6 @@ internal object GeoapifyClient {
 
     /**
      * Converts Geoapify result fields into map coordinates.
-     *
-     * @param address Address supplied to [coordinates].
-     * @return The resulting [Pair], or `null` if unavailable.
      */
     suspend fun coordinates(address: DeliveryAddress): Pair<Double, Double>? {
         address.latitude?.let { lat -> address.longitude?.let { return lat to it } }
@@ -885,9 +850,6 @@ internal object GeoapifyClient {
 
     /**
      * Converts Geoapify results into the address suggestions shown by the app.
-     *
-     * @param raw Raw supplied to [parseGeoapifySuggestions].
-     * @return List of resulting parse geoapify suggestions items.
      */
     internal fun parseGeoapifySuggestions(raw: String): List<AddressSuggestion> = runCatching {
         val rows = JSONObject(raw).optJSONArray("results") ?: return@runCatching emptyList()
@@ -898,9 +860,6 @@ internal object GeoapifyClient {
 
     /**
      * Gives location sharing the suggestion it needs.
-     *
-     * @param row Row supplied to [suggestion].
-     * @return The resulting [AddressSuggestion], or `null` if unavailable.
      */
     private fun suggestion(row: JSONObject): AddressSuggestion? {
         val lat = row.optDouble("lat", Double.NaN)
@@ -937,9 +896,6 @@ internal object GeoapifyClient {
 
     /**
      * Formats a Geoapify result as a readable address.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting encode.
      */
     private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name())
 }
@@ -993,7 +949,7 @@ internal class LocationStabilityFilter {
      * Evaluates [fix] against the current anchor and returns the stabilized outcome.
      *
      * @param fix Incoming device coordinate fix to classify.
-     * @param nowMillis Current wall-clock timestamp in epoch milliseconds.
+     * @param nowMillis Current wall clock timestamp in epoch milliseconds.
      * @return [LocationFilterOutcome] indicating whether to reject, keep stationary, or emit movement.
      */
     fun evaluate(

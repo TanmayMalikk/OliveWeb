@@ -84,8 +84,8 @@ class ORTSessionManager(
     /**
      * Executes detection.
      *
-     * @param input Input stream, matrix, or value to process.
-     * @param shape Numeric array of shape values.
+     * @param input Flattened detection input tensor values.
+     * @param shape Dimensions of the detection input tensor.
      * @return The resulting [Pair] for run detection.
      */
     fun runDetection(input: FloatArray, shape: LongArray): Pair<FloatArray, LongArray> {
@@ -99,8 +99,8 @@ class ORTSessionManager(
     /**
      * Executes recognition.
      *
-     * @param input Input stream, matrix, or value to process.
-     * @param shape Numeric array of shape values.
+     * @param input Flattened recognition input tensor values.
+     * @param shape Dimensions of the recognition input tensor.
      * @return The resulting [Pair] for run recognition.
      */
     fun runRecognition(input: FloatArray, shape: LongArray): Pair<FloatArray, LongArray> {
@@ -112,7 +112,7 @@ class ORTSessionManager(
     }
 
     /**
-     * Computes release.
+     * Closes the detection and recognition sessions and the ONNX environment.
      */
     fun release() {
         try {
@@ -146,10 +146,10 @@ class ORTSessionManager(
      * Executes session.
      *
      * @param ortEnv ONNX Runtime env supplied to [runSession].
-     * @param session Shared session view model owning application state and actions.
+     * @param session ONNX session that runs the model.
      * @param inputName Input name supplied to [runSession].
-     * @param input Input stream, matrix, or value to process.
-     * @param shape Numeric array of shape values.
+     * @param input Flattened input tensor values to wrap in a tensor.
+     * @param shape Dimensions of the input tensor.
      * @param modelName Model name supplied to [runSession].
      * @return The resulting [Pair] for run session.
      */

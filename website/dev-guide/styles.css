@@ -188,6 +188,9 @@ a {
   color: #3d444d;
   font-size: 13.5px;
   line-height: 1.35;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
 }
 
 .nav-num {
@@ -290,6 +293,7 @@ a {
   line-height: 1.4;
   word-break: normal;
   overflow-wrap: normal;
+  hyphens: none;
 }
 
 .toc-num {
@@ -329,6 +333,9 @@ a {
   font-size: 15px;
   line-height: 1.65;
   color: var(--text);
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
 }
 
 .markdown-body strong {
@@ -395,7 +402,9 @@ a {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 2px;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 .markdown-body a:hover {
@@ -432,13 +441,15 @@ a {
   font-size: 0.875em;
   word-break: normal;
   overflow-wrap: normal;
+  hyphens: none;
 }
 
 .markdown-body pre {
   max-width: 100%;
-  white-space: pre-wrap;
-  overflow-x: visible;
-  overflow-wrap: break-word;
+  white-space: pre;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overflow-wrap: normal;
   word-break: normal;
   margin: 14px 0;
   padding: 12px 14px;
@@ -494,9 +505,9 @@ a {
 }
 
 .markdown-body .mermaid {
-  overflow-x: visible;
+  overflow-x: auto;
   margin: 18px 0;
-  padding: 14px;
+  padding: 16px;
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--bg);
@@ -508,6 +519,7 @@ a {
   margin: 0 auto;
   max-width: 100%;
   height: auto;
+  overflow: visible;
 }
 
 body.modal-open {
@@ -599,7 +611,8 @@ body.modal-open {
 .table-wrap {
   width: 100%;
   max-width: 100%;
-  overflow-x: visible;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin: 16px 0;
 }
 
@@ -621,6 +634,7 @@ body.modal-open {
   vertical-align: top;
   word-break: normal;
   overflow-wrap: normal;
+  hyphens: none;
 }
 
 .markdown-body th {
@@ -631,13 +645,15 @@ body.modal-open {
   white-space: normal;
 }
 
-.markdown-body td code {
+.markdown-body td code,
+.markdown-body th code {
   display: inline;
   margin: 0;
   padding: 1px 4px;
   white-space: normal;
   word-break: normal;
   overflow-wrap: normal;
+  hyphens: none;
   line-height: 1.45;
 }
 

@@ -21,8 +21,8 @@ object CTCDecoder {
     /**
      * Decodes the CTC decoder.
      *
-     * @param output Output stream or target receiving processed data.
-     * @param shape Numeric array of shape values.
+     * @param output Flattened model output in batch, time and class order.
+     * @param shape Dimensions of the output as batch, time steps and classes.
      * @param characterList Collection of character list values to process.
      * @return List of resulting decode items.
      */

@@ -1,4 +1,4 @@
-// Safe-app users: manages safety document actions.
+// Manages safety document actions.
 package com.olive.app.ui.users.user.documents
 
 import kotlin.time.Duration.Companion.milliseconds
@@ -97,7 +97,7 @@ internal class SafetyDocumentsController(
     /**
      * Clears old document state before loading a different account owner.
      *
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param ownerUid Firebase UID of the account whose documents are prepared.
      */
     fun prepare(ownerUid: String) {
         initialLoadTimeout?.cancel()
@@ -112,7 +112,7 @@ internal class SafetyDocumentsController(
     }
 
     /**
-     * Returns the in-memory blurred preview for [documentId] owned by the active viewer, or `null`.
+     * Returns the in memory blurred preview for [documentId] owned by the active viewer, or `null`.
      *
      * @param documentId Unique identifier of the document whose cached preview is requested.
      * @return Cached [DocumentPreview], or `null` if unavailable.
@@ -163,7 +163,7 @@ internal class SafetyDocumentsController(
     /**
      * Resolves shared or attached document metadata by [documentId] and requests its blurred preview.
      *
-     * @param viewerUid Firebase UID of the signed-in viewer.
+     * @param viewerUid Firebase UID of the signed in viewer.
      * @param documentId Unique identifier of the shared or attached document.
      */
     fun requestPreviewById(viewerUid: String, documentId: String) {
@@ -190,9 +190,8 @@ internal class SafetyDocumentsController(
     /**
      * Watches the owner's allowed documents and updates the screen as Firebase changes.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param username Account username.
-     * @param localMode Whether to apply local mode.
+     * @param ownerUid Firebase UID of the account whose documents are watched.
+     * @param username Username of the account whose documents are watched.
      */
     fun load(ownerUid: String, username: String, localMode: Boolean) {
         if (state.ownerUid != ownerUid) {
@@ -258,11 +257,8 @@ internal class SafetyDocumentsController(
     /**
      * Queues a file selected from Android storage for encrypted upload.
      *
-     * @param uri Content or file URI identifying the selected local item.
+     * @param uri URI of the file the user picked.
      * @param identity Authenticated account identity containing UID and username.
-     * @param fallbackError Fallback error supplied to [upload].
-     * @param ocrReview OCR review supplied to [upload].
-     * @param tags Collection of tags values to process.
      */
     fun upload(
         uri: Uri,
@@ -282,15 +278,11 @@ internal class SafetyDocumentsController(
     /**
      * Queues a camera photo, video, or OCR document for encrypted upload.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param name Field, key, or display name.
-     * @param mimeType MIME content type of the payload.
+     * @param file Captured file to encrypt and upload.
+     * @param name Display file name stored with the upload.
+     * @param mimeType MIME type of the captured file.
      * @param identity Authenticated account identity containing UID and username.
-     * @param fallbackError Fallback error supplied to [uploadCaptured].
-     * @param kind Kind supplied to [uploadCaptured].
-     * @param ocr Optional OCR supplied to [uploadCaptured].
-     * @param tags Collection of tags values to process.
-     * @param onComplete Callback invoked when complete changes or occurs.
+     * @param onComplete Called after the upload is queued or fails.
      */
     fun uploadCaptured(
         file: File,
@@ -322,10 +314,10 @@ internal class SafetyDocumentsController(
     }
 
     /**
-     * Downloads and decrypts an allowed document, then opens its in-app viewer.
+     * Downloads and decrypts an allowed document, then opens its in app viewer.
      *
-     * @param document Safety document metadata record.
-     * @param onReady Callback invoked when ready changes or occurs.
+     * @param document Document to download and decrypt.
+     * @param onReady Called with the document and its decrypted file once ready.
      */
     fun download(document: SafetyDocument, onReady: (SafetyDocument, File) -> Unit) {
         val viewerUid = state.ownerUid ?: return
@@ -358,9 +350,9 @@ internal class SafetyDocumentsController(
     /**
      * Opens a document shared through an encrypted conversation.
      *
-     * @param viewerUid Firebase UID of the viewing account.
-     * @param documentId Unique identifier of the safety document.
-     * @param onReady Callback invoked when ready changes or occurs.
+     * @param viewerUid Firebase UID of the account opening the shared document.
+     * @param documentId Identifier of the shared document to open.
+     * @param onReady Called with the document and its decrypted file once ready.
      */
     fun openShared(
         viewerUid: String,
@@ -401,10 +393,10 @@ internal class SafetyDocumentsController(
     }
 
     /**
-     * User safety document controller: Deletes the selected item. It requires the active feature controller before continuing.
+     * User safety document controller. Deletes the selected item. It requires the active feature controller before continuing.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param document Document to delete.
+     * @param ownerUid Firebase UID of the account that owns the document.
      */
     fun delete(document: SafetyDocument, ownerUid: String) {
         if (state.ownerUid != ownerUid) return
@@ -427,9 +419,9 @@ internal class SafetyDocumentsController(
     }
 
     /**
-     * Builds available offline.
+     * Keeps a decrypted offline copy of the document.
      *
-     * @param document Safety document metadata record.
+     * @param document Document to keep available offline.
      */
     fun makeAvailableOffline(document: SafetyDocument) {
         val viewerUid = state.ownerUid ?: return
@@ -437,9 +429,9 @@ internal class SafetyDocumentsController(
     }
 
     /**
-     * Removes offline copy.
+     * Deletes the cached offline copy of the document.
      *
-     * @param document Safety document metadata record.
+     * @param document Document whose offline copy is removed.
      */
     fun removeOfflineCopy(document: SafetyDocument) {
         val viewerUid = state.ownerUid ?: return
@@ -449,9 +441,8 @@ internal class SafetyDocumentsController(
     /**
      * Updates the Evidence toggle immediately, then confirms it with the server or rolls it back.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param evidence Whether to apply evidence.
+     * @param document Document whose evidence flag is updated.
+     * @param ownerUid Firebase UID of the account that owns the document.
      */
     fun setEvidence(document: SafetyDocument, ownerUid: String, evidence: Boolean) {
         if (state.ownerUid != ownerUid || document.ownerUid != ownerUid ||
@@ -497,11 +488,10 @@ internal class SafetyDocumentsController(
      * The emergency button builds a PDF, encrypts it, and adds it to the user's Documents list.
      *
      * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details.
-     * @param entries Collection of entries values to process.
-     * @param location Function used to transform or provide location.
-     * @param onAlertSent Callback invoked when alert sent changes or occurs.
-     * @param onFinished Callback invoked when finished changes or occurs.
+     * @param profile Profile included in the emergency report.
+     * @param location Provides the current device location for the report.
+     * @param onAlertSent Called once the emergency alert has been sent.
+     * @param onFinished Called when the emergency report flow ends.
      */
     fun createEmergencyReport(
         identity: AccountIdentity,
@@ -615,12 +605,12 @@ internal class SafetyDocumentsController(
     }
 
     /**
-     * User safety document controller: Shares the selected item. It requires the active feature controller before continuing.
+     * User safety document controller. Shares the selected item. It requires the active feature controller before continuing.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipients Key-value mapping of recipients entries.
-     * @param onComplete Callback invoked when complete changes or occurs.
+     * @param document Document to share.
+     * @param ownerUid Firebase UID of the account that owns the document.
+     * @param recipients Key value mapping of recipients entries.
+     * @param onComplete Called after the share attempt finishes.
      */
     fun share(
         document: SafetyDocument,
@@ -632,11 +622,10 @@ internal class SafetyDocumentsController(
     }
 
     /**
-     * Gives assigned safety-plan staff and admins encrypted access without exposing upload controls.
+     * Gives assigned safety plan staff and admins encrypted access without exposing upload controls.
      *
-     * @param documents Collection of documents values to process.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipients Key-value mapping of recipients entries.
+     * @param ownerUid Firebase UID of the account that owns the documents.
+     * @param recipients Key value mapping of recipients entries.
      */
     fun grantPlanAccess(
         documents: List<SafetyDocument>,
@@ -659,7 +648,7 @@ internal class SafetyDocumentsController(
     /**
      * Changes a document failure into a clear message shown on the Safe App screen.
      *
-     * @param message Chat message or remote payload, or null when not provided.
+     * @param message Error text to report, or null when none is available.
      */
     fun reportError(message: String?) {
         state = state.copy(error = message)
@@ -683,10 +672,8 @@ internal class SafetyDocumentsController(
     /**
      * Runs one document task, reports its error, and refreshes the list when needed.
      *
-     * @param refreshAfter Whether to apply refresh after.
-     * @param fallbackError Optional fallback error supplied to [run].
-     * @param onComplete Callback invoked when complete changes or occurs.
-     * @param operation Action or callback executed for operation.
+     * @param onComplete Called after the task finishes, whether it succeeded or failed.
+     * @param operation Suspending work to run for the document task.
      */
     private fun run(
         refreshAfter: Boolean = false,
@@ -715,7 +702,7 @@ internal class SafetyDocumentsController(
     /**
      * Reloads the owner's document list after a write finishes.
      *
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param ownerUid Firebase UID of the account whose list is reloaded.
      */
     private suspend fun refresh(ownerUid: String) {
         val snapshot = checkNotNull(repository).listFor(ownerUid)
@@ -735,9 +722,8 @@ internal class SafetyDocumentsController(
     /**
      * Opens a saved document after its encrypted content is ready.
      *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
-     * @return The resulting [OpenedMedia] for open document.
+     * @param document Document to open.
+     * @param viewerUid Firebase UID of the account whose keys unwrap the document.
      */
     private suspend fun openDocument(document: SafetyDocument, viewerUid: String): OpenedMedia =
         if (document.objectKey.isNotBlank()) {
@@ -750,7 +736,7 @@ internal class SafetyDocumentsController(
      * Starts opening.
      *
      * @param documentId Unique identifier of the safety document.
-     * @return `true` if begin opening, or `false` otherwise.
+     * @return True when begin opening.
      */
     private fun beginOpening(documentId: String): Boolean {
         if (documentId in state.openingDocumentIds) return false
@@ -766,7 +752,7 @@ internal class SafetyDocumentsController(
      * Finishes opening.
      *
      * @param documentId Unique identifier of the safety document.
-     * @param token Authentication, push notification, or session token.
+     * @param token Opening attempt token used to discard stale results.
      */
     private fun finishOpening(documentId: String, token: Int) {
         if (token == generation) {
@@ -778,7 +764,7 @@ internal class SafetyDocumentsController(
      * Applies restored metadata immediately and commits it to the encrypted account index.
      *
      * @param ownerUid Active account that owns the encrypted index partition.
-     * @param documents Locally authenticated records carrying current-device wrappers.
+     * @param documents Locally authenticated records carrying current device wrappers.
      */
     internal suspend fun rememberRecoveredDocuments(
         ownerUid: String,
@@ -796,7 +782,7 @@ internal class SafetyDocumentsController(
     /**
      * Persists updated metadata for a single recovered document.
      *
-     * @param ownerUid Firebase UID of the signed-in document owner.
+     * @param ownerUid Firebase UID of the signed in document owner.
      * @param document Document record whose local metadata and key wrappers were recovered.
      */
     private fun rememberRecoveredDocument(ownerUid: String, document: SafetyDocument) {
@@ -809,8 +795,7 @@ internal class SafetyDocumentsController(
     /**
      * Computes localized failure.
      *
-     * @param failure Exception or failure reason encountered during execution.
-     * @return The resulting localized failure string.
+     * @param failure Failure raised while handling the document.
      */
     private fun localizedFailure(failure: Throwable): String {
         return failureMessageResolver(failure)
@@ -857,7 +842,7 @@ internal data class MediaAccessRecoveryResult(
  * Selects authorized media whose account wrapper can provision the current device.
  *
  * @param documents Encrypted media records visible to the account.
- * @param viewerUid Active Firebase account identifier.
+ * @param viewerUid UID of the account whose device is being provisioned.
  * @param deviceId Stable identifier derived from the current device encryption key.
  * @return Distinct media records missing this device's wrapped DEK.
  */
@@ -880,7 +865,7 @@ internal class EncryptedMediaAccessRecovery(
      * Restores authenticated metadata and device wrappers with one unlocked account keyset.
      *
      * @param documents Authorized encrypted media records visible to the account.
-     * @param viewerUid Active Firebase account identifier.
+     * @param viewerUid UID of the account being restored.
      * @param keyset Account private key unlocked for this foreground recovery operation.
      * @return Locally restored records, rejected IDs, and wrappers awaiting server synchronization.
      */

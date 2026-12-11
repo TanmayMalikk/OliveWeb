@@ -1,4 +1,4 @@
-// Safe-app users and support staff: lists support phone numbers for users.
+// Safe app users and support staff, lists support phone numbers for users.
 // Suppressing warning SameParameterValue since Hotlinedirectory.checkeon is always a DATASET_DATE which is dynamic anyways
 // maybe I am too python-brained to understand why having a val that is always assigned the 'same' thing is a bad idea.
 // constants won't work since these aren't known at compile time.
@@ -68,8 +68,7 @@ class HotlineDirectory private constructor(
     /**
      * Uses the Canadian hotline list when the selected country is Canada.
      *
-     * @param address Address supplied to [isCanada].
-     * @return `true` if is canada, or `false` otherwise.
+     * @return True when is canada.
      */
     fun isCanada(address: DeliveryAddress): Boolean {
         val country = normalize(address.country)
@@ -79,18 +78,12 @@ class HotlineDirectory private constructor(
 
     /**
      * Normalizes the province or territory name before looking up local hotlines.
-     *
-     * @param address Address supplied to [regionFor].
-     * @return The resulting region for string, or `null` when unavailable.
      */
     fun regionFor(address: DeliveryAddress): String? =
         if (isCanada(address)) inferRegion(address) else null
 
     /**
      * Finds the province or territory that matches the saved region text.
-     *
-     * @param address Address supplied to [inferRegion].
-     * @return The resulting infer region string, or `null` when unavailable.
      */
     private fun inferRegion(address: DeliveryAddress): String? {
         val province = normalize(address.province).removePrefix("ca ")
@@ -130,13 +123,10 @@ class HotlineDirectory private constructor(
     /**
      * Checks whether a hotline serves the selected province or territory and optional filters.
      *
-     * @param region Region supplied to [matching].
-     * @param city City supplied to [matching].
-     * @param query Search query string entered by the user.
+     * @param query Search text matched against hotline names and keywords.
      * @param kind Optional category filter.
      * @param savedIds Optional set of saved resource IDs to filter by.
      * @param onlyAlwaysOpen Whether to restrict results to 24/7 services.
-     * @return List of resulting matching items.
      */
     fun matching(
         region: String,
@@ -207,9 +197,6 @@ class HotlineDirectory private constructor(
 
         /**
          * Formats a hotline phone number for display.
-         *
-         * @param value Input value to store, parse, or format.
-         * @return The resulting normalize.
          */
         fun normalize(value: String) =
             Normalizer.normalize(value, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
@@ -221,8 +208,7 @@ class HotlineDirectory private constructor(
         /**
          * Reads province files from saved text.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @return The resulting [HotlineDirectory] for read bundled.
+         * @param context Context used to open the bundled hotline list asset.
          */
         fun readBundled(context: Context): HotlineDirectory = cached ?: synchronized(this) {
             cached ?: parseProvinceFiles(
@@ -236,8 +222,7 @@ class HotlineDirectory private constructor(
         /**
          * Parses province files.
          *
-         * @param files Key-value mapping of files entries.
-         * @return The resulting [HotlineDirectory] for parse province files.
+         * @param files Key value mapping of files entries.
          */
         fun parseProvinceFiles(files: Map<String, String>): HotlineDirectory {
             val expected = CanadianRegion.entries.map { it.code }.toSet()
@@ -320,9 +305,6 @@ class HotlineDirectory private constructor(
 
         /**
          * Adds HTTPS to a hotline website when its saved address has no scheme.
-         *
-         * @param value Input value to store, parse, or format.
-         * @return The resulting secure website string.
          */
         private fun secureWebsite(value: String): String {
             val normalized = when {
@@ -338,15 +320,12 @@ class HotlineDirectory private constructor(
 
         /**
          * Turns a region name into the stable key used by the hotline list.
-         *
-         * @param value Input value to store, parse, or format.
-         * @return The resulting slug.
          */
         private fun slug(value: String) = normalize(value).replace(' ', '-')
     }
 }
 
-// Place-name aliases recognize saved addresses; translated display names are Android resources.
+// Place-name aliases recognize saved addresses. Translated display names are Android resources.
 enum class CanadianRegion(val code: String, vararg val aliases: String) {
     AB("AB", "AB", "Alberta", "ألبرتا", "艾伯塔省"),
     BC(
@@ -406,9 +385,6 @@ enum class CanadianRegion(val code: String, vararg val aliases: String) {
 
 /**
  * Gives the safety plan the hotline dial number it needs.
- *
- * @param value Input value to store, parse, or format.
- * @return The resulting hotline dial number string, or `null` when unavailable.
  */
 internal fun hotlineDialNumber(value: String): String? {
     if (!value.startsWith("tel:")) return null
@@ -417,7 +393,7 @@ internal fun hotlineDialNumber(value: String): String? {
 }
 
 /**
- * Account-scoped local store for hearted/saved hotline directory resources.
+ * Account scoped local store for hearted/saved hotline directory resources.
  * Stores only salted SHA-256 digests so no plaintext service names or UIDs exist on disk.
  */
 internal object SavedHotlineStore {
@@ -429,7 +405,7 @@ internal object SavedHotlineStore {
     /**
      * Returns the private SharedPreferences file backing saved hotline bookmarks.
      *
-     * @param context The Android context used for resources or system services.
+     * @param context Context used to open the bookmark preferences.
      * @return The private preferences backing the hotline bookmarks.
      */
     private fun prefs(context: Context): SharedPreferences =
@@ -438,17 +414,17 @@ internal object SavedHotlineStore {
     /**
      * Returns the hashed preference key scoped to [uid].
      *
-     * @param uid The account UID used to scope this operation.
+     * @param uid Account UID hashed into the preference key.
      * @return The preference key derived from the account UID.
      */
     private fun accountKey(uid: String): String = "acct_${sha256Hex("acct:$uid")}"
 
     /**
-     * Computes the account-scoped salted token stored for a saved hotline resource.
+     * Computes the account scoped salted token stored for a saved hotline resource.
      *
-     * @param uid The account UID used to scope this operation.
-     * @param resourceId The identifier of the hotline resource in the catalog.
-     * @return The account-scoped token used to store the bookmark.
+     * @param uid Account UID that scopes the bookmark token.
+     * @param resourceId Catalog ID of the hotline resource being bookmarked.
+     * @return The account scoped token used to store the bookmark.
      */
     private fun resourceToken(uid: String, resourceId: String): String =
         sha256Hex("res:$uid:$resourceId")
@@ -456,8 +432,8 @@ internal object SavedHotlineStore {
     /**
      * Reads the set of stored hotline bookmark tokens for [uid].
      *
-     * @param context The Android context used for resources or system services.
-     * @param uid The account UID used to scope this operation.
+     * @param context Context used to open the bookmark preferences.
+     * @param uid Account whose bookmark tokens are read. A null or blank UID returns no tokens.
      * @return The bookmark tokens currently stored for the account.
      */
     private fun readTokens(context: Context, uid: String?): Set<String> {
@@ -468,8 +444,8 @@ internal object SavedHotlineStore {
     /**
      * Resolves the set of saved resource IDs for [uid] from the current catalog.
      *
-     * @param context The Android context used for resources or system services.
-     * @param uid The account UID used to scope this operation.
+     * @param context Context used to open the bookmark preferences.
+     * @param uid Account whose saved resources are resolved. A null or blank UID returns no IDs.
      * @param resources The current hotline catalog used to resolve saved IDs.
      * @return The saved resource IDs that still resolve in the current catalog.
      */
@@ -485,9 +461,9 @@ internal object SavedHotlineStore {
     /**
      * Returns whether [resourceId] is currently saved for [uid].
      *
-     * @param context The Android context used for resources or system services.
-     * @param uid The account UID used to scope this operation.
-     * @param resourceId The identifier of the hotline resource in the catalog.
+     * @param context Context used to open the bookmark preferences.
+     * @param uid Account whose bookmark is checked. A null or blank UID returns false.
+     * @param resourceId Catalog ID of the hotline resource to check.
      * @return True when the resource is bookmarked by this account.
      */
     fun isSaved(context: Context, uid: String?, resourceId: String): Boolean {
@@ -498,10 +474,10 @@ internal object SavedHotlineStore {
     /**
      * Explicitly sets whether [resourceId] is saved for [uid].
      *
-     * @param context The Android context used for resources or system services.
-     * @param uid The account UID used to scope this operation.
-     * @param resourceId The identifier of the hotline resource in the catalog.
-     * @param saved The existing saved record, if one is available.
+     * @param context Context used to open the bookmark preferences.
+     * @param uid Account that owns the bookmark.
+     * @param resourceId Catalog ID of the hotline resource to save or remove.
+     * @param saved True to bookmark the resource, false to remove the bookmark.
      */
     fun setSaved(context: Context, uid: String, resourceId: String, saved: Boolean) {
         if (uid.isBlank() || resourceId.isBlank()) return
@@ -519,9 +495,9 @@ internal object SavedHotlineStore {
     /**
      * Toggles whether [resourceId] is saved for [uid] and returns the updated state.
      *
-     * @param context The Android context used for resources or system services.
-     * @param uid The account UID used to scope this operation.
-     * @param resourceId The identifier of the hotline resource in the catalog.
+     * @param context Context used to open the bookmark preferences.
+     * @param uid Account whose bookmark is toggled.
+     * @param resourceId Catalog ID of the hotline resource to toggle.
      * @return True when the resource is bookmarked after the change.
      */
     fun toggle(context: Context, uid: String, resourceId: String): Boolean {
@@ -533,8 +509,8 @@ internal object SavedHotlineStore {
     /**
      * Removes saved bookmarks for [uid], e.g. on explicit account removal.
      *
-     * @param context The Android context used for resources or system services.
-     * @param uid The account UID used to scope this operation.
+     * @param context Context used to open the bookmark preferences.
+     * @param uid Account whose bookmarks are removed.
      */
     fun clearAccount(context: Context, uid: String) {
         if (uid.isBlank()) return

@@ -50,8 +50,7 @@ import java.io.File
 /**
  * Composes the voice message upload status UI element.
  *
- * @param upload Optional upload supplied to [VoiceMessageUploadStatus].
- * @param onRetry Callback invoked when retry changes or occurs.
+ * @param onRetry Called when the user retries the failed operation.
  */
 @Composable
 internal fun VoiceMessageUploadStatus(upload: MediaUploadPresentation? = null, onRetry: (() -> Unit)? = null) {
@@ -270,10 +269,7 @@ internal fun VoiceMessageComposer(
 /**
  * Composes the voice waveform UI element.
  *
- * @param samples Collection of samples values to process.
- * @param progress Progress supplied to [VoiceWaveform].
  * @param modifier Compose modifier applied to the root layout.
- * @param tint Tint supplied to [VoiceWaveform].
  */
 @Composable
 private fun VoiceWaveform(samples: List<Int>, progress: Float, modifier: Modifier, tint: Color) {
@@ -298,9 +294,7 @@ private fun VoiceWaveform(samples: List<Int>, progress: Float, modifier: Modifie
  * Composes the voice message bubble UI element.
  *
  * @param mediaId Unique identifier of the encrypted media object.
- * @param metadata Metadata supplied to [VoiceMessageBubble].
  * @param session Shared session view model owning application state and actions.
- * @param mine Whether to apply mine.
  */
 @Composable
 internal fun VoiceMessageBubble(mediaId: String, metadata: String, session: SessionViewModel, mine: Boolean) {
@@ -337,11 +331,6 @@ internal fun VoiceMessageBubble(mediaId: String, metadata: String, session: Sess
  * Renders the voice audio button composable.
  *
  * @param modifier Compose modifier applied to the root layout.
- * @param initialDuration Initial duration supplied to [VoiceAudioButton].
- * @param samples Collection of samples values to process.
- * @param tint Tint supplied to [VoiceAudioButton].
- * @param opening Whether to apply opening.
- * @param deleteOnClose Whether to apply delete on close.
  * @param load Action or callback executed for load.
  */
 @Composable
@@ -365,7 +354,7 @@ private fun VoiceAudioButton(
     var generation by remember { mutableIntStateOf(0) }
 
     /**
-     * Computes release.
+     * Releases the current audio player and invalidates pending callbacks.
      */
     fun release() {
         generation++

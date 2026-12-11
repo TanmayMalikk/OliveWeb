@@ -44,13 +44,9 @@ import java.time.LocalDate
 /**
  * Renders the fitness coach page UI.
  *
- * @param accountId Account ID supplied to [FitnessCoachPage].
- * @param cloudAvailable Whether to apply cloud available.
- * @param store Store supplied to [FitnessCoachPage].
- * @param dataLoading Whether to apply data loading.
  * @param initialTurns Preloaded chat history turns across tab switches, if any.
  * @param onTurnsChanged Notifies the parent when chat turns change.
- * @param onGoalsSaved Callback invoked when goals saved changes or occurs.
+ * @param onGoalsSaved Called with the updated snapshot after coach goals are saved.
  */
 @Composable
 internal fun FitnessCoachPage(
@@ -69,14 +65,9 @@ internal fun FitnessCoachPage(
 /**
  * Renders the fitness coach page UI.
  *
- * @param accountId Account ID supplied to [FitnessCoachPage].
- * @param cloudAvailable Whether to apply cloud available.
- * @param store Store supplied to [FitnessCoachPage].
- * @param dataLoading Whether to apply data loading.
- * @param client Client supplied to [FitnessCoachPage].
  * @param initialTurns Preloaded chat history turns across tab switches, if any.
  * @param onTurnsChanged Notifies the parent when chat turns change.
- * @param onGoalsSaved Callback invoked when goals saved changes or occurs.
+ * @param onGoalsSaved Called with the updated snapshot after coach goals are saved.
  */
 @Composable
 internal fun FitnessCoachPage(
@@ -117,9 +108,6 @@ internal fun FitnessCoachPage(
 
     /**
      * Executes billing.
-     *
-     * @param action Action supplied to [runBilling].
-     * @param verifyPayment Whether to apply verify payment.
      */
     fun runBilling(action: String, verifyPayment: Boolean = false) {
         if (!cloudAvailable || billingBusy || paymentOpen) return
@@ -212,9 +200,8 @@ internal fun FitnessCoachPage(
     /**
      * Saves goals.
      *
-     * @param goals Key-value mapping of goals entries.
-     * @param automaticDate Optional automatic date supplied to [saveGoals].
-     * @return Map containing the resulting save goals entries.
+     * @param goals Goal values keyed by goal name.
+     * @return Goals that were newly applied, keyed by name.
      */
     fun saveGoals(goals: Map<String, Int>, automaticDate: LocalDate? = null): Map<String, Int> {
         val before = store.profile()
@@ -393,10 +380,10 @@ internal fun FitnessCoachPage(
 /**
  * Renders the coach goals card composable.
  *
- * @param title Primary display title text.
- * @param goals Key-value mapping of goals entries.
- * @param onApply Callback invoked when apply changes or occurs.
- * @param enabled Whether this feature or control is currently enabled.
+ * @param title String resource ID for the card heading.
+ * @param goals Goal values to list, keyed by goal name.
+ * @param onApply Called when the user applies these goals, or null to hide the button.
+ * @param enabled Whether the apply button can be tapped.
  */
 @Composable
 internal fun CoachGoalsCard(title: Int, goals: Map<String, Int>, onApply: (() -> Unit)? = null, enabled: Boolean = true) {
@@ -416,10 +403,9 @@ internal fun CoachGoalsCard(title: Int, goals: Map<String, Int>, onApply: (() ->
 /**
  * Composes the fitness coach settings UI element.
  *
- * @param autoGoals Whether to apply auto goals.
- * @param onAutoGoalsChange Callback invoked when auto goals change changes or occurs.
+ * @param onAutoGoalsChange Called with the new value when the auto goals switch changes.
  * @param onClearHistory Callback invoked when clear history is requested.
- * @param onManageBilling Callback invoked when manage billing changes or occurs.
+ * @param onManageBilling Called to open billing management, or null when unavailable.
  * @param onDismiss Callback invoked when the dialog or sheet is dismissed.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -516,8 +502,8 @@ private fun FitnessCoachSettings(
 /**
  * Composes the fitness coach locked UI element.
  *
- * @param message Chat message or remote payload.
- * @param actions Action or callback executed for actions.
+ * @param message Message shown in the locked state.
+ * @param actions Optional buttons shown below the message.
  */
 @Composable
 private fun FitnessCoachLocked(message: String, actions: @Composable ColumnScope.() -> Unit = {}) {

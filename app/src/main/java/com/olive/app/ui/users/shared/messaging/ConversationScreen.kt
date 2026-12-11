@@ -1,4 +1,4 @@
-// All safe-app roles: shows messages, attachments, and chat actions.
+// All safe app roles, shows messages, attachments, and chat actions.
 package com.olive.app.ui.users.shared.messaging
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -80,12 +80,11 @@ private sealed interface ConversationTimelineItem {
 }
 
 /**
- * UI sizing/color: chat bubbles cap at 340dp, sent bubbles use OliveGreen, and the header stays at least 76dp tall.
+ * UI sizing/color, chat bubbles cap at 340dp, sent bubbles use OliveGreen, and the header stays at least 76dp tall.
  *
  * @param session Shared session view model owning application state and actions.
- * @param currentUid Current user ID supplied to [ChatPane].
  * @param showBack Whether to show back.
- * @param exit Action or callback executed for exit.
+ * @param exit Called to leave the chat pane.
  * @param modifier Compose modifier applied to the root layout.
  */
 @Composable

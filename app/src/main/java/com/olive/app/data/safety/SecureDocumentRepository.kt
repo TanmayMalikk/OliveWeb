@@ -1,4 +1,4 @@
-// Safe-app users and support staff: opens encrypted documents for approved viewers.
+// Safe app users and support staff, opens encrypted documents for approved viewers.
 package com.olive.app.data.safety
 
 import com.google.firebase.firestore.DocumentSnapshot
@@ -55,8 +55,8 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
         val payload = entry.toJson().toString()
 
         val documentRef = firestore.collection("privateEntries").document(entry.id)
-        // A first-time read of a missing protected document is denied by Firestore rules.
-        // Treat that specific result as a new share; existing owner documents remain readable.
+        // A first time read of a missing protected document is denied by Firestore rules.
+        // Treat that specific result as a new share. Existing owner documents remain readable.
         val existing = try {
             documentRef.get().await()
         } catch (error: FirebaseFirestoreException) {
@@ -104,8 +104,8 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
      * Revokes a recipient's access to a shared entry.
      * Deletes their wrapped AES key and removes them from the Firestore security rules array.
      *
-     * @param entryId Unique identifier of the private entry or note.
-     * @param recipientUid Firebase UID of the recipient account.
+     * @param entryId ID of the private entry to remove the recipient from.
+     * @param recipientUid Account losing access to the entry.
      */
     suspend fun revokeAccessToEntry(entryId: String, recipientUid: String) {
         firestore.collection("privateEntries").document(entryId).update(
@@ -118,10 +118,8 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
     /**
      * Retrieves and decrypts a shared Private Entry, recovering via account keyset when the device key changed.
      *
-     * @param entryId Unique identifier of the private entry or note.
-     * @param currentUid Current user ID supplied to [loadAndDecryptEntry].
+     * @param entryId ID of the private entry to load and decrypt.
      * @param accountKeysetUnlocker Optional recovery keyset provider invoked when device key unwrapping fails.
-     * @return The resulting [PrivateEntry] for load and decrypt entry.
      */
     internal suspend fun loadAndDecryptEntry(
         entryId: String,
@@ -157,11 +155,11 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
     }
 
     /**
-     * Replaces the non-owner recipient list for a shared private entry, or deletes the cloud copy when
+     * Replaces the non owner recipient list for a shared private entry, or deletes the cloud copy when
      * all recipients are revoked so revoked contacts immediately lose access.
      *
-     * @param entry The private entry to save, display, or share.
-     * @param ownerUid The UID of the account that owns the data.
+     * @param entry Private entry to save with the updated recipients.
+     * @param ownerUid Account that owns the entry.
      * @param recipientPublicKeys The recipients' public keys, indexed by account UID.
      */
     suspend fun updateMultiRecipientEntry(
@@ -219,7 +217,7 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
      * Deletes the shared cloud record for an owned entry when the entry is trashed or all recipients are revoked.
      *
      * @param entryId The ID of the private entry.
-     * @param ownerUid The UID of the account that owns the data.
+     * @param ownerUid Account that owns the entry. Only the owner may revoke access.
      */
     suspend fun revokeAllRecipients(entryId: String, ownerUid: String) {
         val documentRef = firestore.collection("privateEntries").document(entryId)
@@ -241,7 +239,7 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
      * who were not yet wrapped on a previously shared private entry.
      *
      * @param entryId The ID of the private entry.
-     * @param callerUid The UID of the signed-in account making the request.
+     * @param callerUid Signed in account making the request.
      * @param recipientPublicKeys The recipients' public keys, indexed by account UID.
      */
     suspend fun ensureRecipientsHaveAccess(
@@ -288,7 +286,7 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
     /**
      * Streams private entries shared with [currentUid] alongside the recipient map for entries owned by [currentUid].
      *
-     * @param currentUid The UID of the currently signed-in account.
+     * @param currentUid The UID of the currently signed in account.
      * @param onUpdate Receives the latest decoded entries or snapshot.
      * @param onError Receives any error raised while observing or decoding entries.
      * @return The Firestore listener registration that can stop the observation.
@@ -326,7 +324,7 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
      * Unwraps and decrypts shared private entries visible to [currentUid].
      *
      * @param documents The document repository used to access shared attachments.
-     * @param currentUid The UID of the currently signed-in account.
+     * @param currentUid The UID of the currently signed in account.
      * @return The decrypted shared entries and the recipient metadata visible to the active account.
      */
     private suspend fun decodeSharedEntriesSnapshot(
@@ -370,9 +368,9 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
     }
 
     /**
-     * Reads the published RSA account-keyset public descriptor for [uid], or returns null when not enrolled.
+     * Reads the published RSA account keyset public descriptor for [uid], or returns null when not enrolled.
      *
-     * @param uid Firebase UID of the recipient account.
+     * @param uid Account whose keyset directory entry is fetched.
      * @return Triple of keyId, epoch, and Base64 public key, or null.
      */
     private suspend fun fetchAccountKeysetDirectory(uid: String): Triple<String, Long, String>? {
@@ -391,7 +389,7 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
     }
 
     /**
-     * Parses per-account recovery key wrappers from a Firestore snapshot field.
+     * Parses per account recovery key wrappers from a Firestore snapshot field.
      *
      * @param raw Raw Firestore map value for `accountWrappedKeys`.
      * @return Map of UID to parsed [AccountKeysetWrappedKey].
@@ -404,7 +402,7 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
         }?.toMap().orEmpty()
 
     /**
-     * Builds account-keyset recovery wrappers for every authorized user in [uids], preserving valid existing ones.
+     * Builds account keyset recovery wrappers for every authorized user in [uids], preserving valid existing ones.
      *
      * @param documentKey Symmetric AES key protecting the shared private entry.
      * @param uids Authorized recipient UIDs to cover.
@@ -441,7 +439,7 @@ class SecureDocumentRepository(private val firestore: FirebaseFirestore = Fireba
      *
      * @param snapshot Firestore document snapshot for the shared private entry.
      * @param currentUid Firebase UID of the active reader.
-     * @param accountKeysetUnlocker Optional recovery keyset provider for cross-device fallback.
+     * @param accountKeysetUnlocker Optional recovery keyset provider for cross device fallback.
      * @return The unwrapped [SecretKey], or null if no usable wrapper succeeds.
      */
     private suspend fun unwrapEntryKey(
@@ -489,7 +487,7 @@ internal data class PrivateEntriesSnapshot(
     val ownedSharedRecipients: Map<String, List<String>> = emptyMap(),
 )
 
-// Safe-app users and support staff: defines safety-plan fields and conflict data.
+// Safe app users and support staff, defines safety plan fields and conflict data.
 
 internal val SAFETY_SECTIONS = listOf(
     "destination",
@@ -516,18 +514,18 @@ internal data class SafetyField(
     val baseValue: String? = null,
 ) {
     /**
-     * Safety: Converts this record into JSON.
+     * Safety. Converts this record into JSON.
      *
-     * @return JSON object representing to JSON.
+     * @return JSON object holding this field's value and metadata.
      */
     fun toJson(): JSONObject = encodeToJsonObject()
 
     companion object {
         /**
-         * Rebuilds this safety-plan record from protected JSON data.
+         * Rebuilds this safety plan record from protected JSON data.
          *
-         * @param json JSON object containing serialized fields.
-         * @return Parsed instance constructed from the JSON data.
+         * @param json Stored JSON object with the field value and metadata.
+         * @return Field rebuilt from the JSON object.
          */
         fun fromJson(json: JSONObject): SafetyField = json.decodeJsonObject<SafetyField>().let {
             it.copy(
@@ -566,9 +564,9 @@ internal data class SafetyPlan(
     val pending get() = fields.values.any { it.mutationId != null && it.conflictRevision == null } ||
         (shareAction.isNotEmpty() && (shareAction == "stop" || !hasEdits))
     /**
-     * Safety: Converts this record into JSON.
+     * Safety. Converts this record into JSON.
      *
-     * @return JSON object representing to JSON.
+     * @return JSON object holding this plan's fields.
      */
     fun toJson(): JSONObject = encodeToJsonObject()
 
@@ -576,8 +574,8 @@ internal data class SafetyPlan(
         /**
          * Rebuilds a safety plan from its encrypted JSON fields.
          *
-         * @param json JSON object containing serialized fields.
-         * @return Parsed instance constructed from the JSON data.
+         * @param json Stored JSON object with the plan fields.
+         * @return Plan rebuilt from the stored JSON object.
          */
         fun fromJson(json: JSONObject): SafetyPlan {
             val decoded = json.decodeJsonObject<SafetyPlan>()
@@ -592,12 +590,6 @@ internal data class SafetyPlan(
 
 /**
  * Never discard a draft because another device or staff member changed the same section.
- *
- * @param current Current supplied to [mergeSafetyPlan].
- * @param sent Sent supplied to [mergeSafetyPlan].
- * @param remote Remote supplied to [mergeSafetyPlan].
- * @param ownerEditing Whether to apply owner editing.
- * @return The resulting [SafetyPlan] for merge safety plan.
  */
 internal fun mergeSafetyPlan(
     current: SafetyPlan,
@@ -609,7 +601,7 @@ internal fun mergeSafetyPlan(
         val cloud = remote.fields[key] ?: return@mapValues local
         val checklistMerge = if (local.mutationId != null && local.revision < cloud.revision)
             mergeSafetyChecklist(local.baseValue, local.value, cloud.value) else null
-        // Chooses the newer safety-plan value when phone and cloud edits differ.
+        // Chooses the newer safety plan value when phone and cloud edits differ.
         when {
             cloud.revision < local.revision -> local
             local.mutationId == null -> cloud.copy(mutationId = null)
@@ -670,9 +662,7 @@ internal fun mergeSafetyPlan(
  * Keeps an optimistic on-screen draft above intermediate listener echoes until its latest mutation is acknowledged.
  *
  * @param visible Whether the UI component should be visible, or null when not provided.
- * @param stored Stored supplied to [mergeVisibleSafetyPlan].
- * @param actorUid Firebase UID of the account performing the action.
- * @return The resulting [SafetyPlan] for merge visible safety plan.
+ * @param actorUid Account that requested the merge. The merge does not use it.
  */
 internal fun mergeVisibleSafetyPlan(
     visible: SafetyPlan?,
@@ -685,11 +675,7 @@ internal fun mergeVisibleSafetyPlan(
 /**
  * Gives the safety plan the safety fields with defaults it needs.
  *
- * @receiver The safety-plan field to update.
- * @param value Input value to store, parse, or format.
- * @param activeWriterId Active writer ID supplied to [edit].
- * @param activeWriterUid Active writer user ID supplied to [edit].
- * @return The resulting [SafetyField] instance.
+ * @receiver The safety plan field to update.
  */
 internal fun SafetyField.edit(
     value: String,
@@ -713,9 +699,9 @@ internal fun SafetyField.edit(
 /**
  * Upgrade only untouched local placeholders. User-cleared checklists, drafts and remote revisions remain intact.
  *
- * @param existing Key-value mapping of existing entries.
- * @param defaults Key-value mapping of defaults entries.
- * @return Map containing the resulting safety fields with defaults entries.
+ * @param existing Key value mapping of existing entries.
+ * @param defaults Default values for fields missing from the existing set.
+ * @return Field map with missing defaults filled in.
  */
 internal fun safetyFieldsWithDefaults(
     existing: Map<String, SafetyField>,
@@ -763,18 +749,14 @@ interface DocumentIndexDataSource {
     /**
      * Reads the document index data source.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [IndexedDocuments] instance.
+     * @param uid Account whose document index is read.
      */
     fun read(uid: String): IndexedDocuments
     /**
      * Computes replace.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documents Collection of documents values to process.
-     * @param syncedAt Synced at supplied to [replace].
-     * @param preferredDeviceKey Current device wrapper key to prioritize if device keys are capped.
-     * @return The resulting [IndexedDocuments] instance.
+     * @param uid Account whose document index is replaced.
+     * @param preferredDeviceKey Device wrapper key kept first when device keys are capped.
      */
     fun replace(
         uid: String,
@@ -785,27 +767,26 @@ interface DocumentIndexDataSource {
     /**
      * Removes the document index data source.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documentId Unique identifier of the safety document.
+     * @param uid Account whose indexed document is removed.
+     * @param documentId ID of the indexed document to remove.
      */
     fun remove(uid: String, documentId: String)
     /**
      * Purges the document index data source.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose document index is cleared.
      */
     fun purge(uid: String)
 }
 
-/** Keystore-encrypted, account-scoped metadata index; bulk ciphertext is stored separately. */
+/** Keystore encrypted, account scoped metadata index. Bulk ciphertext is stored separately. */
 class DocumentIndexStore(private val vault: JsonVault) : DocumentIndexDataSource {
     constructor(context: Context) : this(EncryptedVault(context.applicationContext, "document-index"))
 
     /**
      * Reads the document index store.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [IndexedDocuments] instance.
+     * @param uid Account whose document index is read.
      */
     override fun read(uid: String): IndexedDocuments {
         requireIdentity(uid)
@@ -821,11 +802,8 @@ class DocumentIndexStore(private val vault: JsonVault) : DocumentIndexDataSource
     /**
      * Computes replace.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documents Collection of documents values to process.
-     * @param syncedAt Synced at supplied to [replace].
-     * @param preferredDeviceKey Current device wrapper key to prioritize if device keys are capped.
-     * @return The resulting [IndexedDocuments] instance.
+     * @param uid Account whose document index is replaced.
+     * @param preferredDeviceKey Device wrapper key kept first when device keys are capped.
      */
     override fun replace(
         uid: String,
@@ -854,8 +832,8 @@ class DocumentIndexStore(private val vault: JsonVault) : DocumentIndexDataSource
     /**
      * Removes the document index store.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documentId Unique identifier of the safety document.
+     * @param uid Account whose indexed document is removed.
+     * @param documentId ID of the indexed document to remove.
      */
     override fun remove(uid: String, documentId: String) {
         requireIdentity(uid, documentId)
@@ -867,7 +845,7 @@ class DocumentIndexStore(private val vault: JsonVault) : DocumentIndexDataSource
     /**
      * Purges the document index store.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose document index is cleared.
      */
     override fun purge(uid: String) {
         requireIdentity(uid)
@@ -878,7 +856,7 @@ class DocumentIndexStore(private val vault: JsonVault) : DocumentIndexDataSource
     /**
      * Returns the safe root.
      *
-     * @return JSON object representing safe root.
+     * @return Serialized JSON object for safe root.
      */
     private fun safeRoot(): JSONObject = try { vault.read() } catch (_: Exception) {
         vault.clear()
@@ -896,9 +874,9 @@ class DocumentIndexStore(private val vault: JsonVault) : DocumentIndexDataSource
  * Converts safety document into index JSON.
  *
  * @receiver The document whose index metadata or sharing scope is read.
- * @param viewerUid Firebase UID of the viewing account.
- * @param preferredDeviceKey Current device wrapper key to prioritize if device keys are capped.
- * @return JSON object representing to index JSON.
+ * @param viewerUid Account viewing the document when the index entry is written.
+ * @param preferredDeviceKey Device wrapper key kept first when device keys are capped.
+ * @return Serialized JSON object for to index JSON.
  */
 private fun SafetyDocument.toIndexJson(
     viewerUid: String,
@@ -955,9 +933,7 @@ private fun SafetyDocument.toIndexJson(
  * Converts JSON object into document.
  *
  * @receiver The JSON object containing the stored fields.
- * @param viewerUid Firebase UID of the viewing account.
- * @param id ID supplied to [toDocument].
- * @return The resulting [SafetyDocument] for to document.
+ * @param viewerUid Account viewing the document, used for access checks.
  */
 private fun JSONObject.toDocument(viewerUid: String, id: String): SafetyDocument {
     requireIdentity(viewerUid, id)

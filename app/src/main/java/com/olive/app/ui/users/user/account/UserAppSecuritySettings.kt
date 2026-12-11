@@ -1,4 +1,4 @@
-// Safe-app users: lets users change PIN and device-lock options.
+// Lets users change PIN and device lock options.
 package com.olive.app.ui.users.user.account
 
 
@@ -112,12 +112,12 @@ internal fun SafeEntrySetup(session: SessionViewModel) {
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge
             )
-            // Use the same full-width outlined controls as the other onboarding choices.
+            // Use the same full width outlined controls as the other onboarding choices.
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val colors = MaterialTheme.colorScheme
                 listOf(true, false).forEach { answer ->
                     val chosen = knowsPin == answer
-                    // The entire answer is one radio item; the painted radio has no separate spoken node.
+                    // The entire answer is one radio item. The painted radio has no separate spoken node.
                     Surface(
                         shape = ButtonDefaults.outlinedShape,
                         color = if (chosen) colors.primary else ElevatedPaper,
@@ -215,14 +215,14 @@ internal fun SafeEntrySetup(session: SessionViewModel) {
  * Draws the device lock prompt for the user safe app.
  *
  * @param session Shared session view model owning application state and actions.
- * @param onUseBackupPin Callback invoked when use backup PIN changes or occurs.
+ * @param onUseBackupPin Called when the user chooses to unlock with the backup PIN.
  */
 @Composable
 internal fun DeviceLockPrompt(
     session: SessionViewModel,
     onUseBackupPin: (() -> Unit)? = null,
 ) {
-    // Rechecks Android device-lock support when the security screen returns.
+    // Rechecks Android device lock support when the security screen returns.
     LaunchedEffect(Unit) { session.account.authenticateDeviceLock() }
     FormColumn {
         Heading(
@@ -304,7 +304,7 @@ internal class SafeEntryPinDraft {
 }
 
 /**
- * Both methods may be configured; only the preferred method appears on a normal trigger.
+ * Both methods may be configured. Only the preferred method appears on a normal trigger.
  *
  * @param session Shared session view model owning application state and actions.
  */
@@ -313,8 +313,6 @@ internal fun SafeEntryMethodSettings(session: SessionViewModel) {
     var pendingMethod by remember { mutableStateOf<SafeEntryMethod?>(null) }
     /**
      * Selects the target.
-     *
-     * @param method Method supplied to [select].
      */
     fun select(method: SafeEntryMethod) {
         if (session.account.hasAppPin &&
@@ -398,7 +396,6 @@ internal fun SafeEntryMethodSettings(session: SessionViewModel) {
  * Composes the safe entry PIN settings UI element.
  *
  * @param session Shared session view model owning application state and actions.
- * @param draft Draft supplied to [SafeEntryPinSettings].
  */
 @Composable
 internal fun SafeEntryPinSettings(session: SessionViewModel, draft: SafeEntryPinDraft) = with(draft) {
@@ -507,7 +504,7 @@ internal fun SafeEntryPinSettings(session: SessionViewModel, draft: SafeEntryPin
 }
 
 /**
- * UI sizing/text: this back action keeps Material button sizing and localized text rather than a custom fixed size.
+ * UI sizing/text, this back action keeps Material button sizing and localized text rather than a custom fixed size.
  *
  * @param session Shared session view model owning application state and actions.
  */
@@ -523,10 +520,10 @@ internal fun SafeBack(session: SessionViewModel) {
 }
 
 /**
- * Trusted people can be added or cleaned up here, but the app never auto-calls or auto-messages them. UI sizing/text: contact cards use 16dp padding and Material title text; edits stay in shared full-width fields.
+ * Trusted people can be added or cleaned up here, but the app never auto-calls or auto-messages them. UI sizing/text, contact cards use 16dp padding and Material title text. Edits stay in shared full width fields.
  *
  * @param session Shared session view model owning application state and actions.
- * @param profile Account profile details.
+ * @param profile Profile whose trusted contacts are edited.
  */
 @Composable
 internal fun ContactEditor(session: SessionViewModel, profile: UserProfile) {
@@ -736,10 +733,10 @@ internal fun ContactEditor(session: SessionViewModel, profile: UserProfile) {
 }
 
 /**
- * Edit the private profile, safe-entry methods and authenticated trigger settings. UI sizing/text: settings reuse shared form spacing and Material titleLarge section headings so translated labels can wrap.
+ * Edit the private profile, safe-entry methods and authenticated trigger settings. UI sizing/text, settings reuse shared form spacing and Material titleLarge section headings so translated labels can wrap.
  *
  * @param session Shared session view model owning application state and actions.
- * @param profile Account profile details.
+ * @param profile Profile whose private details are edited.
  */
 @Composable
 internal fun SafeProfileScreen(session: SessionViewModel, profile: UserProfile) {
@@ -779,7 +776,7 @@ internal fun SafeProfileScreen(session: SessionViewModel, profile: UserProfile) 
             add(
                 uiText(R.string.region_city_state) to profile.region
             )
-            // Only users choose a discreet cover; other roles open their workspace directly.
+            // Only users choose a discreet cover. Other roles open their workspace directly.
             if (profile.role == AccountRole.USER) {
                 add(uiText(R.string.cover_app) to profile.coverType.localizedTitle(uiText))
                 add(

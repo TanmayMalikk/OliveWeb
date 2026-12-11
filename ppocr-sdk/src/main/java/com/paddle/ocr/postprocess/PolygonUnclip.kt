@@ -32,7 +32,7 @@ internal object PolygonUnclip {
     /**
      * Expands the polygon unclip.
      *
-     * @param points Collection of points values to process.
+     * @param points Closed polygon vertices to expand.
      * @param unclipRatio Unclip ratio supplied to [unclip].
      * @return List of resulting unclip items.
      */
@@ -84,7 +84,7 @@ internal object PolygonUnclip {
     /**
      * Appends round join.
      *
-     * @param output Output stream or target receiving processed data.
+     * @param output Vertex list that receives the arc points.
      * @param center Center supplied to [appendRoundJoin].
      * @param fromNormal From normal supplied to [appendRoundJoin].
      * @param toNormal To normal supplied to [appendRoundJoin].
@@ -136,7 +136,7 @@ internal object PolygonUnclip {
     /**
      * Appends point.
      *
-     * @param output Output stream or target receiving processed data.
+     * @param output Vertex list that receives the new point.
      * @param point Point supplied to [appendPoint].
      */
     private fun appendPoint(output: MutableList<Point>, point: Point) {
@@ -149,7 +149,7 @@ internal object PolygonUnclip {
     /**
      * Computes signed area.
      *
-     * @param points Collection of points values to process.
+     * @param points Polygon vertices in order.
      * @return The computed signed area numeric value.
      */
     private fun signedArea(points: List<Point>): Double {
@@ -165,7 +165,7 @@ internal object PolygonUnclip {
     /**
      * Computes perimeter.
      *
-     * @param points Collection of points values to process.
+     * @param points Polygon vertices, treated as closed.
      * @return The computed perimeter numeric value.
      */
     private fun perimeter(points: List<Point>): Double {

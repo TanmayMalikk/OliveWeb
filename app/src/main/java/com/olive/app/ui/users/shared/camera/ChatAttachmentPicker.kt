@@ -1,4 +1,4 @@
-// All safe-app roles: lets chat participants choose a photo, video, or document.
+// All safe app roles, lets chat participants choose a photo, video, or document.
 package com.olive.app.ui.users.shared.camera
 
 import com.olive.app.ui.shared.OliveIconButton as IconButton
@@ -68,7 +68,7 @@ internal fun AttachmentPicker(
     val sheetTitle = if (selectedCategory == null) stringResource(R.string.share_attachment) else stringResource(
         R.string.select_attachment_category,
         stringResource(
-            //TODO: This when branch is unreachable
+            //TODO. This when branch is unreachable
 
             // Opens the selected photo, video, document, or camera source.
             when (selectedCategory) {
@@ -127,7 +127,7 @@ internal fun AttachmentPicker(
             }
             HorizontalDivider()
 
-            // STEP 1: Show Categories
+            // STEP 1. Show Categories
             if (selectedCategory == null) {
                 ListItem(
                     content = { Text(stringResource(R.string.private_notes)) },

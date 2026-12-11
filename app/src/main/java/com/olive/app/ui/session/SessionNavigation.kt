@@ -1,4 +1,4 @@
-// Signed-in users: moves between cover, login, and safe-app screens.
+// Moves between cover, login, and safe app screens.
 package com.olive.app.ui.session
 
 import com.olive.app.ui.users.shared.navigation.*
@@ -28,12 +28,10 @@ import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 
 
-// Owns navigation history and background locking; quick exit clears PIN authorization and invalidates pending operations.
+// Owns navigation history and background locking. Quick exit clears PIN authorization and invalidates pending operations.
 internal class SessionNavigation(private val runtime: SessionRuntime) {
     /**
      * Opens a Safe App screen and remembers where Back should return.
-     *
-     * @param value Input value to store, parse, or format.
      */
     fun openScreen(value: SessionScreen) {
         with(runtime) {
@@ -175,9 +173,7 @@ internal class SessionNavigation(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Session navigation: Opens the requested screen.
-     *
-     * @param value Input value to store, parse, or format.
+     * Session navigation. Opens the requested screen.
      */
     fun navigate(value: SafePage) {
         with(runtime) {
@@ -209,7 +205,7 @@ internal class SessionNavigation(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Activates the live in-app walkthrough coachmark at [stepId] and opens [tourPage].
+     * Activates the live in app walkthrough coachmark at [stepId] and opens [tourPage].
      *
      * @param stepId Walkthrough step identifier to display.
      * @param tourPage Destination safe page containing the live target controls.
@@ -225,14 +221,14 @@ internal class SessionNavigation(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Dismisses the active in-app walkthrough coachmark without leaving the current safe page.
+     * Dismisses the active in app walkthrough coachmark without leaving the current safe page.
      */
     fun dismissWalkthroughTour() {
         runtime.state.walkthroughTourStepId = null
     }
 
     /**
-     * Completes the live in-app walkthrough and returns cleanly to Safe App Home.
+     * Completes the live in app walkthrough and returns cleanly to Safe App Home.
      */
     fun completeWalkthroughTour() {
         with(runtime) {
@@ -249,14 +245,14 @@ internal class SessionNavigation(private val runtime: SessionRuntime) {
     }
 }
 
-// Signed-in users: stores the selected discreet cover.
+// Stores the selected discreet cover.
 
-// Owns account-scoped cover persistence.
+// Owns account scoped cover persistence.
 internal class SessionCoverState(private val runtime: SessionRuntime) {
     /**
-     * Loads the signed-in account's saved news state.
+     * Loads the signed in account's saved news state.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid UID of the account whose saved news state is loaded.
      */
     suspend fun restoreCoverData(uid: String) {
         with(runtime) {
@@ -302,7 +298,7 @@ internal class SessionCoverState(private val runtime: SessionRuntime) {
     }
 }
 
-// Users and staff: manages support tickets separately from safety-plan consultations.
+// Manages support tickets separately from safety plan consultations.
 
 internal data class StaffSupportUiState(
     val requested: Boolean = false,
@@ -325,9 +321,9 @@ internal class StaffSupportController(
     private var uiStateSnapshot by mutableStateOf(uiStateFlow.value)
 
     /**
-     * Atomically updates the UI state flow and updates the local state snapshot.
+     * Replaces the UI state flow value and the local state snapshot together.
      *
-     * @param transform State reducer transforming current state.
+     * @param transform Function that computes the new state from the current one.
      */
     private inline fun updateUiState(transform: (StaffSupportUiState) -> StaffSupportUiState) {
         uiStateSnapshot = uiStateFlow.updateAndGet(transform)
@@ -366,9 +362,7 @@ internal class StaffSupportController(
     fun cancelRequest() = updateRequest(cancel = true)
 
     /**
-     * Keep the current account's ticket on screen; responses from a previous account are ignored.
-     *
-     * @param cancel Whether to apply cancel.
+     * Keep the current account's ticket on screen. Responses from a previous account are ignored.
      */
     private fun updateRequest(cancel: Boolean) {
         if (saving > 0) return
@@ -419,9 +413,9 @@ internal class StaffSupportController(
     }
 
     /**
-     * Staff support controller: Requests admin.
+     * Staff support controller. Requests admin.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
+     * @param conversationId Identifier of the support conversation to request admin help for.
      */
     fun requestAdmin(conversationId: String) {
         if (runtime.localMode || runtime.state.accountRole != AccountRole.STAFF || conversationId.isBlank()) return
@@ -444,8 +438,7 @@ internal class StaffSupportController(
     /**
      * Adds an accepted personal contact to the open chat after the server checks both accounts.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param participantUid Participant user ID supplied to [addParticipant].
+     * @param conversationId Identifier of the open chat that receives the contact.
      * @param onAdded Runs after the server confirms the addition for the same account.
      */
     fun addParticipant(conversationId: String, participantUid: String, onAdded: () -> Unit = {}) {
@@ -475,10 +468,9 @@ internal class StaffSupportController(
     }
 
     /**
-     * Removes a member from a group after the server verifies group ownership and the two-person minimum.
+     * Removes a member from a group after the server verifies group ownership and the two person minimum.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param participantUid Participant user ID supplied to [removeParticipant].
+     * @param conversationId Identifier of the group chat to remove the member from.
      */
     fun removeParticipant(conversationId: String, participantUid: String) {
         if (runtime.localMode || conversationId.isBlank() || participantUid.isBlank() || saving > 0) return
@@ -502,7 +494,7 @@ internal class StaffSupportController(
     }
 
     /**
-     * Any personal member can leave a group; the owner role is transferred server-side.
+     * Any personal member can leave a group. The owner role is transferred server side.
      *
      * @param conversationId Unique identifier of the group conversation to leave.
      * @param onLeft Callback invoked after successfully leaving the group on the active account.
@@ -533,10 +525,10 @@ internal class StaffSupportController(
     }
 
     /**
-     * Creates a new support chat from an existing user and safe-contact conversation.
+     * Creates a new support chat from an existing user and safe contact conversation.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param onCreated Callback invoked when created changes or occurs.
+     * @param conversationId Identifier of the existing chat used as the source.
+     * @param onCreated Called when created is triggered.
      */
     fun requestStaffForConversation(conversationId: String, onCreated: (String) -> Unit) {
         if (conversationId.isBlank() || saving > 0 ||
@@ -577,11 +569,10 @@ internal class StaffSupportController(
     }
 
     /**
-     * Staff support controller: Closes the active feature.
+     * Staff support controller. Closes the active feature.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param planCompleted Whether to apply plan completed.
-     * @param onClosed Callback invoked when closed changes or occurs.
+     * @param conversationId Identifier of the support chat to close.
+     * @param onClosed Called when closed is triggered.
      */
     fun close(conversationId: String, planCompleted: Boolean = false, onClosed: () -> Unit = {}) {
         if (runtime.localMode ||
@@ -617,14 +608,14 @@ internal class StaffSupportController(
     }
 }
 
-// Signed-in users: sends and accepts friend requests.
+// Sends and accepts friend requests.
 
 // Searches the directory and manages friend requests.
 internal class FriendActions(private val runtime: SessionRuntime) {
     /**
-     * Finds users for the signed-in session.
+     * Finds users for the signed in session.
      *
-     * @param query Search query string entered by the user.
+     * @param query Name or text the user searched for.
      */
     fun searchUsers(query: String) {
         with(runtime) {
@@ -644,8 +635,7 @@ internal class FriendActions(private val runtime: SessionRuntime) {
     /**
      * Loads the current friend relationship before changing it.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [FriendRelationship] for relationship for.
+     * @param uid UID of the user whose friend relationship is loaded.
      */
     fun relationshipFor(uid: String): FriendRelationship {
         with(runtime) {
@@ -662,8 +652,6 @@ internal class FriendActions(private val runtime: SessionRuntime) {
 
     /**
      * Sends a request to the selected directory account and refreshes the social list on success.
-     *
-     * @param user User supplied to [sendFriendRequest].
      */
     fun sendFriendRequest(user: DirectoryUser) {
         with(runtime) {
@@ -678,9 +666,7 @@ internal class FriendActions(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Session friend actions: Accepts friend request. It runs the repository request through the shared messaging error handler.
-     *
-     * @param request Request supplied to [acceptFriendRequest].
+     * Session friend actions. Accepts friend request. It runs the repository request through the shared messaging error handler.
      */
     fun acceptFriendRequest(request: FriendRequest) {
         with(runtime) {
@@ -695,9 +681,7 @@ internal class FriendActions(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Session friend actions: Declines friend request. It runs the repository request through the shared messaging error handler.
-     *
-     * @param request Request supplied to [declineFriendRequest].
+     * Session friend actions. Declines friend request. It runs the repository request through the shared messaging error handler.
      */
     fun declineFriendRequest(request: FriendRequest) {
         with(runtime) {
@@ -709,8 +693,6 @@ internal class FriendActions(private val runtime: SessionRuntime) {
 
     /**
      * Cancels friend request.
-     *
-     * @param request Request supplied to [cancelFriendRequest].
      */
     fun cancelFriendRequest(request: FriendRequest) {
         with(runtime) {
@@ -723,7 +705,7 @@ internal class FriendActions(private val runtime: SessionRuntime) {
     /**
      * Creates or opens a direct message after confirming the friend relationship.
      *
-     * @param friend Friend relationship record.
+     * @param friend Friend relationship used to open the direct message.
      */
     fun startConversation(friend: Friend) {
         with(runtime) {

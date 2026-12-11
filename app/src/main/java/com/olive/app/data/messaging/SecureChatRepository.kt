@@ -1,4 +1,4 @@
-// All chat roles: stores encrypted chats between allowed participants.
+// Stores encrypted chats between allowed participants.
 package com.olive.app.data.messaging
 
 import com.olive.app.data.network.cloudStringMap
@@ -45,12 +45,12 @@ class SecureChatRepository(
     /**
      * Starts observing key changes.
      *
-     * @param conversation Conversation metadata including participants and ticket status.
-     * @param uid Firebase UID of the target user account.
+     * @param conversation Conversation whose member keys and devices are watched.
+     * @param uid Account whose device key is watched.
      * @param onKey Callback invoked with the document path and key fingerprint when a key changes.
      * @param onDevices Callback invoked with the user document path and active device key fingerprint.
      * @param fingerprint Callback invoked with the latest combined conversation key fingerprint string.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @return Chat subscription that removes all key listeners when closed.
      */
     internal fun observeKeyChanges(
         conversation: ChatConversation,
@@ -86,9 +86,8 @@ class SecureChatRepository(
     /**
      * Reads established keys directly after confirming current membership on the server.
      *
-     * @param conversation Conversation metadata including participants and ticket status.
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [UnwrappedKeyEnvelope], or `null` if unavailable.
+     * @param conversation Conversation whose room key is unwrapped.
+     * @param uid Account whose room key envelope is unwrapped.
      */
     internal suspend fun readyRoomKey(conversation: ChatConversation, uid: String): KeyManager.UnwrappedKeyEnvelope? {
         val snapshot = firestore.collection("conversations").document(conversation.id).get(Source.SERVER).await()
@@ -111,10 +110,8 @@ class SecureChatRepository(
     /**
      * Opens the copy of an existing room key that was encrypted for this account.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param currentUid Current user ID supplied to [existingRoomKey].
-     * @param accountKeyset Unlocked account keyset when available for account-wrapped keys.
-     * @return The resulting [SecretKey], or `null` if unavailable.
+     * @param conversationId Conversation whose room key is opened.
+     * @param accountKeyset Unlocked account keyset when available for account wrapped keys.
      */
     internal suspend fun existingRoomKey(
         conversationId: String,
@@ -127,9 +124,9 @@ class SecureChatRepository(
     /**
      * Reports whether [conversationId] currently stores an account-recovery room key for [currentUid].
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
+     * @param conversationId Conversation whose account room-key copy is checked.
      * @param currentUid Current user ID checked against participants and `accountRoomKeys`.
-     * @return True when an account-wrapped room key copy exists for [currentUid].
+     * @return True when an account wrapped room key copy exists for [currentUid].
      */
     internal suspend fun hasAccountRoomKey(conversationId: String, currentUid: String): Boolean {
         val ref = firestore.collection("conversations").document(conversationId)
@@ -148,10 +145,10 @@ class SecureChatRepository(
     }
 
     /**
-     * Wraps [roomKey] for only the signed-in device using its verified directory registration and persists `deviceKeys`.
+     * Wraps [roomKey] for only the signed in device using its verified directory registration and persists `deviceKeys`.
      *
      * @param conversation Conversation metadata including participants and usernames.
-     * @param currentUid Signed-in user ID owning this device envelope.
+     * @param currentUid Signed in user ID owning this device envelope.
      * @param roomKey Decrypted symmetric room key to wrap for the current device.
      * @return Persisted wrapped key Base64 string, or `null` if this device is not registered.
      */
@@ -179,9 +176,7 @@ class SecureChatRepository(
     /**
      * Returns a verified envelope for protected offline retention.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param currentUid Current user ID supplied to [wrappedRoomKey].
-     * @return The resulting wrapped room key string, or `null` when unavailable.
+     * @param conversationId Conversation whose wrapped room key is returned.
      */
     suspend fun wrappedRoomKey(conversationId: String, currentUid: String): String? {
         return roomKeyAccess(conversationId, currentUid, Source.SERVER)?.wrappedKeyBase64
@@ -190,11 +185,9 @@ class SecureChatRepository(
     /**
      * Tries the device envelope first, then the same account's recovery envelope.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param currentUid Current user ID supplied to [roomKeyAccess].
-     * @param source Source input or object to read from.
+     * @param conversationId Conversation whose room key is needed.
+     * @param source Where the conversation and device key are read from.
      * @param accountKeyset The unlocked account keyset used to unwrap the content key.
-     * @return The resulting [UnwrappedKeyEnvelope], or `null` if unavailable.
      */
     private suspend fun roomKeyAccess(
         conversationId: String,
@@ -221,10 +214,8 @@ class SecureChatRepository(
     /**
      * Creates or unwraps the encrypted room key required before this participant can read messages.
      *
-     * @param conversation Conversation metadata including participants and ticket status.
-     * @param currentUid Current user ID supplied to [ensureRoomKey].
-     * @param participantPublicKeys Key-value mapping of participant public keys entries.
-     * @return The resulting [SecretKey] for ensure room key.
+     * @param conversation Conversation that needs a room key.
+     * @param participantPublicKeys Key value mapping of participant public keys entries.
      */
     suspend fun ensureRoomKey(
         conversation: ChatConversation, currentUid: String,
@@ -303,10 +294,9 @@ class SecureChatRepository(
     }
 
     /**
-     * Secure messaging: gives each registered phone or browser its own wrapped copy of the room key.
+     * Secure messaging, gives each registered phone or browser its own wrapped copy of the room key.
      *
-     * @param conversation Conversation metadata including participants and ticket status.
-     * @param roomKey Room key supplied to [shareWithRegisteredDevices].
+     * @param conversation Conversation whose room key is shared with registered devices.
      */
     suspend fun shareWithRegisteredDevices(
         conversation: ChatConversation,
@@ -360,7 +350,7 @@ class SecureChatRepository(
     /**
      * Publishes optional account-recovery copies without requiring every chat role to enroll first.
      *
-     * @param conversation The chat and its current participants.
+     * @param conversation Conversation whose recovery copies are published.
      * @param roomKey The conversation's symmetric encryption key.
      */
     private suspend fun shareWithRecoverableAccounts(
@@ -413,10 +403,8 @@ class SecureChatRepository(
     /**
      * Encrypts and sends one chat message to every current participant.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param sender Sender supplied to [send].
-     * @param text Text string to display, parse, or send.
-     * @param roomKey Room key supplied to [send].
+     * @param conversationId Conversation that receives the message.
+     * @param text Plain message text to encrypt and send.
      */
     suspend fun send(
         conversationId: String,
@@ -429,8 +417,6 @@ class SecureChatRepository(
 
     /**
      * Sends a previously encrypted outbox record using its deterministic idempotency key.
-     *
-     * @param outgoing Outgoing supplied to [deliver].
      */
     suspend fun deliver(outgoing: OutgoingMessage) {
         val conversation = firestore.collection("conversations").document(outgoing.conversationId)
@@ -467,12 +453,11 @@ class SecureChatRepository(
     /**
      * Streams encrypted chat records and decrypts each message with the active room key.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param roomKey Room key supplied to [observeMessages].
-     * @param onUpdate Callback invoked when updated data is available.
-     * @param onError Callback invoked when an error occurs.
-     * @param onServerCiphertext Callback invoked when server ciphertext changes or occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param conversationId Conversation whose messages are streamed.
+     * @param onUpdate Receives the decrypted message list after each update.
+     * @param onError Receives a readable message when streaming fails.
+     * @param onServerCiphertext Called when server ciphertext is triggered.
+     * @return Chat subscription that stops message listeners and decryption when closed.
      */
     fun observeMessages(
         conversationId: String, roomKey: SecretKey, onUpdate: (List<ChatMessage>) -> Unit,
@@ -526,10 +511,6 @@ class SecureChatRepository(
 
     /**
      * Authenticates ciphertext before any message is exposed to the UI.
-     *
-     * @param messages Collection of messages values to process.
-     * @param roomKey Room key supplied to [decryptMessages].
-     * @return List of resulting decrypt messages items.
      */
     fun decryptMessages(messages: List<EncryptedChatMessage>, roomKey: SecretKey): List<ChatMessage> =
         messages.map { message ->
@@ -547,9 +528,8 @@ class SecureChatRepository(
     /**
      * Removes from secure messaging.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param message Chat message or remote payload.
-     * @param currentUid Current user ID supplied to [unsend].
+     * @param conversationId Conversation that contains the message.
+     * @param message Message to unsend, sent by the current account.
      */
     suspend fun unsend(conversationId: String, message: ChatMessage, currentUid: String) {
         require(message.senderUid == currentUid && !message.unsent)
@@ -576,13 +556,12 @@ class SecureChatRepository(
      * Loads and unwraps the room key used to decrypt this conversation.
      *
      * @receiver The Firestore conversation document containing wrapped keys or public keys.
-     * @return The resulting room keys.
      */
     private fun DocumentSnapshot.roomKeys() =
         get("roomKeys").cloudStringMap()
 
     /**
-     * Reads and parses account-keyset wrapped room keys from the conversation document.
+     * Reads and parses account keyset wrapped room keys from the conversation document.
      *
      * @receiver The Firestore conversation document containing wrapped keys or public keys.
      * @return The room key wrappers indexed by account UID.
@@ -598,7 +577,6 @@ class SecureChatRepository(
      * Loads each participant's public key before sharing a room key.
      *
      * @receiver The Firestore conversation document containing wrapped keys or public keys.
-     * @return The resulting participant public keys.
      */
     private fun DocumentSnapshot.participantPublicKeys() =
         get("participantPublicKeys").cloudStringMap()
@@ -608,10 +586,6 @@ class SecureChatRepository(
  * Computes existing message matches.
  *
  * @param senderUid Firebase UID of the sending account, or null when not provided.
- * @param ciphertext Optional ciphertext supplied to [existingMessageMatches].
- * @param clientSentAt Optional client sent at supplied to [existingMessageMatches].
- * @param outgoing Outgoing supplied to [existingMessageMatches].
- * @return The resulting existing message matches.
  */
 internal fun existingMessageMatches(
     senderUid: String?,
@@ -622,19 +596,19 @@ internal fun existingMessageMatches(
         ciphertext == outgoing.ciphertext &&
         clientSentAt == outgoing.clientSentAt
 
-// All chat roles: retains only encrypted chat material for offline cold starts.
+// Retains only encrypted chat material for offline cold starts.
 
 internal interface ChatCacheVault {
     /**
      * Reads the chat cache vault.
      *
-     * @return JSON object representing read.
+     * @return Decrypted chat cache JSON root.
      */
     fun read(): JSONObject
     /**
      * Updates the chat cache vault.
      *
-     * @param change Action or callback executed for change.
+     * @param change Transformation applied to the decrypted cache JSON.
      */
     fun update(change: (JSONObject) -> Unit)
 }
@@ -643,21 +617,19 @@ private class EncryptedChatCacheVault(context: Context) : ChatCacheVault {
     private val vault = EncryptedVault(context, "chat-cache")
     /**
      * Reads the encrypted chat cache vault.
-     *
-     * @return The resulting read.
      */
     override fun read() = vault.read()
     /**
      * Updates the encrypted chat cache vault.
      *
-     * @param change Action or callback executed for change.
+     * @param change Transformation applied to the decrypted cache JSON.
      */
     override fun update(change: (JSONObject) -> Unit) = vault.update(change)
 }
 
 class ChatCacheException(message: String) : IllegalStateException(message)
 
-/** Account-isolated encrypted index, wrapped room keys, and ciphertext message cache. */
+/** Account isolated encrypted index, wrapped room keys, and ciphertext message cache. */
 class ChatCacheStore internal constructor(
     private val vault: ChatCacheVault,
     private val maxAccountBytes: Int = MAX_ACCOUNT_BYTES,
@@ -667,8 +639,7 @@ class ChatCacheStore internal constructor(
     /**
      * Computes conversations.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @return List of resulting conversations items.
+     * @param ownerUid Account whose cached conversations are returned.
      */
     fun conversations(ownerUid: String): List<ChatConversation> {
         val entries = vault.read().optJSONObject(ACCOUNTS)?.optJSONObject(ownerUid)
@@ -683,11 +654,10 @@ class ChatCacheStore internal constructor(
     }
 
     /**
-     * A server-confirmed list is authoritative, so absent conversations and their keys are purged.
+     * A server confirmed list is authoritative, so absent conversations and their keys are purged.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param authoritative Collection of authoritative values to process.
-     * @param now Current epoch timestamp in milliseconds.
+     * @param ownerUid Account whose cached conversation index is replaced.
+     * @param now Time in milliseconds when the index was confirmed.
      */
     fun replaceIndex(ownerUid: String, authoritative: List<ChatConversation>, now: Long) {
         require(authoritative.all { ownerUid in it.participantIds })
@@ -710,12 +680,9 @@ class ChatCacheStore internal constructor(
     /**
      * Saves access.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param conversation Conversation metadata including participants and ticket status.
-     * @param wrappedRoomKey Wrapped room key supplied to [saveAccess].
-     * @param deviceId Stable identifier for this device installation.
-     * @param validatedAt Validated at supplied to [saveAccess].
-     * @param requireIndexed Whether to apply require indexed.
+     * @param ownerUid Account that owns the cached access record.
+     * @param conversation Conversation whose access record is saved.
+     * @param deviceId Device whose wrapped room key is saved.
      */
     fun saveAccess(
         ownerUid: String,
@@ -747,10 +714,9 @@ class ChatCacheStore internal constructor(
     /**
      * Saves messages.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param messages Collection of messages values to process.
-     * @param now Current epoch timestamp in milliseconds.
+     * @param ownerUid Account that owns the cached messages.
+     * @param conversationId Conversation whose messages are cached.
+     * @param now Time in milliseconds when the messages were cached.
      */
     fun saveMessages(ownerUid: String, conversationId: String, messages: List<EncryptedChatMessage>, now: Long) {
         vault.update { root ->
@@ -767,11 +733,10 @@ class ChatCacheStore internal constructor(
     /**
      * Opens the chat cache store.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param deviceId Stable identifier for this device installation.
-     * @param now Current epoch timestamp in milliseconds.
-     * @return The resulting [CachedChatAccess] instance.
+     * @param ownerUid Account that owns the cached conversation.
+     * @param conversationId Conversation to open from the cache.
+     * @param deviceId Device whose cached room key is opened.
+     * @param now Current time in milliseconds for access checks.
      */
     fun open(ownerUid: String, conversationId: String, deviceId: String, now: Long): CachedChatAccess {
         val entry = vault.read().optJSONObject(ACCOUNTS)?.optJSONObject(ownerUid)
@@ -805,8 +770,8 @@ class ChatCacheStore internal constructor(
     /**
      * Removes the chat cache store.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param conversationId Unique identifier of the conversation or support ticket.
+     * @param ownerUid Account that owns the cached conversation.
+     * @param conversationId Conversation whose cache entry is deleted.
      */
     fun remove(ownerUid: String, conversationId: String) {
         vault.update { root ->
@@ -818,7 +783,7 @@ class ChatCacheStore internal constructor(
     /**
      * Purges the chat cache store.
      *
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param ownerUid Account whose cached chat data is deleted.
      */
     fun purge(ownerUid: String) {
         vault.update { root -> root.optJSONObject(ACCOUNTS)?.remove(ownerUid) }
@@ -827,16 +792,13 @@ class ChatCacheStore internal constructor(
     /**
      * Computes conversations.
      *
-     * @param account Account supplied to [conversations].
-     * @return JSON object representing conversations.
+     * @return Serialized JSON object for conversations.
      */
     private fun conversations(account: JSONObject): JSONObject =
         account.child(CONVERSATIONS)
 
     /**
      * Evicts the least recently used ciphertext first, then metadata only if the account is still oversized.
-     *
-     * @param account Account supplied to [trim].
      */
     private fun trim(account: JSONObject) {
         val entries = conversations(account)
@@ -855,9 +817,6 @@ class ChatCacheStore internal constructor(
 
     /**
      * Computes size of.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting size of.
      */
     private fun sizeOf(value: JSONObject) = value.toString().toByteArray(Charsets.UTF_8).size
 
@@ -876,7 +835,7 @@ class ChatCacheStore internal constructor(
     }
 }
 
-// All chat roles: defines friends, conversations, and message records.
+// Defines friends, conversations, and message records.
 
 data class DirectoryUser(val uid: String, val username: String, val publicKey: String = "")
 
@@ -891,7 +850,7 @@ data class FriendRequest(
 
 data class Friend(val friendshipId: String, val uid: String, val username: String)
 
-// A private note belongs only to the signed-in account on this device.
+// A private note belongs only to the signed in account on this device.
 data class PrivateContactNote(val uid: String, val username: String, val body: String)
 
 data class SocialSnapshot(
@@ -934,16 +893,12 @@ data class ChatConversation(
 ) {
     /**
      * Gives support staff an anonymous, stable label without exposing the user's account name.
-     *
-     * @return The resulting ticket number string.
      */
     fun ticketNumber(): String =
         if (ticketSequence >= 0L) "#$ticketSequence" else supportTicketNumber(id)
 
     /**
      * Keeps the header neutral until Firestore returns the real ticket number.
-     *
-     * @return The resulting ticket display name string.
      */
     fun ticketDisplayName(): String =
         (when {
@@ -954,11 +909,6 @@ data class ChatConversation(
 
     /**
      * Gives each personal participant a stable anonymous label inside organization support views. Chooses the private display name shown for this conversation.
-     *
-     * @param currentUid Current user ID supplied to [displayName].
-     * @param viewerRole Viewer role supplied to [displayName].
-     * @param anonymousStaffName Anonymous staff name supplied to [displayName].
-     * @return The resulting display name.
      */
     fun displayName(
         currentUid: String,
@@ -974,12 +924,6 @@ data class ChatConversation(
 
     /**
      * Personal accounts see why the anonymous Olive Staff conversation was opened.
-     *
-     * @param staffName Staff name supplied to [anonymousStaffDisplayName].
-     * @param consultationName Consultation name supplied to [anonymousStaffDisplayName].
-     * @param supportName Support name supplied to [anonymousStaffDisplayName].
-     * @param escalationName Escalation name supplied to [anonymousStaffDisplayName].
-     * @return The resulting anonymous staff display name string.
      */
     fun anonymousStaffDisplayName(
         staffName: String,
@@ -993,20 +937,15 @@ data class ChatConversation(
     /**
      * Personal accounts see a role label instead of an organization member's account name. suppressing unused since linter believes viewerRole is never used, It is.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return `true` if is chat admin, or `false` otherwise.
+     * @param uid Account to compare with the support admin.
+     * @return True when is chat admin.
      */
     fun isChatAdmin(uid: String): Boolean = type == "SUPPORT" && adminUid.isNotBlank() && uid == adminUid
 
     /**
      * Computes sender display name.
      *
-     * @param senderUid Firebase UID of the sending account.
-     * @param senderUsername Sender username supplied to [senderDisplayName].
-     * @param viewerRole Viewer role supplied to [senderDisplayName].
-     * @param anonymousStaffName Anonymous staff name supplied to [senderDisplayName].
-     * @param anonymousAdminName Anonymous admin name supplied to [senderDisplayName].
-     * @return The resulting sender display name.
+     * @param senderUid Account that sent the message.
      */
     fun senderDisplayName(
         senderUid: String,
@@ -1029,8 +968,7 @@ data class ChatConversation(
 /**
  * Builds the same short ticket label on every device from the unique support conversation ID.
  *
- * @param conversationId Unique identifier of the conversation or support ticket.
- * @return The resulting support ticket number string.
+ * @param conversationId Support conversation used to derive the ticket number.
  */
 internal fun supportTicketNumber(conversationId: String): String {
     val number = conversationId.hashCode().toUInt() % 1_000_000u

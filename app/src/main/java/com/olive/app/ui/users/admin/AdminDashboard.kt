@@ -1,4 +1,4 @@
-// Admins: shows admin tools, dashboard portal, and account totals.
+// Shows admin tools, dashboard portal, and account totals.
 package com.olive.app.ui.users.admin
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -67,8 +67,6 @@ internal fun AdminPortal(session: SessionViewModel) {
     }
     /**
      * Acknowledges the target.
-     *
-     * @param id ID supplied to [acknowledge].
      */
     fun acknowledge(id: String) {
         acknowledged = acknowledged + id
@@ -162,13 +160,13 @@ internal fun AdminPortal(session: SessionViewModel) {
  * Draws the admin workspace navigation and selected section.
  *
  * @param session Shared session view model owning application state and actions.
- * @param onAccounts Callback invoked when accounts changes or occurs.
- * @param onStaffManagement Callback invoked when staff management changes or occurs.
- * @param onSettings Callback invoked when settings changes or occurs.
- * @param onMap Callback invoked when map changes or occurs.
- * @param onSafetyPlans Callback invoked when safety plans changes or occurs.
- * @param onMessages Callback invoked when messages changes or occurs.
- * @param onEmergencies Callback invoked when emergencies changes or occurs.
+ * @param onAccounts Called when accounts is triggered.
+ * @param onStaffManagement Called when staff management is triggered.
+ * @param onSettings Called when the user opens organization settings.
+ * @param onMap Called when map is triggered.
+ * @param onSafetyPlans Called when safety plans is triggered.
+ * @param onMessages Called when messages is triggered.
+ * @param onEmergencies Called when emergencies is triggered.
  */
 @Composable
 private fun AdminDashboard(
@@ -273,8 +271,6 @@ private fun AdminDashboard(
 
 /**
  * Admin dashboard keeps open and closed support totals visible without opening the chat list.
- *
- * @param counts Counts supplied to [TicketCountGrid].
  */
 @Composable
 private fun TicketCountGrid(counts: AccountCounts) {
@@ -296,7 +292,6 @@ private fun TicketCountGrid(counts: AccountCounts) {
  * One ticket card reads as a single TalkBack item instead of separate count and label items.
  *
  * @param label Accessible label or display caption.
- * @param count Count supplied to [TicketCountCard].
  * @param modifier Compose modifier applied to the root layout.
  */
 @Composable
@@ -355,8 +350,6 @@ private fun StaffManagement(session: SessionViewModel, onBack: () -> Unit) {
 
 /**
  * A staff workload card summarizes plans and chats with completed counts kept beside their totals.
- *
- * @param account Account supplied to [StaffWorkloadCard].
  */
 @Composable
 private fun StaffWorkloadCard(account: AdminAccountSummary) {
@@ -394,9 +387,6 @@ private fun StaffWorkloadCard(account: AdminAccountSummary) {
  * Each workload row keeps its total and finished count together for quick comparison.
  *
  * @param label Accessible label or display caption.
- * @param total Total supplied to [WorkloadRow].
- * @param finished Finished supplied to [WorkloadRow].
- * @param finishedLabel Finished label supplied to [WorkloadRow].
  */
 @Composable
 private fun WorkloadRow(label: String, total: Int, finished: Int, finishedLabel: String) {

@@ -1,4 +1,4 @@
-// All safe-app roles: guides new safe-app users through account setup.
+// All safe app roles, guides new safe app users through account setup.
 package com.olive.app.ui.users.shared.onboarding
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -84,9 +84,7 @@ import com.olive.app.ui.shared.WalkthroughInWindowDialog
 /**
  * Requirement bullets begin neutral, then turn green or red as the user types.
  *
- * @param text Text string to display, parse, or send.
- * @param met Whether to apply met.
- * @param active Whether to apply active.
+ * @param text Requirement description shown in the bullet.
  */
 @Composable
 internal fun RequirementBullet(text: String, met: Boolean, active: Boolean) {
@@ -131,10 +129,7 @@ internal fun RequirementBullet(text: String, met: Boolean, active: Boolean) {
  *
  * @param back Action or callback executed for back.
  * @param next Action or callback executed for next.
- * @param last Whether to apply last.
- * @param nextTag Next tag supplied to [OnboardingNavigation].
  * @param enabled Whether this feature or control is currently enabled.
- * @param nextLabel Optional next label supplied to [OnboardingNavigation].
  */
 @Composable
 internal fun OnboardingNavigation(
@@ -169,12 +164,6 @@ internal fun OnboardingNavigation(
 
 /**
  * Multi-page onboarding gets a width-filling branch with page-specific leaf layouts and fixed-size olives/leaves. TalkBack receives one progress summary instead of separate decorative drawing nodes.
- *
- * @param completed Completed supplied to [OnboardingProgress].
- * @param total Total supplied to [OnboardingProgress].
- * @param page Page supplied to [OnboardingProgress].
- * @param pages Pages supplied to [OnboardingProgress].
- * @param pageComplete Collection of page complete values to process.
  */
 @Composable
 internal fun OnboardingProgress(
@@ -200,7 +189,7 @@ internal fun OnboardingProgress(
                 ProgressBarRangeInfo(completed.toFloat(), 0f..total.coerceAtLeast(1).toFloat())
         }) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // Stretch only the stem and distribute fruit along it; artwork stays at its original size.
+            // Stretch only the stem and distribute fruit along it. Artwork stays at its original size.
             val availableSpan = (maxWidth.value - 72f).coerceAtLeast(0f)
             val stepOffsets =
                 naturalStepOffsets.map { it / naturalStepOffsets.last() * availableSpan }
@@ -318,9 +307,6 @@ internal fun OnboardingProgress(
  * Offshoots and leaf tips lean right, giving the branch a clear direction of growth.
  *
  * @receiver The Compose drawing scope and its coordinate system.
- * @param base Base supplied to [drawOnboardingSprig].
- * @param spacing Spacing supplied to [drawOnboardingSprig].
- * @param sprig Sprig supplied to [drawOnboardingSprig].
  * @param stemColor Color used to stroke the main branch stem.
  * @param leafColor Fill color used for the olive leaves along the branch.
  * @param veinColor Accent color used for leaf center veins.
@@ -337,10 +323,6 @@ private fun DrawScope.drawOnboardingSprig(
     val rise = sprig.rise.dp.toPx()
     /**
      * Converts an address map point into the account's stored coordinate format.
-     *
-     * @param x X supplied to [point].
-     * @param y Y supplied to [point].
-     * @return The resulting point.
      */
     fun point(x: Float, y: Float) = base + Offset(reach * x, rise * y)
     val tip = point(1f, 1f)
@@ -362,13 +344,9 @@ private fun DrawScope.drawOnboardingSprig(
 }
 
 /**
- * Two curved edges form a narrow olive leaf; its vein points back to the stem.
+ * Two curved edges form a narrow olive leaf. Its vein points back to the stem.
  *
  * @receiver The Compose drawing scope and its coordinate system.
- * @param base Base supplied to [drawOnboardingLeaf].
- * @param tip Tip supplied to [drawOnboardingLeaf].
- * @param color Color supplied to [drawOnboardingLeaf].
- * @param veinColor Vein color supplied to [drawOnboardingLeaf].
  */
 private fun DrawScope.drawOnboardingLeaf(base: Offset, tip: Offset, color: Color, veinColor: Color) {
     val direction = tip - base
@@ -430,10 +408,7 @@ internal class OnboardingBranchLayout(pages: Int) {
 /**
  * One numbered olive owns its animation, orientation and test identity.
  *
- * @param index Zero-based item index.
- * @param done Whether to apply done.
- * @param active Whether to apply active.
- * @param stepOffset Step offset supplied to [OnboardingOlive].
+ * @param index Zero based item index.
  */
 @Composable
 private fun OnboardingOlive(index: Int, done: Boolean, active: Boolean, stepOffset: Float) {
@@ -516,7 +491,7 @@ private fun OnboardingOlive(index: Int, done: Boolean, active: Boolean, stepOffs
 }
 
 /**
- * Renders the onboarding and safety-plan tailoring questionnaire inside a vertical onboarding column or scrollable dialog.
+ * Renders the onboarding and safety plan tailoring questionnaire inside a vertical onboarding column or scrollable dialog.
  *
  * @param intake Current questionnaire answers.
  * @param enabled Whether the controls are interactive.
@@ -662,7 +637,7 @@ internal fun SafetyPlanQuestionnaireForm(
 }
 
 /**
- * Opens the safety-plan questionnaire in a dialog so an existing user can update preferences and add matching checklist items.
+ * Opens the safety plan questionnaire in a dialog so an existing user can update preferences and add matching checklist items.
  *
  * @param initialIntake Existing saved questionnaire answers.
  * @param enabled Whether the controls are currently enabled.
@@ -727,7 +702,7 @@ internal fun SafetyPlanQuestionnaireDialog(
 }
 
 /**
- * Renders a titled safety-plan onboarding question block with subtitle and option content.
+ * Renders a titled safety plan onboarding question block with subtitle and option content.
  *
  * @param title The heading displayed for the section or item.
  * @param subtitle The supporting text displayed below the title.
@@ -840,7 +815,7 @@ private fun QuestionnaireCheckboxRow(
  * Maps an [AbuseType] option to its localized label resource ID.
  *
  * @param type The selected option or category.
- * @return The localized string resource ID for the selected option.
+ * @return String resource ID for the label of this abuse type.
  */
 private fun abuseTypeLabel(type: AbuseType): Int = when (type) {
     AbuseType.PHYSICAL -> R.string.safety_intake_abuse_physical
@@ -855,7 +830,7 @@ private fun abuseTypeLabel(type: AbuseType): Int = when (type) {
  * Maps an [ImmigrationStatus] option to its localized label resource ID.
  *
  * @param status The option representing the user's immigration status.
- * @return The localized string resource ID for the selected option.
+ * @return String resource ID for the label of this immigration status.
  */
 private fun immigrationLabel(status: ImmigrationStatus): Int = when (status) {
     ImmigrationStatus.PREFER_NOT_TO_SAY -> R.string.safety_intake_prefer_not_to_say
@@ -870,7 +845,7 @@ private fun immigrationLabel(status: ImmigrationStatus): Int = when (status) {
  * Maps a [DependantNeed] option to its localized label resource ID.
  *
  * @param need The selected dependant-care need.
- * @return The localized string resource ID for the selected option.
+ * @return String resource ID for the label of this dependant need.
  */
 private fun dependantLabel(need: DependantNeed): Int = when (need) {
     DependantNeed.CHILDREN -> R.string.safety_intake_dependant_children
@@ -882,7 +857,7 @@ private fun dependantLabel(need: DependantNeed): Int = when (need) {
  * Maps a [FinancialSituation] option to its localized label resource ID.
  *
  * @param situation The recorded situation described by the user.
- * @return The localized string resource ID for the selected option.
+ * @return String resource ID for the label of this financial situation.
  */
 private fun financialLabel(situation: FinancialSituation): Int = when (situation) {
     FinancialSituation.PREFER_NOT_TO_SAY -> R.string.safety_intake_prefer_not_to_say
@@ -895,7 +870,7 @@ private fun financialLabel(situation: FinancialSituation): Int = when (situation
  * Maps a [TransportSituation] option to its localized label resource ID.
  *
  * @param situation The recorded situation described by the user.
- * @return The localized string resource ID for the selected option.
+ * @return String resource ID for the label of this transport situation.
  */
 private fun transportLabel(situation: TransportSituation): Int = when (situation) {
     TransportSituation.PREFER_NOT_TO_SAY -> R.string.safety_intake_prefer_not_to_say
@@ -908,7 +883,7 @@ private fun transportLabel(situation: TransportSituation): Int = when (situation
  * Maps a [SafetyCircumstance] option to its localized label resource ID.
  *
  * @param circumstance The selected safety circumstance.
- * @return The localized string resource ID for the selected option.
+ * @return String resource ID for the label of this safety circumstance.
  */
 private fun circumstanceLabel(circumstance: SafetyCircumstance): Int = when (circumstance) {
     SafetyCircumstance.LEGAL_OR_COURT_ORDERS -> R.string.safety_intake_circumstance_legal

@@ -1,4 +1,4 @@
-// Safe-app users: parses free-use GPS coordinates and fetches fast address autocomplete suggestions.
+// Parses free use GPS coordinates and fetches fast address autocomplete suggestions.
 package com.olive.app.data.location
 
 import android.Manifest
@@ -58,7 +58,7 @@ internal data class DestinationSuggestion(
 )
 
 /**
- * Parses decimal or compass-labeled latitude/longitude text such as:
+ * Parses decimal or compass labeled latitude/longitude text such as
  * - "53.5461, -113.4938"
  * - "53.5461 -113.4938"
  * - "(53.5461, -113.4938)"
@@ -101,8 +101,8 @@ internal fun parseCoordinates(input: String): Pair<Double, Double>? {
 /**
  * Computes instant local suggestions (direct coordinates + mapped directory places matching [query]).
  *
- * @param query The search text entered by the user.
- * @param directoryPlaces The mapped support resources available for local search.
+ * @param query Search text entered by the user, matched against place names and addresses.
+ * @param directoryPlaces Mapped support resources searched locally before any remote lookup.
  * @param coordinateTitle The display title for a direct coordinate match.
  * @param coordinateSubtitle The supporting label for a direct coordinate match.
  * @return The matching coordinate and local directory suggestions.
@@ -179,13 +179,13 @@ internal object DestinationAutocompleteClient {
     /**
      * Looks up addresses and, for map navigation, businesses and landmarks near the search origin.
      *
-     * @param query The search text entered by the user.
-     * @param proximityLatitude The latitude used to bias search results, if available.
-     * @param proximityLongitude The longitude used to bias search results, if available.
+     * @param query Search text entered by the user.
+     * @param proximityLatitude Latitude of the user's position, used to rank nearby results first.
+     * @param proximityLongitude Longitude of the user's position, used to rank nearby results first.
      * @param mapboxToken The Mapbox access token used for the request.
      * @param useGeoapifyFallback Whether to try Geoapify when Mapbox has no suggestions.
      * @param includePlaces Whether to use Mapbox Search Box for named places as well as addresses.
-     * @param openConnection The injected factory used to open an HTTPS connection.
+     * @param openConnection Factory for HTTPS connections, used instead of OkHttp when provided.
      * @return The available address suggestions for the current query and location bias.
      */
     suspend fun suggest(
@@ -258,11 +258,11 @@ internal object DestinationAutocompleteClient {
     /**
      * Resolves coordinates, directory entries, named places, and street addresses for map navigation.
      *
-     * @param context The Android context used for resources or system services.
-     * @param query The search text entered by the user.
-     * @param directoryPlaces The mapped support resources available for local search.
-     * @param proximityLatitude The latitude used to bias search results, if available.
-     * @param proximityLongitude The longitude used to bias search results, if available.
+     * @param context Android context used to look up device coordinates for the query.
+     * @param query Free text or coordinates typed by the user.
+     * @param directoryPlaces Mapped support resources searched locally before any remote lookup.
+     * @param proximityLatitude Latitude of the user's position, used only to rank remote results.
+     * @param proximityLongitude Longitude of the user's position, used only to rank remote results.
      * @return The best matching destination, or null when the input cannot be resolved.
      */
     suspend fun resolveFreeText(
@@ -288,10 +288,10 @@ internal object DestinationAutocompleteClient {
     /**
      * Builds a Search Box or Geocoding request with proximity bias when coordinates are available.
      *
-     * @param query The search text entered by the user.
-     * @param proximityLatitude The latitude used to bias search results, if available.
-     * @param proximityLongitude The longitude used to bias search results, if available.
-     * @param mapboxToken The Mapbox access token used for the request.
+     * @param query Search text to embed in the request URL.
+     * @param proximityLatitude Latitude used to bias the request, or null to omit proximity.
+     * @param proximityLongitude Longitude used to bias the request, or null to omit proximity.
+     * @param mapboxToken Mapbox access token appended to the request.
      * @param includePlaces Whether to send the query to Search Box.
      * @return The forward-geocoding URL with the query and any proximity bias encoded.
      */
@@ -322,7 +322,7 @@ internal object DestinationAutocompleteClient {
     /**
      * Fetches Mapbox autocomplete suggestions asynchronously via the shared OkHttp client.
      *
-     * @param url The request URL to open or fetch.
+     * @param url Mapbox endpoint URL to request.
      * @return The parsed Mapbox suggestions, or null when Mapbox cannot provide a response.
      */
     private suspend fun fetchMapboxSuggestionsOkHttp(url: String): List<DestinationSuggestion>? {
@@ -337,7 +337,7 @@ internal object DestinationAutocompleteClient {
                 /**
                  * Resumes the coroutine with null when the Mapbox request fails.
                  *
-                 * @param call The OkHttp call that completed or failed.
+                 * @param call Call that failed. Only the exception is used for the result.
                  * @param e The network exception reported by OkHttp.
                  */
                 override fun onFailure(call: Call, e: IOException) {
@@ -347,7 +347,7 @@ internal object DestinationAutocompleteClient {
                 /**
                  * Parses and resumes Mapbox suggestions when the HTTP response succeeds.
                  *
-                 * @param call The OkHttp call that completed or failed.
+                 * @param call Call that produced the response.
                  * @param response The upstream response to read and validate.
                  */
                 override fun onResponse(call: Call, response: Response) {
@@ -366,8 +366,8 @@ internal object DestinationAutocompleteClient {
     /**
      * Fetches Mapbox autocomplete suggestions via an injected [HttpsURLConnection] factory.
      *
-     * @param url The request URL to open or fetch.
-     * @param openConnection The injected factory used to open an HTTPS connection.
+     * @param url Mapbox endpoint URL to open over HTTPS.
+     * @param openConnection Factory that opens the HTTPS connection for the request.
      * @return The parsed Mapbox suggestions, or null when Mapbox cannot provide a response.
      */
     private suspend fun fetchMapboxSuggestionsLegacy(
@@ -441,9 +441,9 @@ internal object DestinationAutocompleteClient {
     /**
      * Builds a quantized cache key combining normalized [query] text and rounded coordinates.
      *
-     * @param query The search text entered by the user.
-     * @param lat The latitude in decimal degrees.
-     * @param lon The longitude in decimal degrees.
+     * @param query Search text to normalize into the cache key.
+     * @param lat Latitude in decimal degrees to bucket into the key, or null for no bias.
+     * @param lon Longitude in decimal degrees to bucket into the key, or null for no bias.
      * @param includePlaces Whether the lookup includes named places.
      * @return The key combining the normalized search query with quantized coordinates.
      */
@@ -555,9 +555,9 @@ internal fun adjustAzimuthForDisplayRotation(azimuthDegrees: Float, surfaceRotat
 }
 
 /**
- * Computes a tilt-invariant compass azimuth from a screen-remapped 3x3 rotation matrix
+ * Computes a tilt invariant compass azimuth from a screen-remapped 3x3 rotation matrix
  * (east = col/row world X, north = world Y). Smoothly blends device +Y (when held flat)
- * and back-of-phone -Z (when held upright while walking) to eliminate gimbal lock at 45°–90° tilt.
+ * and back of phone -Z (when held upright while walking) to eliminate gimbal lock at 45 to 90 degrees tilt.
  *
  * @param rotationMatrix The rotation matrix used to calculate the heading.
  * @return The computed compass azimuth, or null if the input matrix cannot be used.
@@ -582,7 +582,7 @@ internal fun computeTiltInvariantAzimuthDegrees(rotationMatrix: FloatArray): Flo
  *
  * @param magneticHeadingDegrees The magnetic north heading in degrees.
  * @param declinationDegrees The correction from magnetic north to true north in degrees.
- * @return The true-north heading normalized to a full rotation.
+ * @return The true north heading normalized to a full rotation.
  */
 internal fun applyMagneticDeclination(magneticHeadingDegrees: Float, declinationDegrees: Float): Float {
     val normalized = normalizeHeadingDegrees(magneticHeadingDegrees)
@@ -590,14 +590,12 @@ internal fun applyMagneticDeclination(magneticHeadingDegrees: Float, declination
     return normalizeHeadingDegrees(normalized + declinationDegrees)
 }
 
-// Grab a one-off coarse location for cover content; nothing from here is saved to the account.
+// Grab a one-off coarse location for cover content. Nothing from here is saved to the account.
 object CoverLocation {
     /**
      * Joins available address parts into the city label shown by the cover.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param fallback Fallback supplied to [city].
-     * @return The resulting city string.
+     * @param context Context used for permission checks, system services, and reverse geocoding.
      */
     suspend fun city(context: Context, fallback: String): String {
         if (ContextCompat.checkSelfPermission(
@@ -618,9 +616,6 @@ object CoverLocation {
 
     /**
      * Keeps the newest cached GPS point returned by Android.
-     *
-     * @param manager Manager supplied to [newestCachedLocation].
-     * @return The resulting [Location], or `null` if unavailable.
      */
     @RequiresPermission(anyOf = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION])
     private fun newestCachedLocation(manager: LocationManager): Location? =
@@ -631,9 +626,7 @@ object CoverLocation {
     /**
      * Requests the best available current device location.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param manager Manager supplied to [current].
-     * @return The resulting [Location], or `null` if unavailable.
+     * @param context Context used to resolve the main executor for the location callback.
      */
     @RequiresPermission(anyOf = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION])
     private suspend fun current(context: Context, manager: LocationManager): Location? =
@@ -657,9 +650,7 @@ object CoverLocation {
     /**
      * Gives location sharing the reverse geocode it needs.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param location Location supplied to [reverseGeocode].
-     * @return The resulting reverse geocode string, or `null` when unavailable.
+     * @param context Context used to build the Geocoder for the device locale.
      */
     private suspend fun reverseGeocode(context: Context, location: Location): String? {
         if (Build.VERSION.SDK_INT < 33 || !Geocoder.isPresent()) return null
@@ -670,18 +661,14 @@ object CoverLocation {
                     // Converts the cover's coordinates into the first local address returned by Android.
                     object : Geocoder.GeocodeListener {
                         /**
-                         * Runs the geocode callback when location sharing finishes that step.
-                         *
-                         * @param addresses Collection of addresses values to process.
+                         * Resumes the reverse geocode with the first address Android returns.
                          */
                         override fun onGeocode(addresses: MutableList<Address>) {
                             if (continuation.isActive) continuation.resume(addresses.firstOrNull())
                         }
 
                         /**
-                         * Returns a readable location error when the device request fails.
-                         *
-                         * @param errorMessage Optional error message supplied to [onError].
+                         * Resumes the reverse geocode with null when Android reports an error.
                          */
                         override fun onError(errorMessage: String?) {
                             if (continuation.isActive) continuation.resume(null)

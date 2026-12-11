@@ -96,11 +96,9 @@ describe("Public cover games, overlays, and download pages", () => {
     }
     fireEvent.click(screen.getByLabelText("Move paddle left"));
     fireEvent.click(screen.getByLabelText("Move paddle right"));
-    for (let i = 0; i < 180; i++) {
-      await act(async () => {
-        vi.advanceTimersByTime(40);
-      });
-    }
+    await act(async () => {
+      vi.advanceTimersByTime(7_200);
+    });
     const pauseBtn = screen.queryByRole("button", { name: "Pause" });
     if (pauseBtn) {
       fireEvent.click(pauseBtn);
@@ -181,10 +179,9 @@ describe("Public cover games, overlays, and download pages", () => {
     });
     // Advance past HAWK_LIMIT_SECONDS after moving forward so eagle timeout & game-over overlay trigger.
     fireEvent.click(screen.getByLabelText("Move up"));
-    for (let i = 0; i < 65; i++) {
+    for (const stepMs of [60, 120, 8_500, 4_000]) {
       await act(async () => {
-        vi.advanceTimersByTime(50);
-        vi.advanceTimersByTime(50);
+        vi.advanceTimersByTime(stepMs);
       });
     }
     const playAgain = screen.queryByRole("button", { name: "Play Olive Crossing again" });
@@ -214,11 +211,9 @@ describe("Public cover games, overlays, and download pages", () => {
       act(() => {
         window.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
       });
-      for (let i = 0; i < 90; i++) {
-        await act(async () => {
-          vi.advanceTimersByTime(40);
-        });
-      }
+      await act(async () => {
+        vi.advanceTimersByTime(3_600);
+      });
       const pauseBtn = screen.queryAllByRole("button", { name: /Pause/i })[0];
       if (pauseBtn && !(pauseBtn as HTMLButtonElement).disabled) {
         fireEvent.click(pauseBtn);

@@ -1,8 +1,17 @@
-// Web visitors: defines site routes, response headers, and the news API.
+// Web visitors: defines site routes, response headers, and API endpoints.
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import express from "express";
-import { contentSecurityPolicy, publicPageNonce } from "./pageSecurity.mjs";
-import { news, article } from "./newsProxy.mjs";
+import { contentSecurityPolicy, devGuideContentSecurityPolicy, publicPageNonce } from "./pageSecurity.mjs";
 import siteConfig from "../site.config.json" with { type: "json" };
+
+// The developer guide is served at /dev. A production build copies it to dist/dev; otherwise it is read
+// straight from the repository so development and tests work without a build.
+const devGuideDirectory = [
+  resolve(import.meta.dirname, "../dist/dev"),
+  resolve(import.meta.dirname, "../../website/dev-guide"),
+].find((directory) => existsSync(resolve(directory, "index.html")));
+const isDevGuidePath = (path) => path === "/dev" || path.startsWith("/dev/");
 
 const ANDROID_STORAGE_PREFIX =
   "/v0/b/olive-21239.firebasestorage.app/o/public%2Fandroid%2F";
@@ -89,7 +98,10 @@ export function createServerApp({ development = false } = {}) {
       headers["Cross-Origin-Opener-Policy"] = "same-origin";
     }
     res.set(headers);
-    if (!development) {
+    if (isDevGuidePath(req.path)) {
+      res.set("X-Robots-Tag", "noindex, nofollow");
+      if (!development) res.set("Content-Security-Policy", devGuideContentSecurityPolicy());
+    } else if (!development) {
       res.locals.publicAdNonce = publicPageNonce(req.path);
       res.set("Content-Security-Policy", contentSecurityPolicy(res.locals.publicAdNonce));
     }
@@ -183,29 +195,6 @@ export function createServerApp({ development = false } = {}) {
         .json({ error: "Please wait before refreshing again." });
     next();
   });
-  app.get("/api/news", async (req, res) => {
-    try {
-      res.json(
-        await news(
-          String(req.query.q ?? "Canada"),
-          req.query.scope === "world" ? "world" : "local",
-        ),
-      );
-    } catch {
-      res.status(502).json({
-        error: "The news feed is temporarily unavailable. Please try again.",
-      });
-    }
-  });
-  app.get("/api/articles/:id", async (req, res) => {
-    if (!/^[a-f0-9]{24}$/.test(req.params.id))
-      return res.status(400).json({ error: "Invalid article." });
-    try {
-      res.json(await article(req.params.id));
-    } catch (error) {
-      res.status(422).json({ error: error.message });
-    }
-  });
   // Incident notes use this route for address suggestions without exposing the Geoapify key to browsers.
   app.get("/api/locations", async (req, res) => {
     const key = process.env.GEOAPIFY_API_KEY?.trim();
@@ -276,5 +265,7 @@ export function createServerApp({ development = false } = {}) {
       });
     }
   });
+  if (devGuideDirectory) app.use("/dev", express.static(devGuideDirectory, { maxAge: "5m" }));
+  app.use("/dev", (_req, res) => res.status(404).type("text/plain").send("Not found"));
   return app;
 }

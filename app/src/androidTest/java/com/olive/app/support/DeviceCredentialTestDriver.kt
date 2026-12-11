@@ -28,6 +28,13 @@ internal class DeviceCredentialTestDriver(
             )
             compose.waitUntil(10_000) { keyguard.isDeviceSecure }
         }
+        // Fail at preparation with the Keystore cause instead of waiting for a prompt that cannot open.
+        val challenge = try {
+            com.olive.app.security.DeviceLockKey("ui-test-readiness").prepare("credential-probe", null)
+        } catch (failure: Exception) {
+            throw AssertionError("The emulator could not prepare a device-authenticated key: ${failure.message}", failure)
+        }
+        challenge.close()
     }
 
     // Checks the confirm phone pin step with the test's sample data.
@@ -64,26 +71,40 @@ internal class DeviceCredentialTestDriver(
 
     // Checks the wait for phone pin step with the test's sample data.
     fun waitForPhonePin() {
-        compose.waitUntil(20_000) {
-            val root = automation.rootInActiveWindow
-            // The cover's search box is also an EditText; only accept the system credential window.
-            if (root == null || root.packageName?.toString() == "com.olive.app") return@waitUntil false
-            val field =
-                findNode(root) { it.className?.toString() == "android.widget.EditText" || it.viewIdResourceName == "cred_pin_pad" }
-            if (field != null) true else {
-                findNode(root) {
-                    it.text?.toString()?.contains("Use PIN", ignoreCase = true) == true
+        try {
+            compose.waitUntil(20_000) {
+                val root = automation.rootInActiveWindow
+                // The cover's search box is also an EditText; only accept the system credential window.
+                if (root == null || root.packageName?.toString() == "com.olive.app") return@waitUntil false
+                val field =
+                    findNode(root) { it.className?.toString() == "android.widget.EditText" || it.viewIdResourceName == "cred_pin_pad" }
+                if (field != null) true else {
+                    findNode(root) {
+                        it.text?.toString()?.contains("Use PIN", ignoreCase = true) == true
+                    }
+                        ?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    val hasPinText = findNode(root) {
+                        it.text?.toString()?.contains("PIN", ignoreCase = true) == true
+                    } != null
+                    val hasDigitKey = findNode(root) {
+                        it.className?.toString() == "android.widget.Button" &&
+                                it.text?.toString()?.length == 1 && it.text?.toString()?.all(Char::isDigit) == true
+                    } != null
+                    hasPinText || hasDigitKey
                 }
-                    ?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                val hasPinText = findNode(root) {
-                    it.text?.toString()?.contains("PIN", ignoreCase = true) == true
-                } != null
-                val hasDigitKey = findNode(root) {
-                    it.className?.toString() == "android.widget.Button" &&
-                            it.text?.toString()?.length == 1 && it.text?.toString()?.all(Char::isDigit) == true
-                } != null
-                hasPinText || hasDigitKey
             }
+            } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+            val root = automation.rootInActiveWindow
+            val labels = mutableListOf<String>()
+            fun collect(node: AccessibilityNodeInfo?) {
+                if (node == null || labels.size >= 30) return
+                if (!node.isPassword && node.className?.toString() != "android.widget.EditText") {
+                    node.text?.toString()?.takeIf(String::isNotBlank)?.let { labels += it.take(160) }
+                }
+                for (index in 0 until node.childCount) collect(node.getChild(index))
+            }
+            collect(root)
+            throw AssertionError("Android credential prompt did not appear. Active package=${root?.packageName}; visible labels=$labels", failure)
         }
         // SystemUI creates keypad nodes before its opening animation starts accepting PIN input.
         automation.waitForIdle(1_000, 5_000)

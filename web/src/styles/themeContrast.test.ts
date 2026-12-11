@@ -187,14 +187,6 @@ function loadWebTokens() {
     appearanceCss,
     ':root[data-theme="dark"] .button.exit:hover',
   );
-  const themeToggleBlock = extractRuleBlock(
-    appearanceCss,
-    ':root[data-theme="dark"] .theme-toggle',
-  );
-  const themeToggleHoverBlock = extractRuleBlock(
-    appearanceCss,
-    ':root[data-theme="dark"] .theme-toggle:hover',
-  );
   const bannerBlock = extractRuleBlock(
     appearanceCss,
     ':root[data-theme="dark"] :is(.safe-plan-feature, .access-context, .landing-cta)',
@@ -248,11 +240,6 @@ function loadWebTokens() {
       exitColor: extractCssPropHex(exitBtnBlock, "color"),
       exitBorder: extractCssPropHex(exitBtnBlock, "border-color"),
       exitHoverBg: extractCssPropHex(exitHoverBlock, "background"),
-      themeToggleBg: extractCssPropHex(themeToggleBlock, "background"),
-      themeToggleColor: extractCssPropHex(themeToggleBlock, "color"),
-      themeToggleBorder: extractCssPropHex(themeToggleBlock, "border-color"),
-      themeToggleHoverBg: extractCssPropHex(themeToggleHoverBlock, "background"),
-      themeToggleHoverColor: extractCssPropHex(themeToggleHoverBlock, "color"),
       bannerBg: extractCssPropHex(bannerBlock, "background"),
       bannerColor: extractCssPropHex(bannerBlock, "color"),
       mapPopupBg: extractCssPropHex(mapPopupBlock, "background"),
@@ -382,13 +369,6 @@ describe("web theme WCAG 2.1 & colorblind contrast", () => {
     assertCvdContrast(dark.activeGameColor, dark.activeGameBg, 4.5, "Dark active Grove game text");
     assertCvdContrast(dark.exitColor, dark.exitBg, 4.5, "Dark Quick Exit button text");
     assertCvdContrast(dark.exitColor, dark.exitHoverBg, 4.5, "Dark Quick Exit hover text");
-    assertCvdContrast(dark.themeToggleColor, dark.themeToggleBg, 4.5, "Dark .theme-toggle text");
-    assertCvdContrast(
-      dark.themeToggleHoverColor,
-      dark.themeToggleHoverBg,
-      4.5,
-      "Dark .theme-toggle hover text",
-    );
     assertCvdContrast(
       dark.walkthroughContent,
       dark.walkthroughSurface,
@@ -481,12 +461,6 @@ describe("web theme WCAG 2.1 & colorblind contrast", () => {
         surfaceHex,
         3.0,
         `Dark Quick Exit border on ${surfaceName}`,
-      );
-      assertCvdContrast(
-        dark.themeToggleBorder,
-        surfaceHex,
-        3.0,
-        `Dark .theme-toggle border on ${surfaceName}`,
       );
     }
 

@@ -1,4 +1,4 @@
-// All chat roles: loads and saves direct messages and friend requests.
+// Loads and saves direct messages and friend requests.
 package com.olive.app.data.messaging
 
 import com.olive.app.data.network.cloudStringMap
@@ -54,8 +54,8 @@ class MessagingRepository(
     /**
      * Prepares ticket participant names.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @return Map containing the resulting prepare ticket participant names entries.
+     * @param conversationId Support ticket whose participant names are prepared.
+     * @return Participant usernames returned by the server.
      */
     internal suspend fun prepareTicketParticipantNames(conversationId: String): Map<String, String> {
         val result = FirebaseFunctions.getInstance("northamerica-northeast1")
@@ -67,8 +67,7 @@ class MessagingRepository(
     /**
      * Publishes this account's messaging key and device details to Firebase.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param publicKey Public key supplied to [registerUser].
+     * @param identity Signed-in account whose username and public key are published.
      */
     suspend fun registerUser(
         identity: AccountIdentity,
@@ -103,9 +102,7 @@ class MessagingRepository(
     /**
      * Resolves encryption identities only for existing authorized connections.
      *
-     * @param query Search query string entered by the user.
-     * @param currentUid Current user ID supplied to [searchUsers].
-     * @return List of resulting search users items.
+     * @param query Exact username to look up.
      */
     suspend fun searchUsers(query: String, currentUid: String): List<DirectoryUser> {
         val normalized = query.trim().lowercase()
@@ -125,13 +122,13 @@ class MessagingRepository(
     }
 
     /**
-     * Streams friend requests, accepted friends, and directory changes for one signed-in account.
+     * Streams friend requests, accepted friends, and directory changes for one signed in account.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @param onError Callback invoked when an error occurs.
-     * @param onServerReady Callback invoked when server ready changes or occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param uid Account whose friends and requests are observed.
+     * @param onUpdate Receives the latest friends and request lists.
+     * @param onError Receives a readable message when loading fails.
+     * @param onServerReady Called when server ready is triggered.
+     * @return Subscription that removes the social listeners when closed.
      */
     fun observeSocial(
         uid: String,
@@ -147,7 +144,6 @@ class MessagingRepository(
         /**
          * Publishes the messaging repository.
          *
-         * @param list List supplied to [publish].
          * @param snapshot Firestore or data snapshot containing the latest state, or null when not provided.
          */
         fun publish(list: Int, snapshot: QuerySnapshot?) {
@@ -198,9 +194,6 @@ class MessagingRepository(
 
     /**
      * Creates a pending request after confirming both accounts and their roles may connect.
-     *
-     * @param current Current supplied to [sendFriendRequest].
-     * @param other Other supplied to [sendFriendRequest].
      */
     suspend fun sendFriendRequest(current: AccountIdentity, other: DirectoryUser) {
         require(current.uid != other.uid) { "You cannot add yourself." }
@@ -222,9 +215,6 @@ class MessagingRepository(
 
     /**
      * Accepts a friend request and creates the shared friendship record.
-     *
-     * @param current Current supplied to [acceptRequest].
-     * @param request Request supplied to [acceptRequest].
      */
     suspend fun acceptRequest(current: AccountIdentity, request: FriendRequest) {
         require(request.recipientUid == current.uid) { "Only the recipient can accept this request." }
@@ -275,9 +265,6 @@ class MessagingRepository(
 
     /**
      * Declines an incoming friend request and removes its pending record.
-     *
-     * @param currentUid Current user ID supplied to [declineRequest].
-     * @param request Request supplied to [declineRequest].
      */
     suspend fun declineRequest(currentUid: String, request: FriendRequest) {
         require(request.recipientUid == currentUid) { "Only the recipient can decline this request." }
@@ -285,10 +272,7 @@ class MessagingRepository(
     }
 
     /**
-     * Removes an outgoing request only when the signed-in account originally sent it.
-     *
-     * @param currentUid Current user ID supplied to [cancelRequest].
-     * @param request Request supplied to [cancelRequest].
+     * Removes an outgoing request only when the signed in account originally sent it.
      */
     suspend fun cancelRequest(currentUid: String, request: FriendRequest) {
         require(request.senderUid == currentUid) { "Only the sender can cancel this request." }
@@ -298,9 +282,7 @@ class MessagingRepository(
     /**
      * Opens the existing direct chat with a friend or creates a blank one.
      *
-     * @param current Current supplied to [conversationWith].
-     * @param friend Friend relationship record.
-     * @return The resulting [ChatConversation] for conversation with.
+     * @param friend Accepted friend to open a direct chat with.
      */
     suspend fun conversationWith(current: AccountIdentity, friend: Friend): ChatConversation {
         require(current.uid != friend.uid) { "Choose another user." }
@@ -319,13 +301,12 @@ class MessagingRepository(
     }
 
     /**
-     * Streams direct and support conversations visible to the signed-in participant.
+     * Streams direct and support conversations visible to the signed in participant.
      *
-     * @param currentUid Current user ID supplied to [observeConversations].
-     * @param onUpdate Callback invoked when updated data is available.
-     * @param onError Callback invoked when an error occurs.
-     * @param onServerUpdate Callback invoked when server update changes or occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param onUpdate Receives each confirmed list of visible conversations.
+     * @param onError Receives a readable message when the conversation query fails.
+     * @param onServerUpdate Called when server update is triggered.
+     * @return Subscription that removes the conversation listener when closed.
      */
     fun observeConversations(
         currentUid: String,
@@ -355,10 +336,9 @@ class MessagingRepository(
     /**
      * Starts observing membership events.
      *
-     * @param id ID supplied to [observeMembershipEvents].
      * @param actorUid Firebase UID of the account performing the action, or null when not provided.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param onUpdate Receives the membership events for the conversation.
+     * @return Subscription that removes the membership listener when closed.
      */
     internal fun observeMembershipEvents(
         id: String,
@@ -388,20 +368,14 @@ class MessagingRepository(
     }
 
     /**
-     * Loads one server-confirmed conversation for durable attachment authorization.
-     *
-     * @param id ID supplied to [getConversation].
-     * @return The resulting [ChatConversation], or `null` if unavailable.
+     * Loads one server confirmed conversation for durable attachment authorization.
      */
     suspend fun getConversation(id: String): ChatConversation? =
         conversationFrom(firestore.collection("conversations").document(id)
             .get(Source.SERVER).await())
 
     /**
-     * Loads a server-confirmed conversation index for background membership and key reconciliation.
-     *
-     * @param currentUid Current user ID supplied to [listConversations].
-     * @return List of resulting list conversations items.
+     * Loads a server confirmed conversation index for background membership and key reconciliation.
      */
     suspend fun listConversations(currentUid: String): List<ChatConversation> =
         firestore.collection("conversations").whereArrayContains("participantIds", currentUid)
@@ -411,9 +385,6 @@ class MessagingRepository(
 
     /**
      * Loads incoming and outgoing friend requests for this account.
-     *
-     * @param row Row supplied to [requestFrom].
-     * @return The resulting [FriendRequest], or `null` if unavailable.
      */
     private fun requestFrom(row: DocumentSnapshot): FriendRequest? {
         val senderUid = row.getString("senderUid") ?: return null
@@ -430,9 +401,6 @@ class MessagingRepository(
 
     /**
      * Converts a Firestore friend record into the app friend model.
-     *
-     * @param row Row supplied to [friendFrom].
-     * @return The resulting [Friend], or `null` if unavailable.
      */
     private fun friendFrom(row: DocumentSnapshot): Friend? {
         val friendshipId = row.getString("friendshipId") ?: return null
@@ -443,9 +411,6 @@ class MessagingRepository(
 
     /**
      * Converts a Firestore chat record into the app conversation model.
-     *
-     * @param row Row supplied to [conversationFrom].
-     * @return The resulting [ChatConversation], or `null` if unavailable.
      */
     private fun conversationFrom(row: DocumentSnapshot): ChatConversation? {
         val ids = (row.get("participantIds") as? List<*>)?.filterIsInstance<String>() ?: return null
@@ -477,11 +442,10 @@ class MessagingRepository(
     }
 
     /**
-     * Messaging: Requests id.
+     * Messaging. Requests id.
      *
-     * @param senderUid Firebase UID of the sending account.
-     * @param recipientUid Firebase UID of the recipient account.
-     * @return The resulting request ID.
+     * @param senderUid Account that sent the friend request.
+     * @param recipientUid Account that receives the friend request.
      */
     private fun requestId(senderUid: String, recipientUid: String) = "$senderUid--$recipientUid"
 
@@ -489,9 +453,7 @@ class MessagingRepository(
      * Loads the direct conversation data needed by secure messaging.
      *
      * @param friendshipId Unique identifier of the friendship record.
-     * @param participantIds Collection of participant IDs values to process.
-     * @param participantNames Key-value mapping of participant names entries.
-     * @return The resulting direct conversation data.
+     * @param participantNames Key value mapping of participant names entries.
      */
     private fun directConversationData(
         friendshipId: String,
@@ -510,10 +472,6 @@ class MessagingRepository(
 
     /**
      * Creates the same friendship ID regardless of which username comes first.
-     *
-     * @param firstUid First user ID supplied to [friendshipId].
-     * @param secondUid Second user ID supplied to [friendshipId].
-     * @return The resulting friendship ID.
      */
     private fun friendshipId(firstUid: String, secondUid: String) =
         listOf(firstUid, secondUid).sorted().joinToString("--")
@@ -522,24 +480,23 @@ class MessagingRepository(
      * Wraps a Firebase listener so the screen can close it safely.
      *
      * @receiver The Firestore listener registration to wrap as a chat subscription.
-     * @return The resulting as subscription.
      */
     private fun ListenerRegistration.asSubscription() = ChatSubscription { remove() }
 }
 
-// All chat roles: persists queued ciphertext across process death and connectivity changes.
+// Persists queued ciphertext across process death and connectivity changes.
 
 internal interface MessageOutboxVault {
     /**
      * Reads the message outbox vault.
      *
-     * @return JSON object representing read.
+     * @return Decrypted outbox JSON root.
      */
     fun read(): JSONObject
     /**
      * Updates the message outbox vault.
      *
-     * @param change Action or callback executed for change.
+     * @param change Transformation applied to the decrypted outbox JSON.
      */
     fun update(change: (JSONObject) -> Unit)
 }
@@ -548,27 +505,22 @@ private class EncryptedMessageOutboxVault(context: Context) : MessageOutboxVault
     private val vault = EncryptedVault(context, "message-outbox")
     /**
      * Reads the encrypted message outbox vault.
-     *
-     * @return The resulting read.
      */
     override fun read() = vault.read()
     /**
      * Updates the encrypted message outbox vault.
      *
-     * @param change Action or callback executed for change.
+     * @param change Transformation applied to the decrypted outbox JSON.
      */
     override fun update(change: (JSONObject) -> Unit) = vault.update(change)
 }
 
-/** Account-isolated access to the Keystore-encrypted outgoing-message vault. */
+/** Account isolated access to the Keystore encrypted outgoing-message vault. */
 class MessageOutboxStore internal constructor(private val vault: MessageOutboxVault) {
     constructor(context: Context) : this(EncryptedMessageOutboxVault(context.applicationContext))
 
     /**
      * Returns the message outbox store.
-     *
-     * @param id ID supplied to [get].
-     * @return The resulting [OutgoingMessage], or `null` if unavailable.
      */
     fun get(id: String): OutgoingMessage? {
         val accounts = vault.read().optJSONObject(ACCOUNTS) ?: return null
@@ -581,8 +533,7 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
     /**
      * Computes all.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @return List of resulting all items.
+     * @param ownerUid Account whose queued messages are returned.
      */
     fun all(ownerUid: String): List<OutgoingMessage> {
         var result = readMessages(ownerUid)
@@ -605,8 +556,7 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
     /**
      * Assigns and persists the next sequence atomically with the ciphertext record.
      *
-     * @param message Chat message or remote payload.
-     * @return The resulting [OutgoingMessage] instance.
+     * @param message Outgoing message to store with its assigned sequence.
      */
     fun write(message: OutgoingMessage): OutgoingMessage {
         var persisted: OutgoingMessage? = null
@@ -645,9 +595,7 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
     /**
      * Updates the message outbox store.
      *
-     * @param id ID supplied to [update].
-     * @param change Function used to transform or provide change.
-     * @return The resulting [OutgoingMessage] instance.
+     * @param change Transformation that produces the updated message.
      */
     fun update(id: String, change: (OutgoingMessage) -> OutgoingMessage): OutgoingMessage {
         var result: OutgoingMessage? = null
@@ -676,9 +624,8 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
     /**
      * The first unresolved message is a hard barrier for every later sequence.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @return The resulting [OutgoingMessage], or `null` if unavailable.
+     * @param ownerUid Account whose queue is inspected.
+     * @param conversationId Conversation whose next unresolved message is returned.
      */
     fun head(ownerUid: String, conversationId: String): OutgoingMessage? = all(ownerUid)
         .asSequence()
@@ -688,8 +635,7 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
     /**
      * Computes drainable conversation IDs.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @return List of resulting drainable conversation IDs items.
+     * @param ownerUid Account whose drainable conversations are listed.
      */
     fun drainableConversationIds(ownerUid: String): Set<String> = all(ownerUid)
         .asSequence()
@@ -704,8 +650,7 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
     /**
      * Removes the message outbox store.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param id ID supplied to [remove].
+     * @param ownerUid Account that owns the message to remove.
      */
     fun remove(ownerUid: String, id: String) {
         vault.update { root ->
@@ -718,7 +663,7 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
     /**
      * Purges the message outbox store.
      *
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param ownerUid Account whose outbox entries are deleted.
      */
     fun purge(ownerUid: String) {
         vault.update { root -> root.optJSONObject(ACCOUNTS)?.remove(ownerUid) }
@@ -728,8 +673,8 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
     /**
      * Emits an initial snapshot and each process-local update made by the UI or worker.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param ownerUid Account whose outbox changes are observed.
+     * @return Flow that emits the account's outbox whenever it changes.
      */
     fun observe(ownerUid: String): Flow<List<OutgoingMessage>> = changes
         .filter { it == ownerUid }
@@ -739,8 +684,7 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
     /**
      * Computes messages.
      *
-     * @param account Account supplied to [messages].
-     * @return JSON object representing messages.
+     * @return Serialized JSON object for messages.
      */
     private fun messages(account: JSONObject): JSONObject =
         account.child(MESSAGES)
@@ -748,8 +692,7 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
     /**
      * Computes counters.
      *
-     * @param account Account supplied to [counters].
-     * @return JSON object representing counters.
+     * @return Serialized JSON object for counters.
      */
     private fun counters(account: JSONObject): JSONObject =
         account.child(SEQUENCES)
@@ -757,8 +700,7 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
     /**
      * Reads messages.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @return List of resulting read messages items.
+     * @param ownerUid Account whose messages are read from the vault.
      */
     private fun readMessages(ownerUid: String): List<OutgoingMessage> {
         val messages = vault.read().optJSONObject(ACCOUNTS)?.optJSONObject(ownerUid)
@@ -770,8 +712,6 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
 
     /**
      * Gives records written by the previous schema a deterministic order before new sends.
-     *
-     * @param account Account supplied to [migrateAccount].
      */
     private fun migrateAccount(account: JSONObject) {
         val messages = messages(account)
@@ -796,9 +736,6 @@ class MessageOutboxStore internal constructor(private val vault: MessageOutboxVa
 
     /**
      * Computes safe message.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting safe message.
      */
     private fun safeMessage(value: JSONObject) = runCatching { OutgoingMessage.fromJson(value) }.getOrNull()
 
@@ -818,7 +755,7 @@ class FriendInviteRepository(
 ) {
 
     /**
-     * Requests a shareable friend invitation for the signed-in account.
+     * Requests a shareable friend invitation for the signed in account.
      *
      * @param refresh True to replace the current invitation before it expires or is claimed.
      * @return The invitation code, download link, and expiration timestamp supplied by Firebase.
@@ -832,7 +769,7 @@ class FriendInviteRepository(
     }
 
     /**
-     * Registers the signed-in account's messaging identity and claims a friend invitation.
+     * Registers the signed in account's messaging identity and claims a friend invitation.
      *
      * @param code The invitation code from the other person. Leading and trailing spaces are ignored.
      * @return The username of the person who created the invitation.
@@ -900,16 +837,16 @@ internal data class ChatAccessRecoveryResult(
     val failedIds: Set<String>,
 )
 
-/** Restores current-device chat envelopes without reading or downloading message ciphertext. */
+/** Restores current device chat envelopes without reading or downloading message ciphertext. */
 internal class ChatAccountAccessRecovery(
     private val firestore: FirebaseFirestore,
 ) {
     /**
-     * Finds conversations whose account wrapper can restore a missing current-device room key.
+     * Finds conversations whose account wrapper can restore a missing current device room key.
      *
-     * @param conversations Conversations currently visible to the signed-in account.
-     * @param currentUid Active Firebase account identifier.
-     * @return Server-confirmed conversations that can be recovered without another device.
+     * @param conversations Conversations currently visible to the signed in account.
+     * @param currentUid Signed-in account whose recoverable conversations are checked.
+     * @return Server confirmed conversations that can be recovered without another device.
      */
     suspend fun candidates(
         conversations: List<ChatConversation>,
@@ -941,7 +878,7 @@ internal class ChatAccountAccessRecovery(
      * Restores only this device's room-key envelopes with one unlocked account keyset.
      *
      * @param conversations Server-visible conversations selected for recovery.
-     * @param currentUid Active Firebase account identifier.
+     * @param currentUid Signed-in account whose room keys are restored.
      * @param keyset Account private key held only for this foreground recovery operation.
      * @return Successfully recovered cache access and isolated conversation failures.
      */

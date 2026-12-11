@@ -1,4 +1,4 @@
-// Fitness cover users: draws readable 14-day activity and nutrition history graphs.
+// Draws readable 14-day activity and nutrition history graphs.
 package com.olive.app.ui.covers.fitness
 
 import com.olive.app.ui.shared.OliveCard as Card
@@ -83,8 +83,6 @@ private data class ChartAxisScale(
 
 /**
  * Draws the fitness history charts for the fitness cover.
- *
- * @param days Collection of days values to process.
  */
 @Composable
 internal fun FitnessHistoryCharts(days: List<FitnessHistoryDay>) {
@@ -101,7 +99,6 @@ internal fun FitnessHistoryCharts(days: List<FitnessHistoryDay>) {
  * Emits the fitness history header and each chart card as individual lazy items so charts compose on scroll.
  *
  * @receiver The lazy list scope receiving the chart items.
- * @param days Collection of days values to process.
  */
 internal fun LazyListScope.fitnessHistoryCharts(days: List<FitnessHistoryDay>) {
     item(key = "history_header") { FitnessHistoryHeader() }
@@ -135,7 +132,7 @@ private fun FitnessHistoryHeader() {
 /**
  * Renders the daily step count bar chart card.
  *
- * @param days Ordered daily fitness history entries to plot.
+ * @param days Daily history entries to plot, in date order.
  */
 @Composable
 private fun FitnessStepsHistoryCard(days: List<FitnessHistoryDay>) {
@@ -159,7 +156,7 @@ private fun FitnessStepsHistoryCard(days: List<FitnessHistoryDay>) {
 /**
  * Renders the daily walking or running distance bar chart card.
  *
- * @param days Ordered daily fitness history entries to plot.
+ * @param days Daily history entries to plot, in date order.
  */
 @Composable
 private fun FitnessDistanceHistoryCard(days: List<FitnessHistoryDay>) {
@@ -183,7 +180,7 @@ private fun FitnessDistanceHistoryCard(days: List<FitnessHistoryDay>) {
 /**
  * Renders the daily calories burned versus consumed bar chart card.
  *
- * @param days Ordered daily fitness history entries to plot.
+ * @param days Daily history entries to plot, in date order.
  */
 @Composable
 private fun FitnessCaloriesHistoryCard(days: List<FitnessHistoryDay>) {
@@ -212,7 +209,7 @@ private fun FitnessCaloriesHistoryCard(days: List<FitnessHistoryDay>) {
 /**
  * Renders the daily protein, carbohydrate, and fat macronutrient breakdown chart card.
  *
- * @param days Ordered daily fitness history entries to plot.
+ * @param days Daily history entries to plot, in date order.
  */
 @Composable
 private fun FitnessMacrosHistoryCard(days: List<FitnessHistoryDay>) {
@@ -246,11 +243,8 @@ private fun FitnessMacrosHistoryCard(days: List<FitnessHistoryDay>) {
 /**
  * Groups a graph, its legend, and the latest values for one fitness measure.
  *
- * @param title Primary display title text.
- * @param unit Unit supplied to [HistoryLineChartCard].
- * @param days Collection of days values to process.
- * @param series Collection of series values to process.
- * @param valueText Function used to transform or provide value text.
+ * @param title Heading shown above the chart card.
+ * @param valueText Formats a raw series value for the legend and labels.
  * @param useBars Whether to use bars.
  */
 @Composable
@@ -347,9 +341,7 @@ private fun HistoryLineChartCard(
 /**
  * Names one line in the graph and shows its latest recorded value.
  *
- * @param series Series supplied to [HistoryLegendItem].
- * @param unit Unit supplied to [HistoryLegendItem].
- * @param valueText Function used to transform or provide value text.
+ * @param valueText Formats the latest value of the series for display.
  */
 @Composable
 private fun HistoryLegendItem(
@@ -380,11 +372,8 @@ private fun HistoryLegendItem(
 /**
  * Draws the graph lines or bars and labels its vertical scale.
  *
- * @param series Collection of series values to process.
- * @param axisScale Axis scale supplied to [HistoryChart].
- * @param description Description supplied to [HistoryChart].
  * @param useBars Whether to use bars.
- * @param valueText Function used to transform or provide value text.
+ * @param valueText Formats axis and label values for display.
  */
 @Composable
 private fun HistoryChart(
@@ -491,10 +480,7 @@ private fun HistoryChart(
 }
 
 /**
- * Fitness history graphs: chooses readable, even Y-axis increments instead of arbitrary fractions.
- *
- * @param highestValue Highest value supplied to [calculateChartAxisScale].
- * @return The resulting [ChartAxisScale] for calculate chart axis scale.
+ * Fitness history graphs, chooses readable, even Y-axis increments instead of arbitrary fractions.
  */
 private fun calculateChartAxisScale(highestValue: Float): ChartAxisScale {
     val safeHighest = highestValue.takeIf(Float::isFinite)?.coerceAtLeast(1f) ?: 1f
@@ -517,12 +503,6 @@ private fun calculateChartAxisScale(highestValue: Float): ChartAxisScale {
  * Draws separate bars for each daily measure in the fitness history chart.
  *
  * @receiver The drawing scope for the history chart.
- * @param series Collection of series values to process.
- * @param highestValue Highest value supplied to [drawHistoryBars].
- * @param horizontalPadding Horizontal padding supplied to [drawHistoryBars].
- * @param verticalPadding Vertical padding supplied to [drawHistoryBars].
- * @param chartWidth Chart width supplied to [drawHistoryBars].
- * @param chartHeight Chart height supplied to [drawHistoryBars].
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHistoryBars(
     series: List<HistorySeries>,
@@ -561,8 +541,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHistoryBars(
 
 /**
  * Labels the first, middle, and last day shown in the graph.
- *
- * @param days Collection of days values to process.
  */
 @Composable
 private fun HistoryDateAxis(days: List<FitnessHistoryDay>) {
@@ -583,7 +561,7 @@ private fun HistoryDateAxis(days: List<FitnessHistoryDay>) {
 /**
  * Shows today's movement summary and the 14-day activity graphs.
  *
- * @param snapshot Firestore or data snapshot containing the latest state.
+ * @param snapshot Fitness snapshot with today's totals and recent history.
  */
 @Composable
 internal fun FitnessActivityDashboard(snapshot: FitnessSnapshot) {
@@ -651,9 +629,7 @@ internal fun FitnessActivityDashboard(snapshot: FitnessSnapshot) {
 /**
  * Builds the dashboard metric that the fitness cover needs.
  *
- * @param value Input value to store, parse, or format.
- * @param label Accessible label or display caption.
- * @param color Color supplied to [DashboardMetric].
+ * @param label Caption shown beneath the metric value.
  */
 @Composable
 private fun DashboardMetric(value: String, label: String, color: Color) {
@@ -669,8 +645,6 @@ private fun DashboardMetric(value: String, label: String, color: Color) {
 
 /**
  * Draws progress for steps, active time, and burned calories.
- *
- * @param progress Progress supplied to [ActivityProgressRings].
  */
 @Composable
 private fun ActivityProgressRings(progress: Float) {
