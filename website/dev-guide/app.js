@@ -44,8 +44,8 @@ const pages = [
     section: "Android App",
     title: "Android Classes & Functions",
     slug: "android-api",
-    type: "api",
-    file: "./docs/2-android-app/2.4-android-api.json",
+    type: "dokka",
+    file: "./docs/2-android-app/2.4-android-api.md",
   },
   {
     section: "Web Portal",
@@ -57,8 +57,8 @@ const pages = [
     section: "Web Portal",
     title: "Web Classes & Functions",
     slug: "web-api",
-    type: "api",
-    file: "./docs/3-web-portal/3.2-web-api.json",
+    type: "dokka",
+    file: "./docs/3-web-portal/3.2-web-api.md",
   },
   {
     section: "On-Device OCR",
@@ -70,8 +70,8 @@ const pages = [
     section: "On-Device OCR",
     title: "OCR Classes & Functions",
     slug: "ocr-api",
-    type: "api",
-    file: "./docs/4-on-device-ocr/4.2-ocr-api.json",
+    type: "dokka",
+    file: "./docs/4-on-device-ocr/4.2-ocr-api.md",
   },
   {
     section: "Wear OS",
@@ -83,8 +83,8 @@ const pages = [
     section: "Wear OS",
     title: "Wear OS Classes & Functions",
     slug: "wear-api",
-    type: "api",
-    file: "./docs/5-wear-os/5.2-wear-api.json",
+    type: "dokka",
+    file: "./docs/5-wear-os/5.2-wear-api.md",
   },
   {
     section: "Backend & Data",
@@ -102,8 +102,8 @@ const pages = [
     section: "Backend & Data",
     title: "Backend & VoIP Classes & Functions",
     slug: "backend-api",
-    type: "api",
-    file: "./docs/6-backend-data/6.3-backend-api.json",
+    type: "dokka",
+    file: "./docs/6-backend-data/6.3-backend-api.md",
   },
   {
     section: "Quality Assurance",
@@ -705,127 +705,273 @@ function formatCodeTokens(value) {
   return escapeHtml(value).replace(/([./,]|&lt;)/g, "$1<wbr>");
 }
 
-function formatInlineCode(text) {
-  const parts = String(text || "").split(/`([^`]+)`/);
-  return parts
-    .map((part, idx) => (idx % 2 === 1 ? `<code>${formatCodeTokens(part)}</code>` : escapeHtml(part)))
-    .join("");
+// Renders the merged Dokka Markdown page of one module.
+function renderDokkaPage(markdown) {
+  if (!window.marked) {
+    throw new Error("The Markdown renderer did not load. Check your internet connection.");
+  }
+  article.innerHTML = window.marked.parse(markdown);
+  article.querySelectorAll("a[href]").forEach((link) => {
+    if (/^https?:/i.test(link.getAttribute("href"))) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
+  });
+  formatDokkaSignatures(article);
+  decorateApiEntries(article);
+  wrapTables(article);
+  insertPathBreakHints(article);
 }
 
-function renderApiEntry(entry, isType) {
-  const titleText = entry.qualifiedName;
-  const returnSuffix =
-    !isType && entry.returnType && entry.returnType !== "Unit" && entry.returnType !== "Inferred"
-      ? `<span class="api-entry-ret">returns <code>${formatCodeTokens(entry.returnType)}</code></span>`
-      : "";
-  const badgesHtml = (entry.badges || [])
-    .map((badge) => `<span class="api-tag">${escapeHtml(badge)}</span>`)
-    .join("");
-
-  let paramsHtml = "";
-  if (entry.params && entry.params.length) {
-    const hasDescriptions = entry.params.some((param) => (param.description || "").trim().length > 0);
-    const rows = entry.params
-      .map((param) => {
-        const defaultPill = param.defaultValue
-          ? `<span class="api-default-pill">default <code>${formatCodeTokens(param.defaultValue)}</code></span>`
-          : "";
-        return hasDescriptions
-          ? `<tr>
-              <td><code>${formatCodeTokens(param.name)}</code>${defaultPill}</td>
-              <td><code>${formatCodeTokens(param.type || "Any")}</code></td>
-              <td>${formatInlineCode(param.description || "")}</td>
-            </tr>`
-          : `<tr>
-              <td><code>${formatCodeTokens(param.name)}</code>${defaultPill}</td>
-              <td><code>${formatCodeTokens(param.type || "Any")}</code></td>
-            </tr>`;
-      })
-      .join("");
-    paramsHtml = `<h5 class="api-subheading">Parameters</h5>
-      <div class="table-wrap">
-        <table class="api-params-table${hasDescriptions ? "" : " compact"}">
-          <thead><tr><th>Parameter</th><th>Type</th>${hasDescriptions ? "<th>Description</th>" : ""}</tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>`;
+// Splits text on top-level commas or "=" so generics, lambdas and default values stay together.
+function splitTopLevel(text, separator) {
+  const parts = [];
+  let depth = 0;
+  let current = "";
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if ((ch === "-" || ch === "=") && text[i + 1] === ">") {
+      current += ch + ">";
+      i += 1;
+      continue;
+    }
+    if ("(<[{".includes(ch)) depth += 1;
+    if (")>]}".includes(ch)) depth -= 1;
+    if (ch === separator && depth === 0) {
+      parts.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
   }
-
-  const descHtml = entry.description
-    ? `<p class="api-desc">${formatInlineCode(entry.description)}</p>`
-    : "";
-
-  const returnsHtml = !isType && entry.returns
-    ? `<p class="api-returns-line"><strong>Returns</strong> <code>${formatCodeTokens(entry.returnType || "Unit")}</code>. ${formatInlineCode(entry.returns)}</p>`
-    : "";
-
-  return `<article class="api-entry">
-    <div class="api-entry-header">
-      <h4 class="api-entry-title"><code>${formatCodeTokens(titleText)}</code>${returnSuffix}</h4>
-      <div class="api-tags">${badgesHtml}</div>
-    </div>
-    ${descHtml}
-    ${paramsHtml}
-    ${returnsHtml}
-  </article>`;
+  parts.push(current);
+  return parts;
 }
 
-function renderApiReference(page, data) {
-  const parts = [
-    `<h1>${escapeHtml(data.title || page.title)}</h1>`,
-    `<p>${formatInlineCode(data.intro || "")}</p>`,
-  ];
+// Reads parameter names, types, defaults and the return type out of a Kotlin or JavaScript signature.
+function parseSignature(signature) {
+  const text = signature.replace(/\s+/g, " ").trim();
+  const open = text.indexOf("(");
+  const result = { params: [], returnType: "" };
+  if (open === -1) {
+    const property = text.match(/\b(?:val|var)\s+[^:]+:\s*(.+)$/);
+    if (property) result.returnType = property[1].trim();
+    return result;
+  }
+  let depth = 0;
+  let close = -1;
+  for (let i = open; i < text.length; i += 1) {
+    if ((text[i] === "-" || text[i] === "=") && text[i + 1] === ">") {
+      i += 1;
+      continue;
+    }
+    if ("(<[{".includes(text[i])) depth += 1;
+    if (")>]}".includes(text[i])) depth -= 1;
+    if (depth === 0) {
+      close = i;
+      break;
+    }
+  }
+  if (close === -1) return result;
+  const inner = text.slice(open + 1, close).trim();
+  if (inner) {
+    for (const piece of splitTopLevel(inner, ",")) {
+      const colon = splitTopLevel(piece, ":");
+      if (colon.length < 2) {
+        const bare = piece.trim().replace(/^(?:\.\.\.|vararg\s+)/, "");
+        if (bare) result.params.push({ name: bare.split("=")[0].trim(), type: "", defaultValue: (bare.split("=")[1] || "").trim() });
+        continue;
+      }
+      const name = colon[0]
+        .replace(/@\w+(\([^)]*\))?\s*/g, "")
+        .replace(/^(?:vararg|val|var|noinline|crossinline)\s+/, "")
+        .trim();
+      const equals = splitTopLevel(colon.slice(1).join(":"), "=");
+      result.params.push({ name, type: equals[0].trim(), defaultValue: equals.slice(1).join("=").trim() });
+    }
+  }
+  const tail = text.slice(close + 1).match(/^\s*:\s*(.+)$/);
+  if (tail) result.returnType = tail[1].trim();
+  return result;
+}
 
-  const groups = data.groups || [];
-  if (groups.length) {
-    const indexRows = groups
-      .map((group) => {
-        const fileCount = (group.files || []).length;
-        const summaryText = group.subtitle && group.subtitle !== group.title ? formatInlineCode(group.subtitle) : "";
-        return `<tr>
-          <td><a href="#/${page.slug}#${slugify(group.title)}"><code>${formatCodeTokens(group.title)}</code></a></td>
-          <td>${fileCount}</td>
-          <td>${summaryText}</td>
-        </tr>`;
-      })
-      .join("");
-    parts.push(`<div class="table-wrap">
-      <table class="api-index-table">
-        <thead><tr><th>${data.kind === "backend" ? "Section" : "Folder"}</th><th>Files</th><th>Summary</th></tr></thead>
-        <tbody>${indexRows}</tbody>
-      </table>
-    </div>`);
+const apiModifiers = new Set(["suspend", "override", "abstract", "open", "operator", "inline", "infix", "async", "static", "private", "internal", "protected", "sealed", "data", "enum", "annotation", "value", "const", "lateinit"]);
+const apiKinds = { fun: "function", function: "function", val: "property", var: "property", class: "class", interface: "interface", object: "object", constructor: "constructor", typealias: "typealias" };
+
+function labelOfParagraph(node) {
+  const only = node.tagName === "P" && node.children.length === 1 && node.firstElementChild.tagName === "STRONG";
+  return only && node.textContent.trim() === node.firstElementChild.textContent.trim() ? node.textContent.trim() : "";
+}
+
+function buildParamsTable(table, parsed) {
+  const lookup = new Map(parsed.params.map((param) => [param.name, param]));
+  const entries = [...table.querySelectorAll("tr")]
+    .filter((row) => row.querySelector("td"))
+    .map((row) => {
+      const cells = [...row.children];
+      const name = cells[0].textContent.trim();
+      const known = lookup.get(name) || {};
+      let type = known.type || "";
+      let descriptionHtml = cells[1]?.innerHTML || "";
+      const lead = cells[1]?.firstElementChild;
+      if (!type && lead && lead.tagName === "CODE" && cells[1].firstChild === lead) {
+        type = lead.textContent;
+        descriptionHtml = descriptionHtml.slice(lead.outerHTML.length).trim();
+      }
+      return { name, type, defaultValue: known.defaultValue || "", descriptionHtml };
+    });
+  const described = entries.some((entry) => entry.descriptionHtml.trim());
+  const rows = entries
+    .map((entry) => {
+      const pill = entry.defaultValue ? `<span class="api-default-pill">default <code>${formatCodeTokens(entry.defaultValue)}</code></span>` : "";
+      const type = entry.type ? `<code>${formatCodeTokens(entry.type)}</code>` : "";
+      return `<tr><td><code>${formatCodeTokens(entry.name)}</code>${pill}</td><td>${type}</td>${described ? `<td>${entry.descriptionHtml}</td>` : ""}</tr>`;
+    })
+    .join("");
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap";
+  wrap.innerHTML = `<table class="api-params-table${described ? "" : " compact"}"><thead><tr><th>Parameter</th><th>Type</th>${described ? "<th>Description</th>" : ""}</tr></thead><tbody>${rows}</tbody></table>`;
+  return wrap;
+}
+
+// Turns Dokka-style member sections into the entry cards the guide's API pages have always used.
+function decorateApiEntries(container) {
+  for (const heading of [...container.querySelectorAll("h4, h5, h6")]) {
+    const body = [];
+    for (let node = heading.nextElementSibling; node && !/^H[1-6]$/.test(node.tagName); node = node.nextElementSibling) body.push(node);
+
+    const signatureNode = body.find((node) => node.classList.contains("dokka-signature"));
+    const signature = signatureNode ? signatureNode.textContent : "";
+    const parsed = parseSignature(signature);
+    const returns = parsed.returnType;
+    const tags = [];
+    let kind = "";
+    for (const word of signature.replace(/\(.*$/, "").trim().split(/\s+/)) {
+      if (apiKinds[word] && !kind) kind = apiKinds[word];
+      else if (apiModifiers.has(word)) tags.push(word);
+    }
+    if (kind) tags.unshift(kind);
+    const isType = ["class", "interface", "object", "typealias"].includes(kind);
+
+    const card = document.createElement("article");
+    card.className = "api-entry";
+    const header = document.createElement("div");
+    header.className = "api-entry-header";
+    const returnSuffix = !isType && returns && returns !== "Unit" ? `<span class="api-entry-ret">returns <code>${formatCodeTokens(returns)}</code></span>` : "";
+    const name = heading.textContent.trim();
+    heading.classList.add("api-entry-title");
+    heading.innerHTML = `<code>${formatCodeTokens(name)}</code>${returnSuffix}`;
+    const tagBox = document.createElement("div");
+    tagBox.className = "api-tags";
+    tagBox.innerHTML = tags.map((tag) => `<span class="api-tag">${escapeHtml(tag)}</span>`).join("");
+    heading.parentNode.insertBefore(card, heading);
+    header.append(heading, tagBox);
+    card.append(header);
+
+    let descriptionDone = false;
+    for (let i = 0; i < body.length; i += 1) {
+      const node = body[i];
+      if (node === signatureNode) {
+        if (isType) {
+          node.className = "api-file-meta api-entry-sig";
+          card.append(node);
+        } else {
+          node.remove();
+        }
+        continue;
+      }
+      if (node.tagName === "P" && /^(@\w+\s*)+$/.test(node.textContent.trim())) {
+        for (const annotation of node.textContent.trim().split(/\s+/)) {
+          const tag = document.createElement("span");
+          tag.className = "api-tag";
+          tag.textContent = annotation;
+          tagBox.append(tag);
+        }
+        node.remove();
+        continue;
+      }
+      const label = labelOfParagraph(node);
+      if (label === "Parameters" && body[i + 1]?.tagName === "TABLE") {
+        const sub = document.createElement("h5");
+        sub.className = "api-subheading";
+        sub.textContent = "Parameters";
+        card.append(sub, buildParamsTable(body[i + 1], parsed));
+        body[i + 1].remove();
+        node.remove();
+        i += 1;
+        continue;
+      }
+      if (label === "Return" || label === "Returns") {
+        const text = body[i + 1];
+        const line = document.createElement("p");
+        line.className = "api-returns-line";
+        const typeHtml = returns ? ` <code>${formatCodeTokens(returns)}</code>.` : "";
+        line.innerHTML = `<strong>Returns</strong>${typeHtml} ${text && text.tagName === "P" ? text.innerHTML : ""}`;
+        card.append(line);
+        if (text && text.tagName === "P") {
+          text.remove();
+          i += 1;
+        }
+        node.remove();
+        continue;
+      }
+      if (!descriptionDone && node.tagName === "P" && !label) {
+        node.classList.add("api-desc");
+        descriptionDone = true;
+      }
+      card.append(node);
+    }
   }
 
-  for (const group of groups) {
-    parts.push(`<section class="api-group">`);
-    parts.push(`<h2>${escapeHtml(group.title)}</h2>`);
-    if (group.subtitle && group.subtitle !== group.title) {
-      parts.push(`<p class="api-group-subtitle">${formatInlineCode(group.subtitle)}</p>`);
+  // Group each file or class with its entries, like the sections of the older API pages.
+  for (const heading of [...container.querySelectorAll("h3")]) {
+    const section = document.createElement("section");
+    section.className = "api-file";
+    heading.parentNode.insertBefore(section, heading);
+    heading.classList.add("api-file-heading");
+    heading.innerHTML = `<code>${escapeHtml(heading.textContent.trim())}</code>`;
+    section.append(heading);
+    const entries = document.createElement("div");
+    entries.className = "api-file-body";
+    while (section.nextElementSibling && !/^H[1-3]$/.test(section.nextElementSibling.tagName) && !section.nextElementSibling.classList.contains("api-file")) {
+      const next = section.nextElementSibling;
+      if (next.classList.contains("api-entry")) {
+        entries.append(next);
+      } else if (!entries.children.length) {
+        if (next.classList.contains("dokka-signature")) next.className = "api-file-meta";
+        else if (next.tagName === "P") next.className = "api-file-summary-text";
+        section.append(next);
+      } else {
+        entries.append(next);
+      }
     }
-
-    for (const file of group.files || []) {
-      const typesList = file.types || [];
-      const funsList = file.functions || [];
-      const showDividers = typesList.length > 0 && funsList.length > 0;
-      const typesHtml = typesList.length
-        ? `${showDividers ? '<p class="api-kind-divider">Classes &amp; Types</p>' : ""}${typesList.map((t) => renderApiEntry(t, true)).join("")}`
-        : "";
-      const funsHtml = funsList.length
-        ? `${showDividers ? '<p class="api-kind-divider">Functions</p>' : ""}${funsList.map((f) => renderApiEntry(f, false)).join("")}`
-        : "";
-
-      parts.push(`<section class="api-file">
-        <h3 class="api-file-heading"><code>${escapeHtml(file.fileName)}</code></h3>
-        ${file.summary ? `<p class="api-file-summary-text">${formatInlineCode(file.summary)}</p>` : ""}
-        <p class="api-file-meta">File <code>${formatCodeTokens(file.path)}</code></p>
-        <div class="api-file-body">${typesHtml}${funsHtml}</div>
-      </section>`);
-    }
-    parts.push(`</section>`);
+    section.append(entries);
   }
+}
 
-  article.innerHTML = parts.join("");
+// Gives Dokka's plain signature text a code look: the lead line of a page and the first line of each table cell.
+function formatDokkaSignatures(container) {
+  const keyword = /^(?:(?:public|private|internal|protected|open|abstract|final|sealed|data|enum|inline|value|annotation|suspend|override|operator|infix|const|lateinit|companion|fun|val|var|class|object|interface|typealias|constructor)\b)/;
+  container.querySelectorAll(":scope > p").forEach((paragraph) => {
+    if (keyword.test(paragraph.textContent.trim())) paragraph.classList.add("dokka-signature");
+  });
+  container.querySelectorAll("td").forEach((cell) => {
+    const breakAt = cell.querySelector("br");
+    if (!breakAt) return;
+    const signature = document.createElement("div");
+    signature.className = "dokka-sig";
+    while (cell.firstChild && cell.firstChild !== breakAt) signature.appendChild(cell.firstChild);
+    breakAt.remove();
+    const description = document.createElement("div");
+    description.className = "dokka-desc";
+    while (cell.firstChild) description.appendChild(cell.firstChild);
+    cell.append(signature);
+    if (description.textContent.trim()) cell.append(description);
+  });
+  container.querySelectorAll("thead").forEach((head) => {
+    if (!head.textContent.trim()) head.remove();
+  });
+  container.querySelectorAll("tbody td:first-child").forEach((cell) => cell.classList.add("dokka-name"));
 }
 
 async function renderPage() {
@@ -868,6 +1014,7 @@ async function renderPage() {
   }
 
   try {
+    const isDokkaPage = page.type === "dokka";
     const sources = page.files || [page.file];
     const responses = await Promise.all(sources.map((src) => fetch(src)));
     if (renderToken !== currentRenderToken) return;
@@ -876,11 +1023,10 @@ async function renderPage() {
       throw new Error(`Could not load ${failed.url}: ${failed.status} ${failed.statusText}`);
     }
     const response = responses[0];
-    const isApiPage = page.type === "api";
-    if (isApiPage) {
-      const data = await response.json();
+    if (isDokkaPage) {
+      const markdown = await response.text();
       if (renderToken !== currentRenderToken) return;
-      renderApiReference(page, data);
+      renderDokkaPage(markdown);
     } else {
       if (!window.marked) {
         throw new Error("The Markdown renderer did not load. Check your internet connection.");
@@ -894,13 +1040,13 @@ async function renderPage() {
       if (renderToken !== currentRenderToken) return;
     }
 
-    stripManualHeadingNumbers(article);
+    if (!isDokkaPage) stripManualHeadingNumbers(article);
     assignHeadingIds(article);
-    applyHeadingNumbers(article, page.number);
+    if (!isDokkaPage) applyHeadingNumbers(article, page.number);
     attachDiagramZoomControls();
 
     loadedSlug = page.slug;
-    renderTableOfContents(page.slug, "h2, h3");
+    renderTableOfContents(page.slug, isDokkaPage ? "h2" : "h2, h3");
     renderPagination(pageIndex);
 
     if (headingId) {

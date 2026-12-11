@@ -1179,3 +1179,59 @@ body.sidebar-collapsed .content-inner {
     break-inside: avoid;
   }
 }
+
+.dokka-trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: var(--muted, #5b6b5f);
+}
+.dokka-trail span[aria-hidden] {
+  opacity: 0.6;
+}
+
+/* Dokka API pages */
+.dokka-signature,
+.dokka-sig {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.dokka-signature {
+  margin: 0.5rem 0 1rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+}
+.dokka-signature a,
+.dokka-sig a {
+  color: var(--accent);
+}
+.dokka-sig {
+  margin-bottom: 0.3rem;
+}
+.dokka-desc {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+td.dokka-name {
+  width: 22%;
+  min-width: 9rem;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 600;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.dokka-trail {
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--border-light);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
