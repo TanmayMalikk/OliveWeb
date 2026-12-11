@@ -779,7 +779,7 @@
                 "App Check"
               ],
               "isDeployed": true,
-              "description": "Verifies recipient authorization in allowed_users and issues a short lived presigned R2 GET URL.",
+              "description": "Accepts a file ID and checks the caller's file access, including any applicable safety-plan grant. Qualifying emergency-report access also permits a download. Returns url, headers, and expiresAt for a short-lived R2 download. A missing file returns not-found. Insufficient access returns permission-denied.",
               "syntax": "exports.mediaDownloadTicket = onCall(...)",
               "params": [
                 {
@@ -796,7 +796,7 @@
                 }
               ],
               "returnType": "Promise<object>",
-              "returns": "JSON fields `{url, headers: {}, expiresAt: Date.now() + ticketSeconds * 1000}`."
+              "returns": "Object with `url`, `headers` and `expiresAt` (epoch milliseconds) for the download."
             },
             {
               "entryKind": "function",

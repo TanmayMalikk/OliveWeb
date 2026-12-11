@@ -99,10 +99,22 @@ class PaddleOCR private constructor(
     }
 
     /**
-     * Runs OCR text recognition on the paddle OCR.
+     * Finds and reads the text in a bitmap.
+     *
+     * Example:
+     * ```kotlin
+     * val ocr = PaddleOCR.create(context)
+     * val run = ocr.recognize(bitmap)
+     * if (run.results.isEmpty()) {
+     *     // No text was detected, so ask the user to retake the photo.
+     * } else {
+     *     val text = run.results.joinToString("\n") { it.text }
+     * }
+     * ```
      *
      * @param bitmap Bitmap to recognize; it must have non-zero size.
-     * @return The resulting [OCRRunResult] instance.
+     * @return The detected lines in [OCRRunResult.results], each with its text, confidence and box, plus stage timings. The list is empty when no text is found.
+     * @throws OCRError.InvalidImage if the bitmap has no pixels.
      */
     suspend fun recognize(bitmap: Bitmap): OCRRunResult {
         if (bitmap.width == 0 || bitmap.height == 0) {
@@ -112,10 +124,11 @@ class PaddleOCR private constructor(
     }
 
     /**
-     * Runs OCR text recognition on the paddle OCR.
+     * Decodes an encoded image file and reads the text in it. See the bitmap overload for an example.
      *
      * @param imageBytes Encoded image file bytes to decode and recognize.
-     * @return The resulting [OCRRunResult] instance.
+     * @return The detected lines in [OCRRunResult.results], each with its text, confidence and box, plus stage timings. The list is empty when no text is found.
+     * @throws OCRError.InvalidImage if the byte array is empty.
      */
     suspend fun recognize(imageBytes: ByteArray): OCRRunResult {
         if (imageBytes.isEmpty()) {

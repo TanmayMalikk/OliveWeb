@@ -229,10 +229,12 @@ object EncryptionUtils {
     /**
      * Encrypts binary data with AES-GCM.
      *
-     * The returned payload contains the random IV followed by the authenticated ciphertext
-     * [12-byte IV][ciphertext and 16-byte authentication tag].
+     * A new random IV is generated on every call, so encrypting the same bytes twice gives different output.
+     * Pass the result to [decryptBytes] with the same key to read the data back.
      *
      * @param plaintext Plaintext bytes to encrypt.
+     * @param secretKey AES key used to encrypt the supplied bytes.
+     * @return A 12-byte random IV followed by the ciphertext and a 16-byte authentication tag.
      */
     fun encryptBytes(plaintext: ByteArray, secretKey: SecretKey): ByteArray {
         val cipher = Cipher.getInstance(TRANSFORMATION)

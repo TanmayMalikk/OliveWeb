@@ -17,7 +17,7 @@ const ANDROID_STORAGE_PREFIX =
   "/v0/b/olive-21239.firebasestorage.app/o/public%2Fandroid%2F";
 const ANDROID_RELEASE_MANIFEST_URL = `https://firebasestorage.googleapis.com${ANDROID_STORAGE_PREFIX}latest.json?alt=media`;
 
-// Only signed Olive APKs in the public release folder can be returned by the public updater API.
+// Accepts only a manifest that describes an Olive APK in the public release folder, with a valid size and SHA-256.
 export function validateAndroidRelease(value) {
   if (!value || value.packageName !== "com.olive.app") return null;
   if (!Number.isSafeInteger(value.versionCode) || value.versionCode < 1)
