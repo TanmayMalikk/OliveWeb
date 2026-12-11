@@ -1,4 +1,4 @@
-// Safe-app users: lists their private account activity.
+// Lists their private account activity.
 package com.olive.app.ui.users.user.dashboard
 
 import com.olive.app.ui.shared.OliveCard as Card
@@ -56,12 +56,10 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * Tap a range edge to choose its local calendar date first and clock time second. UI sizing: date/time controls split the row evenly with 8dp gaps and 14x12dp button content padding.
+ * Tap a range edge to choose its local calendar date first and clock time second. UI sizing, date/time controls split the row evenly with 8dp gaps and 14x12dp button content padding.
  *
- * @param label Accessible label or display caption.
- * @param value Input value to store, parse, or format, or null when not provided.
- * @param tag Tag supplied to [ActivityDateTimePicker].
- * @param onChange Callback invoked when the value or observed state changes.
+ * @param label Label shown above the date control.
+ * @param onChange Called with the chosen epoch milliseconds, or null when the date is cleared.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,7 +163,7 @@ private fun ActivityDateTimePicker(
 }
 
 /**
- * Activity stays grouped on the overview, then See more opens one searchable category at a time. UI sizing/text: activity uses 24dp page padding, 14dp row gaps, 16dp cards, titleLarge sections, and bodySmall timestamps.
+ * Activity stays grouped on the overview, then See more opens one searchable category at a time. UI sizing/text, activity uses 24dp page padding, 14dp row gaps, 16dp cards, titleLarge sections, and bodySmall timestamps.
  *
  * @param session Shared session view model owning application state and actions.
  */
@@ -182,9 +180,6 @@ internal fun ActivityHistory(session: SessionViewModel) {
     var to by remember { mutableStateOf<Long?>(null) }
     /**
      * Keeps history rows that fall inside the dates chosen by the user.
-     *
-     * @param time Time supplied to [inRange].
-     * @return The resulting in range.
      */
     fun inRange(time: Long) =
         (from == null || time >= from!!) && (to == null || time <= to!! + 59_999)
@@ -197,10 +192,7 @@ internal fun ActivityHistory(session: SessionViewModel) {
     /**
      * Computes visible.
      *
-     * @param category Category supplied to [visible].
-     * @param rows Collection of rows values to process.
      * @param T The type of item being filtered for display in recent activity.
-     * @return The resulting visible.
      */
     fun <T> visible(category: ActivityCategory, rows: List<T>) =
         if (selected == category) rows else rows.take(5)
@@ -366,7 +358,7 @@ internal fun ActivityHistory(session: SessionViewModel) {
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading() })
             }
-            // Tell the user when no failed private-entry attempts were recorded.
+            // Tell the user when no failed private entry attempts were recorded.
             if (attempts.isEmpty()) item { Text(stringResource(R.string.no_failed_attempts_recorded)) }
             items(visible(ActivityCategory.PinAttempts, attempts), key = { it.id }) { attempt ->
                 Card(Modifier.fillMaxWidth().testTag("attempt_row")) {
@@ -399,7 +391,7 @@ internal fun ActivityHistory(session: SessionViewModel) {
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading() })
             }
-            // Tell the user when Android has not reported any screen-capture events.
+            // Tell the user when Android has not reported any screen capture events.
             if (privacy.isEmpty()) item { Text(stringResource(R.string.no_capture_events_reported_by_android)) }
             items(visible(ActivityCategory.Privacy, privacy), key = { it.id }) { event ->
                 Card(Modifier.fillMaxWidth()) {
@@ -437,15 +429,10 @@ private enum class ReadinessIssue(val explanation: Int, val action: Int) {
  * Computes emergency readiness issues for this context.
  *
  * @receiver The Android context used to read permission and system settings.
- * @param localMode Whether to apply local mode.
- * @return List of resulting emergency readiness issues items.
  */
 private fun Context.emergencyReadinessIssues(localMode: Boolean): List<ReadinessIssue> = buildList {
     /**
      * Computes granted.
-     *
-     * @param permission Permission supplied to [granted].
-     * @return The resulting granted.
      */
     fun granted(permission: String) =
         ContextCompat.checkSelfPermission(this@emergencyReadinessIssues, permission) == PackageManager.PERMISSION_GRANTED
@@ -475,9 +462,6 @@ private fun Context.emergencyReadinessIssues(localMode: Boolean): List<Readiness
 
 /**
  * Renders the emergency readiness card composable.
- *
- * @param accountId Account ID supplied to [EmergencyReadinessCard].
- * @param localMode Whether to apply local mode.
  */
 @Composable
 internal fun EmergencyReadinessCard(accountId: String, localMode: Boolean) {

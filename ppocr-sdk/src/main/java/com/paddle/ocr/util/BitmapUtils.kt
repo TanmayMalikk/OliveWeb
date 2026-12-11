@@ -28,7 +28,7 @@ object BitmapUtils {
     /**
      * Computes imdecode BGR.
      *
-     * @param imageBytes Raw image bytes byte array.
+     * @param imageBytes Encoded image file bytes, such as JPEG or PNG.
      * @return The resulting [Mat] for imdecode BGR.
      */
     fun imdecodeBGR(imageBytes: ByteArray): Mat {
@@ -43,7 +43,7 @@ object BitmapUtils {
     /**
      * Computes bitmap to BGR mat.
      *
-     * @param bitmap Bitmap image to process or render.
+     * @param bitmap Bitmap to convert, read as RGBA pixels.
      * @return The resulting [Mat] for bitmap to BGR mat.
      */
     fun bitmapToBGRMat(bitmap: Bitmap): Mat {
@@ -53,7 +53,7 @@ object BitmapUtils {
     /**
      * Computes bitmap to RGB mat.
      *
-     * @param bitmap Bitmap image to process or render.
+     * @param bitmap Bitmap to convert, read as RGBA pixels.
      * @return The resulting [Mat] for bitmap to RGB mat.
      */
     fun bitmapToRGBMat(bitmap: Bitmap): Mat {
@@ -81,7 +81,7 @@ object BitmapUtils {
     /**
      * Computes bitmap to mat.
      *
-     * @param bitmap Bitmap image to process or render.
+     * @param bitmap Bitmap to copy into a matrix.
      * @param colorConversionCode Color conversion code supplied to [bitmapToMat].
      * @return The resulting [Mat] for bitmap to mat.
      */

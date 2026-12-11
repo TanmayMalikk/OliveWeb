@@ -1,4 +1,4 @@
-// Compose UI screen for the in-app APK update installer activity.
+// Compose UI screen for the in app APK update installer activity.
 package com.olive.app.data.update
 
 import androidx.compose.foundation.layout.Arrangement
@@ -22,11 +22,9 @@ import com.olive.app.R
 /**
  * Displays the update installer's current stage and corresponding actions.
  *
- * @param version Version supplied to [AppUpdateInstallerContent].
- * @param stage Stage supplied to [AppUpdateInstallerContent].
- * @param onPermission Callback invoked when permission changes or occurs.
- * @param onRetry Callback invoked when retry changes or occurs.
- * @param onCancel Callback invoked when cancel changes or occurs.
+ * @param onPermission Called when the user taps the button to grant the install permission.
+ * @param onRetry Called when the user taps retry after the install fails.
+ * @param onCancel Called when the user cancels the action.
  */
 @Composable
 internal fun AppUpdateInstallerContent(

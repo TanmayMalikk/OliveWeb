@@ -904,7 +904,7 @@ internal fun systemLocale(): Locale = remember(LocalConfiguration.current) {
     Resources.getSystem().configuration.locales[0] ?: Locale.getDefault()
 }
 
-/** Disabled fields remain readable; the disabled state is conveyed by their surface and semantics. */
+/** Disabled fields remain readable. The disabled state is conveyed by their surface and semantics. */
 @Composable
 internal fun oliveTextFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedBorderColor = MaterialTheme.colorScheme.outline,

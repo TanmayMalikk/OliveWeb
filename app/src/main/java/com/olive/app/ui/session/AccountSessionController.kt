@@ -1,4 +1,4 @@
-// All account roles: restores sessions, completes account setup, and signs out.
+// Restores sessions, completes account setup, and signs out.
 package com.olive.app.ui.session
 
 import android.util.Log
@@ -37,7 +37,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 
-// Restores enrollment, signs accounts in/out and runs onboarding; stale account-choice callbacks cannot restart setup.
+// Restores enrollment, signs accounts in/out and runs onboarding. Stale account-choice callbacks cannot restart setup.
 internal class AccountSessionController(private val runtime: SessionRuntime) {
     private var accountRefreshVersion = 0L
     private val cloudCoverSyncMutex = Mutex()
@@ -50,7 +50,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     /**
      * Closes revoked account.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid UID of the revoked account to close.
      */
     private fun closeRevokedAccount(uid: String) = with(runtime) {
         if (enrollment?.uid != uid) return@with
@@ -120,7 +120,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     /**
      * Account choices are available only before a device has joined an account.
      *
-     * @return `true` if can choose account, or `false` otherwise.
+     * @return True when can choose account.
      */
     private fun canChooseAccount(): Boolean {
         val state = runtime.state
@@ -130,7 +130,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     /**
      * Saves the account type chosen on the welcome screen.
      *
-     * @param role Account role determining workspace permissions.
+     * @param role Role the user selected for the new account.
      */
     fun selectRole(role: AccountRole) {
         if (!canChooseAccount()) return
@@ -139,7 +139,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
         runtime.state.credentialFieldError = null
     }
     /**
-     * Starts account creation after blocking staff and admin self-registration.
+     * Starts account creation after blocking staff and admin self registration.
      */
     fun chooseNew() {
         if (!canChooseAccount()) return
@@ -156,7 +156,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Opens the sign-in form for a person who already has an account.
+     * Opens the sign in form for a person who already has an account.
      */
     fun chooseReturning() {
         if (!canChooseAccount()) return
@@ -166,7 +166,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Opens first-time setup when the cover app has not joined an account yet.
+     * Opens first time setup when the cover app has not joined an account yet.
      */
     fun openAccountSetup() {
         val state = runtime.state
@@ -179,7 +179,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Clears the old sign-in error before the person tries again.
+     * Clears the old sign in error before the person tries again.
      */
     fun clearCredentialError() {
         runtime.state.credentialFieldError = null
@@ -188,8 +188,6 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
 
     /**
      * Validates and saves the profile entered during account setup.
-     *
-     * @param value Input value to store, parse, or format.
      */
     fun saveSetupProfile(value: UserProfile) {
         if (runtime.state.screen != SessionScreen.ProfileSetup) return
@@ -264,8 +262,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     /**
      * Validates and encrypts a new backup PIN before completing user enrollment.
      *
-     * @param pin User-entered PIN string.
-     * @param confirmation Confirmation supplied to [createDevicePin].
+     * @param pin Backup PIN entered by the user, checked before encryption.
      */
     fun createDevicePin(pin: String, confirmation: String) {
         with(runtime) { if (state.busy || state.screen != SessionScreen.DevicePin || enrollment != null || state.accountRole != AccountRole.USER) return }
@@ -290,9 +287,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     /**
      * Finishes enrollment only if this is still the same setup attempt.
      *
-     * @param saved Saved supplied to [finishEnrollment].
-     * @param value Input value to store, parse, or format.
-     * @param token Authentication, push notification, or session token.
+     * @param token Session epoch that must still match when enrollment finishes.
      */
     internal suspend fun finishEnrollment(
         saved: DeviceEnrollment,
@@ -323,8 +318,6 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
 
     /**
      * Saves the private trigger phrase before asking the user to create a PIN.
-     *
-     * @param trigger Trigger supplied to [saveProvisionedTrigger].
      */
     fun saveProvisionedTrigger(trigger: String) {
         with(runtime) {
@@ -391,7 +384,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
                             SafetyAccessIndexStore(application).purge(uid)
                             SyncCheckpointStore(application).purge(uid)
                         }
-                        // Cloud accounts also remove their Firebase sign-in record.
+                        // Cloud accounts also remove their Firebase sign in record.
                         if (!localMode) runCatching {
                             withTimeoutOrNull(2_000.milliseconds) {
                                 store.pendingHistory(uid).forEach { record ->
@@ -457,8 +450,6 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
 
     /**
      * Reads the encrypted device session without blocking the main UI thread.
-     *
-     * @return The resulting [DeviceSession], or `null` if unavailable.
      */
     private suspend fun restoreStoredSession(): DeviceSession? = with(runtime) {
         withContext(Dispatchers.IO) {
@@ -472,9 +463,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Rebuilds the correct cover, PIN, safe-app, or staff/admin screen from a saved session.
-     *
-     * @param restored Restored supplied to [restorePresentation].
+     * Rebuilds the correct cover, PIN, safe app, or staff/admin screen from a saved session.
      */
     private suspend fun restorePresentation(restored: DeviceSession) {
         with(runtime) {
@@ -508,7 +497,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     /**
      * Reloads Storage data when the same account changes on another phone or browser.
      *
-     * @param identity Authenticated account identity containing UID and username.
+     * @param identity Signed-in account identity whose changes are watched.
      */
     internal fun watchAccountChanges(identity: AccountIdentity) = with(runtime) {
         accountSyncSubscription?.close()
@@ -561,7 +550,7 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Account session controller: Routes restored account.
+     * Account session controller. Routes restored account.
      */
     private fun routeRestoredAccount() {
         with(runtime) {
@@ -577,14 +566,12 @@ internal class AccountSessionController(private val runtime: SessionRuntime) {
     }
 }
 
-// Signed-in users: clears private state when the safe app closes.
+// Clears private state when the safe app closes.
 
-// Keeps private-note actions separate from the rest of the signed-in session.
+// Keeps private-note actions separate from the rest of the signed in session.
 internal class SessionPrivacy(private val runtime: SessionRuntime) {
     /**
      * Returns the idle timeout seconds.
-     *
-     * @return The computed idle timeout seconds numeric value.
      */
     fun idleTimeoutSeconds(): Int {
         val uid = runtime.coverAccountId ?: return IdlePolicy.DEFAULT_TIMEOUT_SECONDS
@@ -595,8 +582,6 @@ internal class SessionPrivacy(private val runtime: SessionRuntime) {
 
     /**
      * Sets idle timeout seconds.
-     *
-     * @param seconds Seconds supplied to [setIdleTimeoutSeconds].
      */
     fun setIdleTimeoutSeconds(seconds: Int) {
         val uid = runtime.coverAccountId ?: return
@@ -619,9 +604,7 @@ internal class SessionPrivacy(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Records a screenshot or screen-recording alert in private activity history.
-     *
-     * @param kind Kind supplied to [captureDetected].
+     * Records a screenshot or screen recording alert in private activity history.
      */
     fun captureDetected(kind: String) {
         with(runtime) {
@@ -665,7 +648,7 @@ internal class SessionPrivacy(private val runtime: SessionRuntime) {
     }
 
     /**
-     * This warning applies only while the User safe area is open; background locking remains immediate.
+     * This warning applies only while the User safe area is open. Background locking remains immediate.
      */
     fun startIdleTimer() {
         with(runtime) {
@@ -704,7 +687,7 @@ internal class SessionPrivacy(private val runtime: SessionRuntime) {
     }
 
     /**
-     * A full-screen call is active interaction. Preserve the underlying Safe page and restart its full inactivity window only after the call overlay has gone away.
+     * A full screen call is active interaction. Preserve the underlying Safe page and restart its full inactivity window only after the call overlay has gone away.
      */
     fun pauseIdleTimerForCall() {
         with(runtime) {

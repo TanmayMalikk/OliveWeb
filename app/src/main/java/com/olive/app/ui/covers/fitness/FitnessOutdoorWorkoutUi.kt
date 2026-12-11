@@ -1,4 +1,4 @@
-// Fitness cover users: starts and controls private GPS-tracked outdoor workouts.
+// Starts and controls private GPS-tracked outdoor workouts.
 package com.olive.app.ui.covers.fitness
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -46,8 +46,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * Shows workout type, live controls, route, and recent outdoor workouts.
  *
- * @param accountId Account ID supplied to [FitnessOutdoorWorkoutCard].
- * @param enabled Whether this feature or control is currently enabled.
+ * @param enabled Whether the workout controls accept input.
  * @param workoutStore Optional local [FitnessWorkoutStore] instance for workout persistence.
  * @param initialState Optional preloaded active workout and recent history pair.
  */
@@ -113,8 +112,6 @@ internal fun FitnessOutdoorWorkoutCard(
 
     /**
      * Starts GPS tracking now, or asks for precise location first.
-     *
-     * @param type Type supplied to [startWorkout].
      */
     fun startWorkout(type: OutdoorWorkoutType) {
         val preciseLocationGranted = ContextCompat.checkSelfPermission(
@@ -179,7 +176,7 @@ internal fun FitnessOutdoorWorkoutCard(
                 }
             }
 
-            // Show live controls during a workout; otherwise show the start choices.
+            // Show live controls during a workout. Otherwise show the start choices.
             if (workout.active) {
                 ActiveWorkoutContent(
                     workout = workout,
@@ -219,8 +216,7 @@ internal fun FitnessOutdoorWorkoutCard(
 /**
  * Draws the workout type selector for the fitness cover.
  *
- * @param selected Selected supplied to [WorkoutTypeSelector].
- * @param onSelected Callback invoked when selected changes or occurs.
+ * @param onSelected Receives the selected workout type.
  */
 @Composable
 private fun WorkoutTypeSelector(
@@ -241,10 +237,8 @@ private fun WorkoutTypeSelector(
 /**
  * Draws one selectable walking, running, cycling, or hiking option.
  *
- * @param modifier Compose modifier applied to the root layout.
- * @param type Type supplied to [WorkoutTypeChip].
- * @param selected Selected supplied to [WorkoutTypeChip].
- * @param onSelected Callback invoked when selected changes or occurs.
+ * @param modifier Modifier applied to the option button.
+ * @param onSelected Receives the workout type chosen by the user.
  */
 @Composable
 private fun WorkoutTypeChip(
@@ -271,12 +265,10 @@ private fun WorkoutTypeChip(
 /**
  * Shows live distance, duration, pace, map, pause, and finish controls.
  *
- * @param workout Workout supplied to [ActiveWorkoutContent].
- * @param currentTime Current time supplied to [ActiveWorkoutContent].
- * @param enabled Whether this feature or control is currently enabled.
- * @param onPause Callback invoked when pause changes or occurs.
- * @param onResume Callback invoked when resume changes or occurs.
- * @param onFinish Callback invoked when finish changes or occurs.
+ * @param enabled Whether the live workout controls accept input.
+ * @param onPause Called when pause is triggered.
+ * @param onResume Called when resume is triggered.
+ * @param onFinish Called when finish is triggered.
  */
 @Composable
 private fun ActiveWorkoutContent(
@@ -331,8 +323,7 @@ private fun ActiveWorkoutContent(
 /**
  * Draws the workout location map for the fitness cover.
  *
- * @param workout Workout supplied to [WorkoutLocationMap].
- * @param elapsedMillis Duration or timestamp for elapsed, in milliseconds.
+ * @param elapsedMillis Elapsed workout time, in milliseconds.
  */
 @Composable
 private fun WorkoutLocationMap(workout: OutdoorWorkoutSnapshot, elapsedMillis: Long) {
@@ -382,8 +373,6 @@ private fun WorkoutLocationMap(workout: OutdoorWorkoutSnapshot, elapsedMillis: L
 
 /**
  * Shows up to five recent outdoor workouts.
- *
- * @param workouts Collection of workouts values to process.
  */
 @Composable
 private fun RecentWorkoutHistory(workouts: List<OutdoorWorkoutSnapshot>) {
@@ -443,8 +432,7 @@ private fun RecentWorkoutHistory(workouts: List<OutdoorWorkoutSnapshot>) {
 /**
  * Draws one live workout value and its label.
  *
- * @param value Input value to store, parse, or format.
- * @param label Accessible label or display caption.
+ * @param label Caption shown beneath the live value.
  */
 @Composable
 private fun WorkoutMetric(value: String, label: String) {
@@ -462,7 +450,6 @@ private fun WorkoutMetric(value: String, label: String) {
 /**
  * Formats the workout type label shown by the fitness cover.
  *
- * @param type Type supplied to [workoutTypeLabel].
  * @return The localized name of the workout type.
  */
 @Composable
@@ -478,9 +465,6 @@ private fun workoutTypeLabel(type: OutdoorWorkoutType) = stringResource(
 
 /**
  * Formats workout metres as kilometres.
- *
- * @param distanceMeters Distance meters supplied to [formatDistance].
- * @return The resulting format distance.
  */
 private fun formatDistance(distanceMeters: Double) =
     String.format(Locale.ROOT, "%.2f km", distanceMeters / 1_000.0)
@@ -488,8 +472,7 @@ private fun formatDistance(distanceMeters: Double) =
 /**
  * Formats workout time as hours, minutes, and seconds.
  *
- * @param elapsedMillis Duration or timestamp for elapsed, in milliseconds.
- * @return The resulting format duration string.
+ * @param elapsedMillis Elapsed time to format, in milliseconds.
  */
 private fun formatDuration(elapsedMillis: Long): String {
     val totalSeconds = elapsedMillis / 1_000L
@@ -505,9 +488,6 @@ private fun formatDuration(elapsedMillis: Long): String {
 
 /**
  * Formats average workout pace in minutes per kilometre.
- *
- * @param pace Optional pace supplied to [formatPace].
- * @return The resulting format pace.
  */
 private fun formatPace(pace: Double?) = pace?.let {
     val minutes = it.toInt()
@@ -518,8 +498,7 @@ private fun formatPace(pace: Double?) = pace?.let {
 /**
  * Formats the completed workout date for recent history.
  *
- * @param timestamp Epoch timestamp in milliseconds.
- * @return The resulting format workout date string.
+ * @param timestamp Completion time of the workout, in epoch milliseconds.
  */
 private fun formatWorkoutDate(timestamp: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timestamp))

@@ -1,4 +1,4 @@
-// Safe-app users and support staff: loads and saves a user’s safety documents.
+// Safe app users and support staff, loads and saves a user’s safety documents.
 package com.olive.app.data.safety
 
 import com.olive.app.data.network.cloudStringMap
@@ -57,9 +57,8 @@ data class DocumentListSnapshot(
 /**
  * Retains device-encrypted key copies only for the exact authorized account set.
  *
- * @param keys Key-value mapping of keys entries.
- * @param allowedUsers Collection of allowed users values to process.
- * @return Map containing the resulting retain authorized device keys entries.
+ * @param keys Key value mapping of keys entries.
+ * @return Device key copies whose account prefix is in the allowed set.
  */
 internal fun retainAuthorizedDeviceKeys(
     keys: Map<String, String>,
@@ -71,10 +70,9 @@ internal fun retainAuthorizedDeviceKeys(
 /**
  * Selects only this account and device's document-key copies, preferring the device envelope.
  *
- * @param document Safety document metadata record.
- * @param uid Firebase UID of the target user account.
- * @param deviceId Stable identifier for this device installation.
- * @return List of resulting document key candidates items.
+ * @param document Document whose key copies are candidates for decryption.
+ * @param uid Account whose device key copies are candidates.
+ * @param deviceId Installation ID whose device key copy is tried first.
  */
 internal fun documentKeyCandidates(
     document: SafetyDocument,
@@ -89,9 +87,6 @@ data class DocumentOcrMetadata(val text: String, val confidence: Float, val succ
 
 /**
  * Accepts OCR only after the containing metadata has been decrypted on the client.
- *
- * @param metadata Optional metadata supplied to [documentOcrMetadataFrom].
- * @return The resulting [DocumentOcrMetadata], or `null` if unavailable.
  */
 internal fun documentOcrMetadataFrom(metadata: JSONObject?): DocumentOcrMetadata? {
     metadata ?: return null
@@ -103,10 +98,7 @@ internal fun documentOcrMetadataFrom(metadata: JSONObject?): DocumentOcrMetadata
 }
 
 /**
- * Reads small private organization tags only after the encrypted metadata is opened on-device.
- *
- * @param metadata Optional metadata supplied to [documentTagsFrom].
- * @return List of resulting document tags from items.
+ * Reads small private organization tags only after the encrypted metadata is opened on device.
  */
 internal fun documentTagsFrom(metadata: JSONObject?): List<String> {
     val values = metadata?.optJSONArray("tags") ?: return emptyList()
@@ -118,10 +110,10 @@ internal fun documentTagsFrom(metadata: JSONObject?): List<String> {
 }
 
 /**
- * Returns whether decrypted metadata identifies chat-only media (such as a voice message) that
+ * Returns whether decrypted metadata identifies chat only media (such as a voice message) that
  * belongs in conversation timelines rather than document storage.
  *
- * @param chatOnly Explicit chat-only flag parsed from encrypted metadata.
+ * @param chatOnly Explicit chat only flag parsed from encrypted metadata.
  * @param name Display name of the decrypted file.
  * @param mimeType MIME content type of the decrypted file.
  * @return `true` if the item should be excluded from document storage lists.
@@ -139,16 +131,16 @@ internal fun isChatOnlyMediaMetadata(
 }
 
 /**
- * Returns whether this record represents chat-only media excluded from document storage.
+ * Returns whether this record represents chat only media excluded from document storage.
  *
  * @receiver The document whose index metadata or sharing scope is read.
- * @return `true` if this document is a chat voice message or other chat-only item.
+ * @return `true` if this document is a chat voice message or other chat only item.
  */
 internal fun SafetyDocument.isChatOnlyMedia(): Boolean =
     isChatOnlyMediaMetadata(chatOnly, name, mimeType)
 
 /**
- * Applies authenticated private metadata after the document key is recovered on-device.
+ * Applies authenticated private metadata after the document key is recovered on device.
  *
  * @receiver The document whose private metadata is being applied.
  * @param metadata Decrypted JSON authenticated by the document's AES-GCM key.
@@ -171,17 +163,16 @@ interface SafetyDocumentDataSource {
     /**
      * Lists every safety document this account is allowed to open.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [DocumentListSnapshot] for list for.
+     * @param uid Account whose listed documents are returned.
      */
     suspend fun listFor(uid: String): DocumentListSnapshot
     /**
      * Streams every document the account may open and reports storage-listener failures separately.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @param onError Callback invoked when an error occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param uid Account whose documents are observed.
+     * @param onUpdate Called with the latest document list whenever it changes.
+     * @param onError Called with the error message when storage updates fail.
+     * @return Registration handle that stops document updates when closed.
      */
     fun observeFor(
         uid: String,
@@ -192,40 +183,35 @@ interface SafetyDocumentDataSource {
     /**
      * Loads one allowed safety document by its ID.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param id ID supplied to [getFor].
-     * @return The resulting [SafetyDocument] for get for.
+     * @param uid Account requesting the document.
      */
     suspend fun getFor(uid: String, id: String): SafetyDocument
     /**
      * Returns encrypted-at-rest index metadata without contacting Firebase.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param id ID supplied to [cachedFor].
-     * @return The resulting [SafetyDocument], or `null` if unavailable.
+     * @param uid Account whose cached copy is requested.
      */
     fun cachedFor(uid: String, id: String): SafetyDocument? = null
     /**
-     * Retains authenticated metadata and the current-device wrapper in encrypted local storage.
+     * Retains authenticated metadata and the current device wrapper in encrypted local storage.
      *
-     * @param uid Account-isolated encrypted-index partition.
+     * @param uid Account isolated encrypted-index partition.
      * @param document Locally authenticated record to retain.
      */
     fun rememberRecovered(uid: String, document: SafetyDocument) = Unit
     /**
      * Wraps the document key for new recipients before sharing it.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipients Key-value mapping of recipients entries.
+     * @param document Document to share with the recipients.
+     * @param ownerUid Account that owns the document being shared.
+     * @param recipients Recipient UIDs mapped to usernames that receive access.
      */
     suspend fun share(document: SafetyDocument, ownerUid: String, recipients: Map<String, String>)
     /**
-     * Shares in chat.
+     * Shares the document as a chat attachment with the given recipients.
      *
-     * @param document Safety document metadata record.
-     * @param outgoing Outgoing supplied to [shareInChat].
-     * @param recipients Key-value mapping of recipients entries.
+     * @param document Document attached to the outgoing chat message.
+     * @param recipients Recipient UIDs mapped to usernames for the chat.
      */
     suspend fun shareInChat(document: SafetyDocument, outgoing: OutgoingMessage, recipients: Map<String, String>) {
         error("Chat attachment sharing is unavailable")
@@ -233,11 +219,9 @@ interface SafetyDocumentDataSource {
     /**
      * Grants access.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipientUid Firebase UID of the recipient account.
-     * @param recipientUsername Recipient username supplied to [grantAccess].
-     * @param forPlan Whether to apply for plan.
+     * @param document Document to grant access to.
+     * @param ownerUid Account that owns the document.
+     * @param recipientUid Account receiving access to the document.
      */
     suspend fun grantAccess(
         document: SafetyDocument,
@@ -249,9 +233,9 @@ interface SafetyDocumentDataSource {
     /**
      * Revokes access.
      *
-     * @param documentId Unique identifier of the safety document.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipientUid Firebase UID of the recipient account.
+     * @param documentId ID of the document to remove access from.
+     * @param ownerUid Account that owns the document.
+     * @param recipientUid Account losing access to the document.
      */
     suspend fun revokeAccess(documentId: String, ownerUid: String, recipientUid: String) {
         error("Encrypted media revocation is unavailable")
@@ -259,7 +243,7 @@ interface SafetyDocumentDataSource {
     /**
      * Ensures every current participant in an active chat can open a previously shared document.
      *
-     * @param documentId Unique identifier of the safety document.
+     * @param documentId ID of the chat media document whose access is checked.
      * @param callerUid Firebase UID of the authorized caller wrapping keys for missing participants.
      * @param recipients Map of recipient UID to username.
      */
@@ -271,32 +255,29 @@ interface SafetyDocumentDataSource {
     /**
      * Deletes a safety document owned by the current user.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param document Document to delete from storage.
+     * @param ownerUid Account that owns the document being deleted.
      */
     suspend fun delete(document: SafetyDocument, ownerUid: String)
     /**
      * Marks an owned file as evidence or returns it to a normal document.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param evidence Whether to apply evidence.
+     * @param document Document to mark or unmark as evidence.
+     * @param ownerUid Account that owns the document.
      */
     suspend fun setEvidence(document: SafetyDocument, ownerUid: String, evidence: Boolean) = Unit
     /**
-     * Downloads and decrypts a safety document for in-app viewing.
+     * Downloads and decrypts a safety document for in app viewing.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param document Safety document metadata record.
-     * @return The resulting [File] instance.
+     * @param context Context whose cache directory receives the decrypted copy.
+     * @param document Document to download and decrypt.
      */
     suspend fun download(context: Context, document: SafetyDocument): File
     /**
      * Gives this account's registered phones and browsers encrypted copies of the document key.
      *
-     * @param document Safety document metadata record.
-     * @param currentUid Current user ID supplied to [approveCurrentAccountDevices].
-     * @param username Account username.
+     * @param document Document whose key copies are issued to this account's devices.
+     * @param username Username of the current account.
      */
     suspend fun approveCurrentAccountDevices(document: SafetyDocument, currentUid: String, username: String)
 }
@@ -310,8 +291,7 @@ class SafetyDocumentRepository(
     /**
      * Reads every Firebase document this account is allowed to open.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [DocumentListSnapshot] for list for.
+     * @param uid Account whose documents are read from the server.
      */
     override suspend fun listFor(uid: String): DocumentListSnapshot {
         val snapshot = firestore.collection("files").whereArrayContains("allowed_users", uid)
@@ -326,10 +306,10 @@ class SafetyDocumentRepository(
     /**
      * Converts live Firestore file updates into the user's readable document list.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @param onError Callback invoked when an error occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param uid Account whose documents are observed.
+     * @param onUpdate Called with the converted document list on each update.
+     * @param onError Called with the error message when the listener fails.
+     * @return Registration handle that stops the live listener when closed.
      */
     override fun observeFor(
         uid: String,
@@ -368,9 +348,7 @@ class SafetyDocumentRepository(
     /**
      * Loads the encrypted document records that this account may open.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param id ID supplied to [getFor].
-     * @return The resulting [SafetyDocument] for get for.
+     * @param uid Account requesting the document.
      */
     override suspend fun getFor(uid: String, id: String): SafetyDocument {
         try {
@@ -395,9 +373,9 @@ class SafetyDocumentRepository(
     /**
      * Adds encrypted document access for each selected recipient.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipients Key-value mapping of recipients entries.
+     * @param document Document whose key is wrapped for the new recipients.
+     * @param ownerUid Account that owns the document.
+     * @param recipients Recipient UIDs mapped to usernames that receive encrypted access.
      */
     override suspend fun share(
         document: SafetyDocument,
@@ -435,11 +413,10 @@ class SafetyDocumentRepository(
     }
 
     /**
-     * Shares in chat.
+     * Shares the document as a chat attachment with the given recipients.
      *
-     * @param document Safety document metadata record.
-     * @param outgoing Outgoing supplied to [shareInChat].
-     * @param recipients Key-value mapping of recipients entries.
+     * @param document Document to send as a chat attachment.
+     * @param recipients Recipient UIDs mapped to usernames for the chat.
      */
     override suspend fun shareInChat(
         document: SafetyDocument,
@@ -462,11 +439,9 @@ class SafetyDocumentRepository(
     /**
      * Wraps the document key for another approved account without exposing the raw key.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipientUid Firebase UID of the recipient account.
-     * @param recipientUsername Recipient username supplied to [grantAccess].
-     * @param forPlan Whether to apply for plan.
+     * @param document Document to share with the recipient.
+     * @param ownerUid Account that owns the document.
+     * @param recipientUid Account receiving access to the document.
      */
     override suspend fun grantAccess(
         document: SafetyDocument,
@@ -526,9 +501,9 @@ class SafetyDocumentRepository(
     /**
      * Removes access from the safety plan.
      *
-     * @param documentId Unique identifier of the safety document.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipientUid Firebase UID of the recipient account.
+     * @param documentId ID of the document to remove access from.
+     * @param ownerUid Account that owns the document.
+     * @param recipientUid Account losing access to the document.
      */
     override suspend fun revokeAccess(documentId: String, ownerUid: String, recipientUid: String) {
         val document = getFor(ownerUid, documentId)
@@ -566,7 +541,7 @@ class SafetyDocumentRepository(
      * Ensures every target chat recipient has decryption access and wrapped keys for [documentId].
      *
      * @param documentId The ID of the document.
-     * @param callerUid The UID of the signed-in account making the request.
+     * @param callerUid Signed in account making the request. It must be an allowed user of the document.
      * @param recipients The accounts receiving access to the shared content.
      */
     override suspend fun ensureChatMediaAccess(
@@ -590,8 +565,8 @@ class SafetyDocumentRepository(
     /**
      * Removes an owned document from cloud storage and Firebase.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param document Document to delete from Firebase and cloud storage.
+     * @param ownerUid Account that owns the document being deleted.
      */
     override suspend fun delete(document: SafetyDocument, ownerUid: String) {
         require(document.ownerUid == ownerUid)
@@ -604,11 +579,10 @@ class SafetyDocumentRepository(
     }
 
     /**
-     * Stores evidence as document metadata, so the same setting appears on every signed-in device.
+     * Stores evidence as document metadata, so the same setting appears on every signed in device.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param evidence Whether to apply evidence.
+     * @param document Document whose evidence flag is changed.
+     * @param ownerUid Account that owns the document.
      */
     override suspend fun setEvidence(document: SafetyDocument, ownerUid: String, evidence: Boolean) {
         require(document.ownerUid == ownerUid)
@@ -620,11 +594,10 @@ class SafetyDocumentRepository(
     }
 
     /**
-     * Safety: Downloads the selected file.
+     * Safety. Downloads the selected file.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param document Safety document metadata record.
-     * @return The resulting [File] instance.
+     * @param context Context whose cache directory receives the decrypted copy.
+     * @param document Document to download and decrypt for viewing.
      */
     override suspend fun download(context: Context, document: SafetyDocument): File {
         require(document.objectKey.isBlank()) { "Encrypted media downloads use MediaTransferController" }
@@ -642,9 +615,8 @@ class SafetyDocumentRepository(
     /**
      * Gives every registered device on this account its own wrapped document key.
      *
-     * @param document Safety document metadata record.
-     * @param currentUid Current user ID supplied to [approveCurrentAccountDevices].
-     * @param username Account username.
+     * @param document Document whose key copies are issued to this account's devices.
+     * @param username Username of the current account.
      */
     override suspend fun approveCurrentAccountDevices(
         document: SafetyDocument,
@@ -677,9 +649,7 @@ class SafetyDocumentRepository(
     /**
      * Grants or removes encrypted-file access for the selected document recipients.
      *
-     * @param document Safety document metadata record.
-     * @param before Collection of before values to process.
-     * @param after Collection of after values to process.
+     * @param document Document whose storage access is updated.
      */
     private suspend fun updateStorageAccess(
         document: SafetyDocument,
@@ -693,7 +663,7 @@ class SafetyDocumentRepository(
         storage.reference.child(document.storagePath).updateMetadata(metadata).await()
     }
 
-    /** Complete key replacement sent through one atomic owner-only access update. */
+    /** Complete key replacement sent through one atomic owner only access update. */
     private data class EncryptedAccess(
         val accountKeys: Map<String, String>,
         val deviceKeys: Map<String, String>,
@@ -709,10 +679,9 @@ class SafetyDocumentRepository(
     /**
      * Re-wraps the document key for the exact final recipient set using registered device keys.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipients Key-value mapping of recipients entries.
-     * @return The resulting [EncryptedAccess] for encrypted access.
+     * @param document Document whose wrapped keys are rebuilt.
+     * @param ownerUid Account that owns the document.
+     * @param recipients Final recipient UIDs mapped to usernames.
      */
     private suspend fun encryptedAccess(
         document: SafetyDocument,
@@ -761,10 +730,8 @@ class SafetyDocumentRepository(
     /**
      * Wraps the document key for both the directory identity and every registered recipient device.
      *
-     * @param documentKey Document key supplied to [recipientAccess].
-     * @param uid Firebase UID of the target user account.
-     * @param username Account username.
-     * @return The resulting [RecipientAccess] for recipient access.
+     * @param uid Account whose directory identity and registered devices receive wrapped keys.
+     * @param username Username of the recipient account.
      */
     private suspend fun recipientAccess(
         documentKey: SecretKey,
@@ -809,10 +776,10 @@ class SafetyDocumentRepository(
     }
 
     /**
-     * Wraps a document key with the recipient's public account key when enrolled; returns null otherwise.
+     * Wraps a document key with the recipient's public account key when enrolled. Returns null otherwise.
      *
      * @param documentKey The document's symmetric encryption key.
-     * @param uid The account UID used to scope this operation.
+     * @param uid Account whose public keyset wraps the document key. Null when not enrolled.
      * @return The wrapped document key, or null if the recipient has no account keyset.
      */
     private suspend fun accountKeysetAccess(documentKey: SecretKey, uid: String): AccountKeysetWrappedKey? {
@@ -842,9 +809,8 @@ class SafetyDocumentRepository(
     /**
      * Uses this installation's key copy before the account envelope shared across installations.
      *
-     * @param document Safety document metadata record.
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [SecretKey] for unwrap document key.
+     * @param document Document whose wrapped key is recovered.
+     * @param uid Account whose key copy is used to recover the document key.
      */
     private suspend fun unwrapDocumentKey(document: SafetyDocument, uid: String): SecretKey {
         val candidates = documentKeyCandidates(document, uid, KeyManager.deviceId())
@@ -855,9 +821,7 @@ class SafetyDocumentRepository(
     /**
      * Resolves documents.
      *
-     * @param rows Collection of rows values to process.
-     * @param uid Firebase UID of the target user account.
-     * @return List of resulting resolve documents items.
+     * @param uid Account whose documents are resolved from the stored rows.
      */
     private suspend fun resolveDocuments(rows: List<DocumentSnapshot>, uid: String): List<SafetyDocument> {
         if (rows.isEmpty()) return emptyList()
@@ -879,10 +843,8 @@ class SafetyDocumentRepository(
     /**
      * Resolves document.
      *
-     * @param row Row supplied to [resolveDocument].
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose access to the document is resolved.
      * @param deviceId Optional cached device identifier to avoid repeated Keystore lookups.
-     * @return The resulting [SafetyDocument], or `null` if unavailable.
      */
     private suspend fun resolveDocument(
         row: DocumentSnapshot,
@@ -896,11 +858,8 @@ class SafetyDocumentRepository(
     /**
      * Converts a stored document record into the model shown by the Safe App.
      *
-     * @param row Row supplied to [documentFrom].
-     * @param viewerUid Firebase UID of the viewing account.
-     * @param recovered Optional recovered supplied to [documentFrom].
+     * @param viewerUid Account viewing the document, used for access checks.
      * @param deviceId Optional cached device identifier to avoid repeated Keystore lookups.
-     * @return The resulting [SafetyDocument], or `null` if unavailable.
      */
     private fun documentFrom(
         row: DocumentSnapshot,
@@ -964,8 +923,7 @@ class SafetyDocumentRepository(
         /**
          * Uses one protected-storage key for this account's document access data.
          *
-         * @param uid Firebase UID of the target user account.
-         * @return The resulting access key.
+         * @param uid Account UID used to build the storage key name.
          */
         fun accessKey(uid: String) = "access_$uid"
     }
@@ -974,7 +932,7 @@ class SafetyDocumentRepository(
 private const val MAX_OCR_TEXT_LENGTH = 50_000
 
 
-/** Emits the encrypted local index immediately and mutates it only from server-confirmed results. */
+/** Emits the encrypted local index immediately and mutates it only from server confirmed results. */
 class IndexedSafetyDocumentRepository(
     private val remote: SafetyDocumentDataSource,
     private val index: DocumentIndexDataSource,
@@ -984,9 +942,8 @@ class IndexedSafetyDocumentRepository(
     /**
      * Sets evidence.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param evidence Whether to apply evidence.
+     * @param document Document whose evidence flag is changed.
+     * @param ownerUid Account that owns the document.
      */
     override suspend fun setEvidence(document: SafetyDocument, ownerUid: String, evidence: Boolean) {
         remote.setEvidence(document, ownerUid, evidence)
@@ -1002,8 +959,7 @@ class IndexedSafetyDocumentRepository(
     /**
      * Computes list for.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [DocumentListSnapshot] for list for.
+     * @param uid Account whose documents are loaded.
      */
     override suspend fun listFor(uid: String): DocumentListSnapshot = try {
         persist(uid, remote.listFor(uid))
@@ -1016,10 +972,10 @@ class IndexedSafetyDocumentRepository(
     /**
      * Starts observing for.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @param onError Callback invoked when an error occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param uid Account whose documents are observed.
+     * @param onUpdate Called with the latest document list whenever it changes.
+     * @param onError Called with the error message when observation fails.
+     * @return Registration handle that stops observation when closed.
      */
     override fun observeFor(
         uid: String,
@@ -1047,26 +1003,22 @@ class IndexedSafetyDocumentRepository(
     /**
      * Server reads never silently fall back after an authorization failure.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param id ID supplied to [getFor].
-     * @return The resulting [SafetyDocument] for get for.
+     * @param uid Account requesting the document.
      */
     override suspend fun getFor(uid: String, id: String): SafetyDocument = remote.getFor(uid, id)
 
     /**
      * Finds a document in the local index if the account is still listed as a recipient.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param id ID supplied to [cachedFor].
-     * @return The resulting [SafetyDocument], or `null` if unavailable.
+     * @param uid Account whose cached copy is requested.
      */
     override fun cachedFor(uid: String, id: String): SafetyDocument? =
         index.read(uid).documents.firstOrNull { it.id == id && uid in it.allowedUsers }
 
     /**
-     * Retains authenticated metadata and the current-device wrapper in encrypted local storage.
+     * Retains authenticated metadata and the current device wrapper in encrypted local storage.
      *
-     * @param uid Account-isolated encrypted-index partition.
+     * @param uid Account isolated encrypted-index partition.
      * @param document Locally authenticated record to retain.
      */
     override fun rememberRecovered(uid: String, document: SafetyDocument) {
@@ -1083,19 +1035,18 @@ class IndexedSafetyDocumentRepository(
     /**
      * Shares the indexed safety document repository.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipients Key-value mapping of recipients entries.
+     * @param document Document to share with the recipients.
+     * @param ownerUid Account that owns the document.
+     * @param recipients Recipient UIDs mapped to usernames that receive access.
      */
     override suspend fun share(document: SafetyDocument, ownerUid: String, recipients: Map<String, String>) =
         remote.share(document, ownerUid, recipients)
 
     /**
-     * Shares in chat.
+     * Shares the document as a chat attachment with the given recipients.
      *
-     * @param document Safety document metadata record.
-     * @param outgoing Outgoing supplied to [shareInChat].
-     * @param recipients Key-value mapping of recipients entries.
+     * @param document Document attached to the outgoing chat message.
+     * @param recipients Recipient UIDs mapped to usernames for the chat.
      */
     override suspend fun shareInChat(document: SafetyDocument, outgoing: OutgoingMessage, recipients: Map<String, String>) =
         remote.shareInChat(document, outgoing, recipients)
@@ -1103,11 +1054,9 @@ class IndexedSafetyDocumentRepository(
     /**
      * Grants access.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipientUid Firebase UID of the recipient account.
-     * @param recipientUsername Recipient username supplied to [grantAccess].
-     * @param forPlan Whether to apply for plan.
+     * @param document Document to share with the recipient.
+     * @param ownerUid Account that owns the document.
+     * @param recipientUid Account receiving access to the document.
      */
     override suspend fun grantAccess(
         document: SafetyDocument,
@@ -1120,9 +1069,9 @@ class IndexedSafetyDocumentRepository(
     /**
      * Revokes access.
      *
-     * @param documentId Unique identifier of the safety document.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param recipientUid Firebase UID of the recipient account.
+     * @param documentId ID of the document to remove access from.
+     * @param ownerUid Account that owns the document.
+     * @param recipientUid Account losing access to the document.
      */
     override suspend fun revokeAccess(documentId: String, ownerUid: String, recipientUid: String) =
         remote.revokeAccess(documentId, ownerUid, recipientUid)
@@ -1131,7 +1080,7 @@ class IndexedSafetyDocumentRepository(
      * Ensures every target chat recipient has decryption access to [documentId].
      *
      * @param documentId The ID of the document.
-     * @param callerUid The UID of the signed-in account making the request.
+     * @param callerUid Signed in account making the request. It must be an allowed user of the document.
      * @param recipients The accounts receiving access to the shared content.
      */
     override suspend fun ensureChatMediaAccess(
@@ -1143,8 +1092,8 @@ class IndexedSafetyDocumentRepository(
     /**
      * Deletes the indexed safety document repository.
      *
-     * @param document Safety document metadata record.
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param document Document to delete from the indexed repository.
+     * @param ownerUid Account that owns the document being deleted.
      */
     override suspend fun delete(document: SafetyDocument, ownerUid: String) {
         remote.delete(document, ownerUid)
@@ -1154,18 +1103,16 @@ class IndexedSafetyDocumentRepository(
     /**
      * Downloads the indexed safety document repository.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param document Safety document metadata record.
-     * @return The resulting [File] instance.
+     * @param context Context whose cache directory receives the decrypted copy.
+     * @param document Document to download and decrypt for viewing.
      */
     override suspend fun download(context: Context, document: SafetyDocument): File = remote.download(context, document)
 
     /**
      * Approves current account devices.
      *
-     * @param document Safety document metadata record.
-     * @param currentUid Current user ID supplied to [approveCurrentAccountDevices].
-     * @param username Account username.
+     * @param document Document whose key copies are issued to this account's devices.
+     * @param username Username of the current account.
      */
     override suspend fun approveCurrentAccountDevices(document: SafetyDocument, currentUid: String, username: String) =
         remote.approveCurrentAccountDevices(document, currentUid, username)
@@ -1173,9 +1120,8 @@ class IndexedSafetyDocumentRepository(
     /**
      * Persists the indexed safety document repository.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param snapshot Firestore or data snapshot containing the latest state.
-     * @return The resulting [DocumentListSnapshot] instance.
+     * @param uid Account whose snapshot is saved to the encrypted index.
+     * @param snapshot Document list snapshot to save for this account.
      */
     private fun persist(uid: String, snapshot: DocumentListSnapshot): DocumentListSnapshot {
         if (snapshot.source != DocumentListSource.SERVER) return snapshot
@@ -1209,7 +1155,6 @@ class IndexedSafetyDocumentRepository(
  * Computes snapshot for this indexed documents.
  *
  * @receiver The local document index to snapshot.
- * @return The resulting snapshot.
  */
 private fun IndexedDocuments.snapshot() =
     DocumentListSnapshot(documents, DocumentListSource.LOCAL_INDEX, lastSyncedAt)

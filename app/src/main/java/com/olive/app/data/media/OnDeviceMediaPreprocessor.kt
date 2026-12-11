@@ -1,4 +1,4 @@
-// Safe-app roles: routes eligible media through bounded local compression.
+// Routes eligible media through bounded local compression.
 package com.olive.app.data.media
 
 import android.app.ActivityManager
@@ -56,10 +56,8 @@ internal class OnDeviceMediaPreprocessor(
     /**
      * Processes the on device media preprocessor.
      *
-     * @param input Input stream, matrix, or value to process.
-     * @param mimeType MIME content type of the payload.
-     * @param kind Kind supplied to [process].
-     * @return The resulting [ProcessedMedia] instance.
+     * @param input Source stream to preprocess. Ownership passes to the returned result.
+     * @param mimeType Declared MIME type of the input.
      */
     override suspend fun process(input:InputStream,mimeType:String,kind:MediaKind):ProcessedMedia =
         withContext(Dispatchers.IO) {
@@ -104,9 +102,8 @@ internal class OnDeviceMediaPreprocessor(
     /**
      * Copies bounded.
      *
-     * @param input Input stream, matrix, or value to process.
-     * @param target Target destination or output object to write to.
-     * @param maxBytes Maximum bytes supplied to [copyBounded].
+     * @param input Source stream to copy. It is closed when copying finishes.
+     * @param target Temporary file that receives the copied bytes.
      */
     private fun copyBounded(input:InputStream,target:File,maxBytes:Long) {
         val buffer=ByteArray(BUFFER_BYTES)
@@ -134,7 +131,7 @@ internal class OnDeviceMediaPreprocessor(
     /**
      * Purges stale files.
      *
-     * @param now Current epoch timestamp in milliseconds.
+     * @param now Reference time used to decide which temporary files are stale.
      */
     private fun purgeStaleFiles(now:Long=System.currentTimeMillis()) {
         folder.listFiles()?.asSequence()?.filter {
@@ -146,8 +143,7 @@ internal class OnDeviceMediaPreprocessor(
     /**
      * Normalizes a MIME type for an unmodified file and uses the binary default when it is blank.
      *
-     * @param mimeType MIME content type of the payload.
-     * @return The resulting normalized pass through mime.
+     * @param mimeType Declared MIME type to normalize.
      */
     private fun normalizedPassThroughMime(mimeType:String)=
         mimeType.substringBefore(';').trim().lowercase().ifBlank { "application/octet-stream" }
@@ -168,10 +164,8 @@ internal fun interface MediaPreprocessor {
     /**
      * Ownership of [input] transfers to the returned closeable result.
      *
-     * @param input Input stream, matrix, or value to process.
-     * @param mimeType MIME content type of the payload.
-     * @param kind Kind supplied to [process].
-     * @return The resulting [ProcessedMedia] instance.
+     * @param input Source stream to preprocess. Ownership passes to the returned result.
+     * @param mimeType Declared MIME type of the input.
      */
     suspend fun process(input:InputStream,mimeType:String,kind:MediaKind):ProcessedMedia
 }
@@ -188,9 +182,6 @@ internal class ProcessedMedia(
 ):Closeable {
     /**
      * Displays name.
-     *
-     * @param original Original supplied to [displayName].
-     * @return The resulting display name string.
      */
     fun displayName(original:String):String {
         val extension=fileExtension?.trimStart('.')
@@ -220,10 +211,8 @@ internal object PassThroughMediaPreprocessor:MediaPreprocessor {
     /**
      * Processes the pass through media preprocessor.
      *
-     * @param input Input stream, matrix, or value to process.
-     * @param mimeType MIME content type of the payload.
-     * @param kind Kind supplied to [process].
-     * @return The resulting process.
+     * @param input Source stream returned unchanged.
+     * @param mimeType MIME type recorded for the unchanged stream.
      */
     override suspend fun process(input:InputStream,mimeType:String,kind:MediaKind)=
         ProcessedMedia(input,mimeType)
@@ -236,10 +225,7 @@ internal class ImageMediaCompressor {
     /**
      * Computes compress.
      *
-     * @param source Source input or object to read from.
-     * @param outputFolder Output folder supplied to [compress].
-     * @param declaredMimeType Declared mime type supplied to [compress].
-     * @return The resulting [Result] instance.
+     * @param source Local image file to compress.
      */
     fun compress(source:File,outputFolder:File,declaredMimeType:String):Result {
         require(ImageCompressionPolicy.isSupportedStillMime(declaredMimeType)) {
@@ -304,9 +290,8 @@ internal class ImageMediaCompressor {
     /**
      * Applies orientation.
      *
-     * @param bitmap Bitmap image to process or render.
-     * @param source Source input or object to read from.
-     * @return The resulting [Bitmap] for apply orientation.
+     * @param bitmap Decoded bitmap to rotate or flip.
+     * @param source Original image file that holds the EXIF orientation.
      */
     private fun applyOrientation(bitmap:Bitmap,source:File):Bitmap {
         val orientation=runCatching {
@@ -329,10 +314,6 @@ internal class ImageMediaCompressor {
 
     /**
      * Recycles the previous bitmap when the next processing step produces a replacement.
-     *
-     * @param previous Previous supplied to [replace].
-     * @param next Next supplied to [replace].
-     * @return The resulting [Bitmap] instance.
      */
     private fun replace(previous:Bitmap,next:Bitmap):Bitmap {
         if(previous!==next && !previous.isRecycled) previous.recycle()
@@ -352,9 +333,6 @@ internal object ImageCompressionPolicy {
 
     /**
      * Computes normalized mime type.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting normalized mime type.
      */
     fun normalizedMimeType(value:String)=when(val normalized=value.substringBefore(';').trim().lowercase()) {
         "image/jpg","image/pjpeg" -> "image/jpeg"
@@ -365,16 +343,15 @@ internal object ImageCompressionPolicy {
     /**
      * Checks whether supported still mime.
      *
-     * @param mimeType MIME content type of the payload.
-     * @return `true` if is supported still mime, or `false` otherwise.
+     * @param mimeType MIME type to check against the supported still formats.
+     * @return True when is supported still mime.
      */
     fun isSupportedStillMime(mimeType:String)=normalizedMimeType(mimeType) in eligibleMimeTypes
 
     /**
      * Reads file header bytes to recognize a supported image format.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @return The resulting detect mime type string, or `null` when unavailable.
+     * @param file Local file whose header is inspected.
      */
     fun detectMimeType(file:File):String? {
         val header=readHeader(file,32)
@@ -394,8 +371,8 @@ internal object ImageCompressionPolicy {
     /**
      * Checks whether animated webp.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @return `true` if is animated webp, or `false` otherwise.
+     * @param file WebP file to inspect for animation.
+     * @return True when is animated webp.
      */
     fun isAnimatedWebp(file:File):Boolean {
         if(detectMimeType(file)!="image/webp") return false
@@ -406,9 +383,8 @@ internal object ImageCompressionPolicy {
     /**
      * Checks whether eligible.
      *
-     * @param mimeType MIME content type of the payload.
-     * @param kind Kind supplied to [isEligible].
-     * @return `true` if is eligible, or `false` otherwise.
+     * @param mimeType MIME type to check for this media kind.
+     * @return True when is eligible.
      */
     fun isEligible(mimeType:String,kind:MediaKind)=
         kind in setOf(MediaKind.DOCUMENT,MediaKind.IMAGE) && isSupportedStillMime(mimeType)
@@ -416,8 +392,7 @@ internal object ImageCompressionPolicy {
     /**
      * Computes extension for.
      *
-     * @param mimeType MIME content type of the payload.
-     * @return The resulting extension for.
+     * @param mimeType MIME type whose file extension is returned.
      */
     fun extensionFor(mimeType:String)=when(normalizedMimeType(mimeType)) {
         "image/jpeg" -> "jpg"
@@ -431,10 +406,8 @@ internal object ImageCompressionPolicy {
     /**
      * Computes target size.
      *
-     * @param width Target or source width in pixels or layout units.
-     * @param height Target or source height in pixels or layout units.
-     * @param maxDimension Maximum dimension supplied to [targetSize].
-     * @return The resulting [Pair] for target size.
+     * @param width Source width in pixels.
+     * @param height Source height in pixels.
      */
     fun targetSize(width:Int,height:Int,maxDimension:Int=2_048):Pair<Int,Int> {
         require(width>0 && height>0 && maxDimension>0)
@@ -447,10 +420,8 @@ internal object ImageCompressionPolicy {
     /**
      * Calculates the bitmap decoder's sample size for the requested dimension limit.
      *
-     * @param width Target or source width in pixels or layout units.
-     * @param height Target or source height in pixels or layout units.
-     * @param maxDecodeDimension Maximum decode dimension supplied to [sampleSize].
-     * @return The computed sample size numeric value.
+     * @param width Source image width in pixels.
+     * @param height Source image height in pixels.
      */
     fun sampleSize(width:Int,height:Int,maxDecodeDimension:Int=4_096):Int {
         require(width>0 && height>0 && maxDecodeDimension>0)
@@ -462,9 +433,8 @@ internal object ImageCompressionPolicy {
     /**
      * Reads header.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param size Size or count limit for the operation.
-     * @return The resulting [ByteArray] for read header.
+     * @param file File whose leading bytes are read.
+     * @param size Number of header bytes to read.
      */
     private fun readHeader(file:File,size:Int):ByteArray {
         val buffer=ByteArray(size)
@@ -482,10 +452,7 @@ internal object ImageCompressionPolicy {
     /**
      * Linter believes length is always 4 here. I don't know why, but I don't see a need to mess with it.
      *
-     * @param bytes Raw byte array payload.
-     * @param start Start supplied to [ascii].
-     * @param length Length supplied to [ascii].
-     * @return The resulting ascii.
+     * @param bytes Byte array to decode.
      */
     @Suppress("SameParameterValue")
     private fun ascii(bytes:ByteArray,start:Int,length:Int)=String(bytes,start,length,Charsets.US_ASCII)
@@ -499,10 +466,7 @@ internal class VideoMediaCompressor(private val context:Context) {
     /**
      * Computes compress.
      *
-     * @param source Source input or object to read from.
-     * @param outputFolder Output folder supplied to [compress].
-     * @param declaredMimeType Declared mime type supplied to [compress].
-     * @return The resulting [Result] instance.
+     * @param source Local video file to compress.
      */
     suspend fun compress(source:File,outputFolder:File,declaredMimeType:String):Result {
         require(VideoCompressionPolicy.isSupportedMime(declaredMimeType)) {
@@ -574,8 +538,7 @@ internal class VideoMediaCompressor(private val context:Context) {
     /**
      * Avoids silently dropping additional media tracks by retaining the original container.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @return The resulting [VideoInfo] instance.
+     * @param file Video file whose tracks are inspected.
      */
     private fun inspect(file:File):VideoInfo {
         val extractor=MediaExtractor()
@@ -620,12 +583,9 @@ internal class VideoMediaCompressor(private val context:Context) {
     /**
      * Exports the video media compressor.
      *
-     * @param source Source input or object to read from.
-     * @param output Output stream or target receiving processed data.
-     * @param target Target destination or output object to write to.
-     * @param bitrate Bitrate supplied to [export].
-     * @param sourceFrameRate Source frame rate supplied to [export].
-     * @param softwareDecoder Whether to apply software decoder.
+     * @param source Source video file to transcode.
+     * @param output Temporary file that receives the exported video.
+     * @param target Output width and height in pixels.
      */
     private suspend fun export(
         source:File,
@@ -659,9 +619,6 @@ internal class VideoMediaCompressor(private val context:Context) {
                 val listener=object:Transformer.Listener {
                     /**
                      * Resumes the suspended export after the video transformer finishes.
-                     *
-                     * @param composition Composition supplied to [onCompleted].
-                     * @param exportResult Export result supplied to [onCompleted].
                      */
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         if(continuation.isActive) continuation.resumeWith(kotlin.Result.success(Unit))
@@ -669,10 +626,6 @@ internal class VideoMediaCompressor(private val context:Context) {
 
                     /**
                      * Resumes the suspended export with the video transformer's exception.
-                     *
-                     * @param composition Composition supplied to [onError].
-                     * @param exportResult Export result supplied to [onError].
-                     * @param exportException Export exception supplied to [onError].
                      */
                     override fun onError(
                         composition: Composition,
@@ -717,9 +670,8 @@ internal class VideoMediaCompressor(private val context:Context) {
     /**
      * Computes original.
      *
-     * @param source Source input or object to read from.
-     * @param mimeType MIME content type of the payload.
-     * @return The resulting original.
+     * @param source Source video file kept unchanged.
+     * @param mimeType Declared MIME type of the source video.
      */
     private fun original(source:File,mimeType:String)=Result(
         source,
@@ -731,8 +683,7 @@ internal class VideoMediaCompressor(private val context:Context) {
      * Returns integer or null on media format.
      *
      * @receiver The media metadata containing the requested format key.
-     * @param key Lookup key or cryptographic key.
-     * @return The resulting get integer or null.
+     * @param key Name of the integer format key to read.
      */
     @Suppress("SameParameterValue")
     private fun MediaFormat.getIntegerOrNull(key:String)=
@@ -742,8 +693,7 @@ internal class VideoMediaCompressor(private val context:Context) {
      * Returns long or null on media format.
      *
      * @receiver The media metadata containing the requested format key.
-     * @param key Lookup key or cryptographic key.
-     * @return The resulting get long or null.
+     * @param key Name of the long format key to read.
      */
     @Suppress("SameParameterValue")
     private fun MediaFormat.getLongOrNull(key:String)=
@@ -753,7 +703,7 @@ internal class VideoMediaCompressor(private val context:Context) {
      * Returns float or null on media format.
      *
      * @receiver The media metadata containing the requested format key.
-     * @param key Lookup key or cryptographic key.
+     * @param key Name of the float format key to read.
      * @return The computed get float or null number, or `null` if unavailable.
      */
     @Suppress("SameParameterValue")
@@ -788,33 +738,27 @@ internal object VideoCompressionPolicy {
 
     /**
      * Computes normalized mime type.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting normalized mime type.
      */
     fun normalizedMimeType(value:String)=value.substringBefore(';').trim().lowercase()
     /**
      * Checks whether supported mime.
      *
-     * @param value Input value to store, parse, or format.
-     * @return `true` if is supported mime, or `false` otherwise.
+     * @return True when is supported mime.
      */
     fun isSupportedMime(value:String)=normalizedMimeType(value) in supported
     /**
      * Checks whether eligible.
      *
-     * @param value Input value to store, parse, or format.
-     * @param kind Kind supplied to [isEligible].
-     * @return `true` if is eligible, or `false` otherwise.
+     * @return True when is eligible.
      */
     fun isEligible(value:String,kind:MediaKind)=kind==MediaKind.VIDEO && isSupportedMime(value)
 
     /**
      * Computes matches container.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param mimeType MIME content type of the payload.
-     * @return `true` if matches container, or `false` otherwise.
+     * @param file File whose leading bytes are checked.
+     * @param mimeType Declared video MIME type to verify.
+     * @return True when matches container.
      */
     fun matchesContainer(file:File,mimeType:String):Boolean {
         val header=ByteArray(12)
@@ -841,10 +785,8 @@ internal object VideoCompressionPolicy {
     /**
      * Computes target size.
      *
-     * @param width Target or source width in pixels or layout units.
-     * @param height Target or source height in pixels or layout units.
-     * @param rotationDegrees Rotation degrees supplied to [targetSize].
-     * @return The resulting [Pair] for target size.
+     * @param width Decoded video width in pixels, before rotation.
+     * @param height Decoded video height in pixels, before rotation.
      */
     fun targetSize(width:Int,height:Int,rotationDegrees:Int):Pair<Int,Int> {
         require(width>0 && height>0)
@@ -862,10 +804,8 @@ internal object VideoCompressionPolicy {
     /**
      * Computes target bitrate.
      *
-     * @param width Target or source width in pixels or layout units.
-     * @param height Target or source height in pixels or layout units.
-     * @param frameRate Frame rate supplied to [targetBitrate].
-     * @return The computed target bitrate numeric value.
+     * @param width Output width in pixels.
+     * @param height Output height in pixels.
      */
     fun targetBitrate(width:Int,height:Int,frameRate:Float):Int {
         require(width>0 && height>0 && frameRate.isFinite() && frameRate>0)
@@ -877,11 +817,9 @@ internal object VideoCompressionPolicy {
     /**
      * Determines whether the app should avoid transcode.
      *
-     * @param width Target or source width in pixels or layout units.
-     * @param height Target or source height in pixels or layout units.
-     * @param frameRate Frame rate supplied to [shouldAvoidTranscode].
-     * @param memoryClassMb Memory class mb supplied to [shouldAvoidTranscode].
-     * @return `true` if should avoid transcode, or `false` otherwise.
+     * @param width Input width in pixels.
+     * @param height Input height in pixels.
+     * @return True when the app should avoid transcode.
      */
     fun shouldAvoidTranscode(width:Int,height:Int,frameRate:Float,memoryClassMb:Int):Boolean {
         require(width>0 && height>0 && frameRate.isFinite() && frameRate>0 && memoryClassMb>0)
@@ -891,9 +829,6 @@ internal object VideoCompressionPolicy {
 
     /**
      * Computes extension for.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting extension for.
      */
     fun extensionFor(value:String)=when(normalizedMimeType(value)) {
         "video/quicktime" -> "mov"
@@ -906,9 +841,6 @@ internal object VideoCompressionPolicy {
 
     /**
      * Rounds a dimension down to an even value with a minimum of two pixels.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting even.
      */
     private fun even(value:Int)=maxOf(2,value-(value and 1))
 

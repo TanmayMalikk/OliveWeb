@@ -1,9 +1,6 @@
 import { once } from "node:events";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createServerApp } from "./httpApp.mjs";
-import { article, news } from "./newsProxy.mjs";
-
-vi.mock("./newsProxy.mjs", () => ({ news: vi.fn(), article: vi.fn() }));
 
 const localFetch = globalThis.fetch;
 const upstream = vi.fn();
@@ -88,20 +85,4 @@ it("serves the release manifest and redirects downloads only to a validated APK"
   expect(rejected.headers.get("location")).toBeNull();
   upstream.mockResolvedValueOnce(new Response(null, { status: 404 }));
   expect((await get("/api/android/releases/latest")).status).toBe(503);
-});
-
-it("rejects malformed article IDs and returns actionable upstream reader errors", async () => {
-  expect((await get("/api/articles/invalid")).status).toBe(400);
-  expect(article).not.toHaveBeenCalled();
-  article.mockResolvedValueOnce({ title: "Synthetic article" });
-  expect(await (await get(`/api/articles/${"a".repeat(24)}`)).json()).toEqual({ title: "Synthetic article" });
-  article.mockRejectedValueOnce(new Error("Refresh the feed"));
-  const stale = await get(`/api/articles/${"b".repeat(24)}`);
-  expect(stale.status).toBe(422);
-  expect(await stale.json()).toEqual({ error: "Refresh the feed" });
-  news.mockResolvedValueOnce([{ title: "Synthetic feed" }]);
-  expect(await (await get("/api/news?scope=world&q=Canada")).json()).toEqual([{ title: "Synthetic feed" }]);
-  expect(news).toHaveBeenCalledWith("Canada", "world");
-  news.mockRejectedValueOnce(new Error("Publisher offline"));
-  expect((await get("/api/news")).status).toBe(502);
 });

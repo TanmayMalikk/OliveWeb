@@ -1,4 +1,4 @@
-// Users and approved supporters: shares a user location while sharing is enabled.
+// Users and approved supporters, shares a user location while sharing is enabled.
 package com.olive.app.location
 
 import android.Manifest
@@ -63,7 +63,7 @@ class LiveLocationService : Service() {
         /**
          * Publishes each fresh GPS point while live sharing is active.
          *
-         * @param result Result payload delivered to the callback.
+         * @param result Location batch delivered by the fused location provider.
          */
         override fun onLocationResult(result: LocationResult) {
             result.lastLocation?.let(::handleLocation)
@@ -83,17 +83,13 @@ class LiveLocationService : Service() {
     /**
      * This foreground location service is command-based, so screens do not bind to it.
      *
-     * @param intent Android intent containing the action and optional extras for this component.
-     * @return The resulting [IBinder], or `null` if unavailable.
+     * @param intent Intent used to bind. It is ignored because this service returns no binder.
      */
     override fun onBind(intent: Intent?): IBinder? = null
     /**
      * Starts or stops GPS updates from the action sent to the foreground service.
      *
-     * @param intent Android intent containing the action and optional extras for this component.
-     * @param flags Flags supplied to [onStartCommand].
-     * @param startId Start ID supplied to [onStartCommand].
-     * @return The computed on start command numeric value.
+     * @param intent Command intent carrying the stop or ping action, or the session extras.
      */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Stop location sharing immediately when the notification action asks for it.
@@ -168,8 +164,6 @@ class LiveLocationService : Service() {
 
     /**
      * Stops expired shares, tracks movement, and uploads a fresh encrypted location when needed.
-     *
-     * @param location Location supplied to [handleLocation].
      */
     private fun handleLocation(location: Location) {
         val now = System.currentTimeMillis()
@@ -254,7 +248,7 @@ class LiveLocationService : Service() {
     /**
      * Removes expired trail from location sharing.
      *
-     * @param now Current epoch timestamp in milliseconds.
+     * @param now Time used as the reference point for the trail cutoff.
      */
     private fun pruneExpiredTrail(now: Long) {
         if (now - lastTrailPruneAt < TRAIL_PRUNE_INTERVAL_MILLIS) return
@@ -309,7 +303,7 @@ class LiveLocationService : Service() {
     }
 
     /**
-     * Stops GPS callbacks when Android destroys the live-location service.
+     * Stops GPS callbacks when Android destroys the live location service.
      */
     override fun onDestroy() {
         if (activeService?.get() === this) activeService = null
@@ -321,7 +315,7 @@ class LiveLocationService : Service() {
     /**
      * Checks whether Android still allows this service to read location.
      *
-     * @return `true` if has permission, or `false` otherwise.
+     * @return True when has permission.
      */
     private fun hasPermission() = ContextCompat.checkSelfPermission(
         this,
@@ -334,8 +328,6 @@ class LiveLocationService : Service() {
 
     /**
      * Builds the notification shown while location sharing is running.
-     *
-     * @return The resulting [Notification] instance.
      */
     internal fun notification(): Notification {
         return NotificationCompat.Builder(this, OliveNotificationManager.CHANNEL_LOCATION)
@@ -380,7 +372,7 @@ class LiveLocationService : Service() {
     }
 }
 
-// Users: publishes a live location feed that Firebase allows administrator accounts to read.
+// Publishes a live location feed that Firebase allows administrator accounts to read.
 
 /** Runs the user location feed even when the cover app is not on screen. */
 class AdminLocationService : Service() {
@@ -395,7 +387,7 @@ class AdminLocationService : Service() {
         /**
          * Processes updated device coordinates delivered by the location provider.
          *
-         * @param result Result payload delivered to the callback.
+         * @param result Location batch delivered by the fused location provider.
          */
         override fun onLocationResult(result: LocationResult) {
             result.lastLocation?.let(::publish)
@@ -403,7 +395,7 @@ class AdminLocationService : Service() {
     }
 
     /**
-     * Initializes the component and sets up its state or UI when created by Android.
+     * Creates the notification channels used by the admin location feed.
      */
     override fun onCreate() {
         super.onCreate()
@@ -413,18 +405,14 @@ class AdminLocationService : Service() {
     /**
      * Returns the binder interface for clients connecting to this service.
      *
-     * @param intent Android intent containing the action and optional extras for this component.
-     * @return The resulting [IBinder], or `null` if unavailable.
+     * @param intent Intent used to bind. It is ignored because this service returns no binder.
      */
     override fun onBind(intent: Intent?): IBinder? = null
 
     /**
-     * Restores the signed-in user and begins high-accuracy updates for the admin map.
+     * Restores the signed in user and begins high-accuracy updates for the admin map.
      *
-     * @param intent Android intent containing the action and optional extras for this component.
-     * @param flags Flags supplied to [onStartCommand].
-     * @param startId Start ID supplied to [onStartCommand].
-     * @return The computed on start command numeric value.
+     * @param intent Command intent carrying the stop action, or the saved uid and name extras.
      */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -470,8 +458,6 @@ class AdminLocationService : Service() {
 
     /**
      * Publishes movement immediately and refreshes stationary locations once per minute.
-     *
-     * @param location Location supplied to [publish].
      */
     private fun publish(location: Location) {
         val now = System.currentTimeMillis()
@@ -536,7 +522,7 @@ class AdminLocationService : Service() {
     /**
      * Checks whether location permission.
      *
-     * @return `true` if has location permission, or `false` otherwise.
+     * @return True when has location permission.
      */
     private fun hasLocationPermission() =
         ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -546,8 +532,6 @@ class AdminLocationService : Service() {
 
     /**
      * Returns the notification.
-     *
-     * @return The resulting [Notification] instance.
      */
     internal fun notification(): Notification = NotificationCompat.Builder(this, OliveNotificationManager.CHANNEL_LOCATION)
         .setSmallIcon(R.drawable.ic_notification_olive_branch)
@@ -592,11 +576,11 @@ class AdminLocationService : Service() {
         private const val STATIONARY_UPLOAD_MILLIS = 60_000L
 
         /**
-         * Starts or refreshes tracking for the currently signed-in user account.
+         * Starts or refreshes tracking for the currently signed in user account.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param uid Firebase UID of the target user account.
-         * @param name Field, key, or display name.
+         * @param context Context used to read preferences and start the service.
+         * @param uid Firebase UID of the account whose location is tracked.
+         * @param name Name shared with contacts for this location feed.
          */
         fun start(context: Context, uid: String, name: String) {
             // Reject before requesting a foreground service. Stopping an unpromoted request can
@@ -617,8 +601,8 @@ class AdminLocationService : Service() {
         /**
          * Checks whether the caller can start.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @return `true` if can start, or `false` otherwise.
+         * @param context Context used to check location permissions.
+         * @return True when can start.
          */
         internal fun canStart(context: Context): Boolean {
             val foreground = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -632,7 +616,7 @@ class AdminLocationService : Service() {
         /**
          * Stops the admin location feed when the user signs out of this phone.
          *
-         * @param context Android context used to access system services, resources, or storage.
+         * @param context Context used to send the stop command to the service.
          */
         fun stop(context: Context) {
             context.startService(
@@ -643,43 +627,41 @@ class AdminLocationService : Service() {
         /**
          * Returns true when this phone has a user location feed to restore.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @return The resulting active.
+         * @param context Context used to read the saved tracking state.
          */
         fun active(context: Context) = context.getSharedPreferences(PREFERENCES, MODE_PRIVATE)
             .getBoolean(KEY_ACTIVE, false)
     }
 }
 
-// Users and approved supporters: stores live location key state.
+// Users and approved supporters, stores live location key state.
 
 /** Keeps an active location-session key encrypted by Android Keystore across service restarts. */
 internal class LiveLocationKeyStore(context: Context) {
     private val vault = EncryptedVault(context.applicationContext, "live-location")
 
     /**
-     * Saves the live-location encryption key in protected local storage.
+     * Saves the live location encryption key in protected local storage.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param key Lookup key or cryptographic key.
+     * @param ownerUid Firebase UID of the account that owns the key.
+     * @param key Session key to save for this account.
      */
     fun save(ownerUid: String, key: SecretKey) =
         vault.update { it.put(ownerUid, EncryptionUtils.encodeKeyToString(key)) }
 
     /**
-     * Loads the live-location encryption key from protected local storage.
+     * Loads the live location encryption key from protected local storage.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @return The resulting [SecretKey], or `null` if unavailable.
+     * @param ownerUid Firebase UID of the account whose key is loaded.
      */
     fun load(ownerUid: String): SecretKey? =
         vault.read().optString(ownerUid).takeIf(String::isNotBlank)
             ?.let(EncryptionUtils::decodeStringToKey)
 
     /**
-     * Live location key store: Removes the selected item.
+     * Live location key store. Removes the selected item.
      *
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param ownerUid Firebase UID of the account whose key is removed.
      */
     fun remove(ownerUid: String) = vault.update { it.remove(ownerUid) }
 }
@@ -714,15 +696,15 @@ internal object LiveLocationState {
     private const val MAX_TRAIL_POINTS = 1_000
 }
 
-/** Persists and controls a live-location session independently from the tracking service lifecycle. */
+/** Persists and controls a live location session independently from the tracking service lifecycle. */
 internal object LiveLocationController {
     private const val PREFS = "olive_location_sharing"
 
     /**
-     * Returns true while the current live-location session has not expired.
+     * Returns true while the current live location session has not expired.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @return `true` if active, or `false` otherwise.
+     * @param context Context used to read the saved session state.
+     * @return True when active.
      */
     fun active(context: Context): Boolean {
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -735,17 +717,15 @@ internal object LiveLocationController {
     /**
      * Reads the saved contact IDs that may receive this user's live location.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @return The resulting selected.
+     * @param context Context used to read the saved contact list.
      */
     fun selected(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         .getStringSet("live_contacts", emptySet()).orEmpty()
 
     /**
-     * Calculates when the current live-location sharing session must stop.
+     * Calculates when the current live location sharing session must stop.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @return The resulting expires at.
+     * @param context Context used to read the saved expiry time.
      */
     fun expiresAt(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         .getLong("live_expires_at", 0L)
@@ -753,12 +733,10 @@ internal object LiveLocationController {
     /**
      * Starts live location for the chosen duration and stores when it must stop.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param uid Firebase UID of the target user account.
-     * @param name Field, key, or display name.
-     * @param contactUids Collection of contact uids values to process.
-     * @param expiresAt Expires at supplied to [start].
-     * @param key Lookup key or cryptographic key.
+     * @param context Context used to save the session and start the service.
+     * @param uid Firebase UID of the account sharing its location.
+     * @param name Name shared with contacts for this session.
+     * @param key Session key used to encrypt location updates.
      */
     fun start(
         context: Context,
@@ -789,7 +767,7 @@ internal object LiveLocationController {
     /**
      * Stops live sharing and clears its saved expiry time.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to clear the saved state and send the stop command.
      */
     fun stop(context: Context) {
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

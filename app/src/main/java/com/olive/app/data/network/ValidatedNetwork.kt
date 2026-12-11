@@ -1,4 +1,4 @@
-// Shared connectivity, JSON serialization, type-safe map parsing, and device identity helpers.
+// Shared connectivity, JSON serialization, type safe map parsing, and device identity helpers.
 package com.olive.app.data.network
 
 import android.content.Context
@@ -39,10 +39,10 @@ internal inline fun <reified T> JSONObject.decodeJsonObject(): T =
     oliveJson.decodeFromString(toString())
 
 /**
- * Converts an untyped map payload into a string-keyed map, or an empty map if malformed.
+ * Converts an untyped map payload into a string keyed map, or an empty map if malformed.
  *
  * @receiver The untyped Firebase value to validate as a map.
- * @return The string-keyed payload, or an empty map when the input is malformed.
+ * @return The string keyed payload, or an empty map when the input is malformed.
  */
 internal fun Any?.asStringKeyedMap(): Map<String, Any?> =
     (this as? Map<*, *>)?.entries?.associate { it.key.toString() to it.value }.orEmpty()
@@ -51,7 +51,7 @@ internal fun Any?.asStringKeyedMap(): Map<String, Any?> =
  * Requires an untyped Cloud Function or Firestore response to be a map.
  *
  * @receiver The untyped Firebase value to validate as a map.
- * @param label The label displayed for the control.
+ * @param label Name of the payload shown in the error message when it is not a map.
  * @return The response as a map with string keys.
  */
 internal fun Any?.requireStringKeyedMap(label: String = "response"): Map<String, Any?> =
@@ -59,7 +59,7 @@ internal fun Any?.requireStringKeyedMap(label: String = "response"): Map<String,
         ?: error("Invalid $label")
 
 /**
- * Reads a complete string-keyed record without trusting erased Firebase generic types.
+ * Reads a complete string keyed record without trusting erased Firebase generic types.
  *
  * @receiver The untyped Firebase value to validate as a map.
  * @return The complete string-to-string map, or null if its shape is invalid.
@@ -78,7 +78,7 @@ internal fun Any?.cloudStringMap(): Map<String, String>? {
  * Reads a required [String] field from an untyped map or throws [IllegalStateException].
  *
  * @receiver The untyped map containing the stored response fields.
- * @param name The name of the field to read from the payload.
+ * @param name Key of the required string field.
  * @return The required string value.
  */
 internal fun Map<*, *>.requireString(name: String): String =
@@ -88,7 +88,7 @@ internal fun Map<*, *>.requireString(name: String): String =
  * Reads an optional [String] field from an untyped map, falling back to [default].
  *
  * @receiver The untyped map containing the stored response fields.
- * @param name The name of the field to read from the payload.
+ * @param name Key of the optional string field.
  * @param default The fallback used when the supplied value is absent or invalid.
  * @return The string field value, or the supplied default.
  */
@@ -99,7 +99,7 @@ internal fun Map<*, *>.optionalString(name: String, default: String = ""): Strin
  * Reads a required numeric field as a [Long] from an untyped map or throws.
  *
  * @receiver The untyped map containing the stored response fields.
- * @param name The name of the field to read from the payload.
+ * @param name Key of the required numeric field.
  * @return The required numeric field converted to a Long.
  */
 internal fun Map<*, *>.requireLong(name: String): Long =
@@ -109,7 +109,7 @@ internal fun Map<*, *>.requireLong(name: String): Long =
  * Reads an optional numeric field as an [Int] from an untyped map, falling back to [default].
  *
  * @receiver The untyped map containing the stored response fields.
- * @param name The name of the field to read from the payload.
+ * @param name Key of the optional numeric field.
  * @param default The fallback used when the supplied value is absent or invalid.
  * @return The numeric field converted to an Int, or the supplied default.
  */
@@ -117,11 +117,11 @@ internal fun Map<*, *>.optionalInt(name: String, default: Int = 0): Int =
     (get(name) as? Number)?.toInt() ?: default
 
 /**
- * Reads a finite non-negative [Float] from an untyped map, clamping invalid values to `0f`.
+ * Reads a finite non negative [Float] from an untyped map, clamping invalid values to `0f`.
  *
  * @receiver The untyped map containing the stored response fields.
- * @param name The name of the field to read from the payload.
- * @return The finite non-negative number, or zero when it is missing or invalid.
+ * @param name Key of the numeric field to read.
+ * @return The finite non negative number, or zero when it is missing or invalid.
  */
 internal fun Map<*, *>.nonNegativeFloat(name: String): Float =
     (get(name) as? Number)?.toFloat()?.takeIf(Float::isFinite)?.coerceAtLeast(0f) ?: 0f
@@ -130,7 +130,7 @@ internal fun Map<*, *>.nonNegativeFloat(name: String): Float =
  * Reads an optional nested `Map<String, String>` field from an untyped map, validating entry types.
  *
  * @receiver The untyped map containing the stored response fields.
- * @param name The name of the field to read from the payload.
+ * @param name Key of the nested string map field.
  * @return The nested string-to-string record, omitting entries with incompatible types.
  */
 internal fun Map<*, *>.stringMap(name: String): Map<String, String> =
@@ -143,18 +143,18 @@ internal fun Map<*, *>.stringMap(name: String): Map<String, String> =
  * Reads a required list of strings from an untyped map, filtering out non-string items.
  *
  * @receiver The untyped map containing the stored response fields.
- * @param name The name of the field to read from the payload.
+ * @param name Key of the required list field.
  * @return The string elements of the required list.
  */
 internal fun Map<*, *>.requireStringList(name: String): List<String> =
     (get(name) as? List<*>)?.filterIsInstance<String>() ?: error("Missing $name")
 
 /**
- * Reads a finite non-negative [Float] from a [JSONObject], clamping invalid values to `0f`.
+ * Reads a finite non negative [Float] from a [JSONObject], clamping invalid values to `0f`.
  *
  * @receiver The JSON object containing the stored fields.
- * @param name The name of the field to read from the payload.
- * @return The finite non-negative number, or zero when it is missing or invalid.
+ * @param name Key of the stored numeric field.
+ * @return The finite non negative number, or zero when it is missing or invalid.
  */
 internal fun JSONObject.nonNegativeFloat(name: String): Float =
     optDouble(name, 0.0).toFloat().takeIf(Float::isFinite)?.coerceAtLeast(0f) ?: 0f
@@ -182,7 +182,7 @@ private val installationIdLock = Any()
 /**
  * Returns a stable, lazily generated per-app-install UUID stored in private preferences.
  *
- * @param context The Android context used for resources or system services.
+ * @param context Context whose app-private preferences hold the installation ID.
  * @param preferencesName The name of the private preferences file.
  * @param key The key used to look up this entry.
  * @return The saved installation UUID, generated and persisted if it did not already exist.
@@ -198,8 +198,8 @@ internal fun persistentInstallationId(context: Context, preferencesName: String,
 /**
  * Checks whether validated internet connection.
  *
- * @param context Android context used to access system services, resources, or storage.
- * @return `true` if has validated internet connection, or `false` otherwise.
+ * @param context Context used to query the connectivity service.
+ * @return True when has validated internet connection.
  */
 internal fun hasValidatedInternetConnection(context: Context): Boolean {
     val manager = context.getSystemService(ConnectivityManager::class.java)

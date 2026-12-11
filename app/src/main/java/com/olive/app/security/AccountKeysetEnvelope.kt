@@ -26,7 +26,7 @@ internal class AccountRecoveryKey private constructor(internal val value: Secret
     /**
      * Returns a defensive copy of the raw 256-bit recovery key bytes.
      *
-     * @return A defensive copy of the raw 32-byte recovery key.
+     * @return A defensive copy of the raw 32 byte recovery key.
      */
     internal fun encodedCopy(): ByteArray = value.encoded.copyOf()
 
@@ -39,7 +39,7 @@ internal class AccountRecoveryKey private constructor(internal val value: Secret
         fun generate(): AccountRecoveryKey = AccountRecoveryKey(EncryptionUtils.generateSymmetricKey())
 
         /**
-         * Constructs an [AccountRecoveryKey] from raw 32-byte AES key material.
+         * Constructs an [AccountRecoveryKey] from raw 32 byte AES key material.
          *
          * @param encoded The 32 bytes of AES recovery key material.
          * @return The recovery key reconstructed from the supplied AES key bytes.
@@ -77,7 +77,7 @@ data class AccountKeysetWrappedKey(
     /**
      * Serializes this wrapped key entry into a [JSONObject].
      *
-     * @return A JSON object containing the serialized fields.
+     * @return JSON object with keyId, epoch, algorithm, and wrappedKey.
      */
     internal fun toJson()=JSONObject().apply {
         put("keyId",keyId);put("epoch",epoch);put("algorithm",algorithm);put("wrappedKey",wrappedKey)
@@ -109,7 +109,7 @@ data class AccountKeysetWrappedKey(
         /**
          * Parses an [AccountKeysetWrappedKey] from a serialized [JSONObject].
          *
-         * @param value The serialized JSON record to parse.
+         * @param value Serialized wrapped-key entry to parse.
          * @return The record reconstructed from the serialized JSON fields.
          */
         internal fun fromJson(value:JSONObject)=AccountKeysetWrappedKey(
@@ -170,7 +170,7 @@ internal data class AccountKeysetEnvelope(
      * Unlocks this envelope only for the account named in its authenticated header.
      *
      * @param expectedAccountId The account ID the encrypted data must belong to.
-     * @param recoveryKey The account recovery key used to protect or open the private keyset.
+     * @param recoveryKey Recovery key that unlocks the private keyset.
      * @return The account's unlocked public and private key material.
      */
     fun unlock(expectedAccountId: String, recoveryKey: AccountRecoveryKey): UnlockedAccountKeyset {
@@ -194,7 +194,7 @@ internal data class AccountKeysetEnvelope(
     /**
      * Serializes the encrypted keyset envelope header and ciphertext into a [JSONObject].
      *
-     * @return A JSON object containing the serialized fields.
+     * @return JSON object with every envelope header field and the ciphertext.
      */
     internal fun toJson() = JSONObject().apply {
         put("version", version)
@@ -226,8 +226,8 @@ internal data class AccountKeysetEnvelope(
         /**
          * Creates one new software account key pair and seals only its private portion under ARK.
          *
-         * @param accountId The account ID that owns the key or record.
-         * @param recoveryKey The account recovery key used to protect or open the private keyset.
+         * @param accountId Account that receives the new keyset.
+         * @param recoveryKey Recovery key that seals the new private keyset.
          * @return The encrypted account keyset envelope.
          */
         fun create(accountId: String, recoveryKey: AccountRecoveryKey): AccountKeysetEnvelope {
@@ -257,7 +257,7 @@ internal data class AccountKeysetEnvelope(
         /**
          * Deserializes an [AccountKeysetEnvelope] from a stored [JSONObject].
          *
-         * @param value The serialized JSON record to parse.
+         * @param value Serialized envelope object to parse.
          * @return The record reconstructed from the serialized JSON fields.
          */
         internal fun fromJson(value: JSONObject) = AccountKeysetEnvelope(
@@ -272,10 +272,10 @@ internal data class AccountKeysetEnvelope(
         )
 
         /**
-         * Checks that [value] is a non-empty URL/path-safe account UID string.
+         * Checks that [value] can be used as an account ID in stored keyset data.
          *
-         * @param value The candidate account identifier to validate.
-         * @return True when the identifier has 1–128 letters, digits, underscores, or hyphens.
+         * @param value Account ID string to check against the length and character rules.
+         * @return True when the identifier has 1 to 128 letters, digits, underscores, or hyphens.
          */
         private fun validAccountId(value: String) = value.length in 1..128 &&
             value.all { it.isLetterOrDigit() || it == '-' || it == '_' }
@@ -289,7 +289,7 @@ internal data class AccountKeysetEnvelope(
         /**
          * Decodes a Base64 string into raw bytes.
          *
-         * @param value The Base64 string to decode.
+         * @param value Base64 text to decode.
          * @return The bytes decoded from the Base64 string.
          */
         private fun decode(value: String): ByteArray = Base64.getDecoder().decode(value)
@@ -299,8 +299,8 @@ internal data class AccountKeysetEnvelope(
 /**
  * Ciphertext envelope for one ARK protected by an OPAQUE export key.
  *
- * This provides zero-knowledge password recovery failsafe. Only this opaque value
- * crosses Firebase. The export key, derived KEK, and raw ARK remain strictly client-side
+ * This provides zero knowledge password recovery failsafe. Only this opaque value
+ * crosses Firebase. The export key, derived KEK, and raw ARK remain strictly client side
  * and are zeroed immediately after use.
  */
 internal data class OpaquePasswordRecoveryEnvelope(
@@ -392,10 +392,10 @@ internal data class OpaquePasswordRecoveryEnvelope(
         /**
          * Encrypts [recoveryKey] under a key derived from OPAQUE [exportKey] and random salt/IV.
          *
-         * @param accountId The account ID that owns the key or record.
+         * @param accountId Account that owns the recovery envelope.
          * @param opaqueRecordId The OPAQUE record identifier for this password recovery envelope.
          * @param exportKey The OPAQUE export key derived from the user's recovery password.
-         * @param recoveryKey The account recovery key used to protect or open the private keyset.
+         * @param recoveryKey Recovery key to seal inside the envelope.
          * @param salt The salt used to derive the wrapping key.
          * @param iv The initialization vector used to encrypt the recovery envelope.
          * @return The recovery envelope containing the password-protected key.
@@ -465,7 +465,7 @@ internal data class OpaquePasswordRecoveryEnvelope(
          * @param exportKey The OPAQUE export key bytes for this user.
          * @param salt The salt used to derive the wrapping key.
          * @param accountId The owning account UID.
-         * @return The 32-byte wrapping key derived with HKDF-SHA-256.
+         * @return The 32 byte wrapping key derived with HKDF-SHA-256.
          */
         private fun deriveKey(exportKey: ByteArray, salt: ByteArray, accountId: String): ByteArray {
             val extract = Mac.getInstance(HMAC_SHA_256).run {
@@ -496,10 +496,10 @@ internal data class OpaquePasswordRecoveryEnvelope(
             "$version|$accountId|$recordId|$algorithm".toByteArray(Charsets.UTF_8)
 
         /**
-         * Checks that [value] is a non-empty URL/path-safe account UID string.
+         * Checks that [value] can be used as an account ID in stored keyset data.
          *
-         * @param value The candidate account identifier to validate.
-         * @return True when the identifier has 1–128 letters, digits, underscores, or hyphens.
+         * @param value Account ID string to check against the length and character rules.
+         * @return True when the identifier has 1 to 128 letters, digits, underscores, or hyphens.
          */
         private fun validAccountId(value: String) = value.length in 1..128 &&
             value.all { it.isLetterOrDigit() || it == '-' || it == '_' }
@@ -513,14 +513,14 @@ internal data class OpaquePasswordRecoveryEnvelope(
         /**
          * Decodes a Base64 string into raw bytes.
          *
-         * @param value The Base64 string to decode.
+         * @param value Base64 text to decode.
          * @return The bytes decoded from the Base64 string.
          */
         private fun decode(value: String): ByteArray = Base64.getDecoder().decode(value)
     }
 }
 
-/** Account-scoped local copies of encrypted keyset material; neither entry contains a raw ARK. */
+/** Account scoped local copies of encrypted keyset material. Neither entry contains a raw ARK. */
 internal class AccountKeysetLocalStore(private val vault: JsonVault) {
     internal data class Saved(
         val envelope: AccountKeysetEnvelope,
@@ -530,7 +530,7 @@ internal class AccountKeysetLocalStore(private val vault: JsonVault) {
     /**
      * Reads the local encrypted keyset envelope and device record for [accountId], if present.
      *
-     * @param accountId The account ID that owns the key or record.
+     * @param accountId Account whose local keyset is read.
      * @return The stored keyset envelope and recovery record, or null when unavailable or unreadable.
      */
     fun read(accountId: String): Saved? {
@@ -550,9 +550,9 @@ internal class AccountKeysetLocalStore(private val vault: JsonVault) {
     }
 
     /**
-     * Persists a validated encrypted keyset envelope and device-protected ARK record into the local vault.
+     * Persists a validated encrypted keyset envelope and device protected ARK record into the local vault.
      *
-     * @param value The paired account envelope and device-protected recovery key record.
+     * @param value The paired account envelope and device protected recovery key record.
      */
     fun save(value: Saved) {
         require(value.envelope.accountId == value.deviceRecord.accountId) { "Account keyset record mismatch" }
@@ -565,9 +565,9 @@ internal class AccountKeysetLocalStore(private val vault: JsonVault) {
     }
 
     /**
-     * Removes every local ciphertext envelope and device-protected ARK record for this account.
+     * Removes every local ciphertext envelope and device protected ARK record for this account.
      *
-     * @param accountId The account ID that owns the key or record.
+     * @param accountId Account whose local keyset and device record are removed.
      * @return The device protection record that was removed, or null when there was no record.
      */
     fun purge(accountId: String): AccountRecoveryKeyDeviceRecord? {
@@ -608,9 +608,9 @@ internal data class AccountRecoveryKeyDeviceRecord(
     }
 
     /**
-     * Serializes this device-protected ARK record into a [JSONObject].
+     * Serializes this device protected ARK record into a [JSONObject].
      *
-     * @return A JSON object containing the serialized fields.
+     * @return JSON object with the version, account, protection ID, IV, and ciphertext.
      */
     internal fun toJson() = JSONObject().apply {
         put("version", version)
@@ -636,7 +636,7 @@ internal data class AccountRecoveryKeyDeviceRecord(
         /**
          * Deserializes and validates an [AccountRecoveryKeyDeviceRecord] from a [JSONObject].
          *
-         * @param value The serialized JSON record to parse.
+         * @param value Serialized device record to parse.
          * @return The decoded device protection record.
          */
         internal fun fromJson(value: JSONObject): AccountRecoveryKeyDeviceRecord {
@@ -654,10 +654,10 @@ internal data class AccountRecoveryKeyDeviceRecord(
         }
 
         /**
-         * Checks that [value] is a non-empty URL/path-safe account UID string.
+         * Checks that [value] can be used as an account ID in stored keyset data.
          *
-         * @param value The candidate account identifier to validate.
-         * @return True when the identifier has 1–128 letters, digits, underscores, or hyphens.
+         * @param value Account ID string to check against the length and character rules.
+         * @return True when the identifier has 1 to 128 letters, digits, underscores, or hyphens.
          */
         private fun validAccountId(value: String) = value.length in 1..128 &&
             value.all { it.isLetterOrDigit() || it == '-' || it == '_' }
@@ -665,7 +665,7 @@ internal data class AccountRecoveryKeyDeviceRecord(
         /**
          * Decodes a Base64 string into raw bytes.
          *
-         * @param value The Base64 string to decode.
+         * @param value Base64 text to decode.
          * @return The decoded bytes.
          */
         private fun decode(value: String) = Base64.getDecoder().decode(value)
@@ -675,13 +675,13 @@ internal data class AccountRecoveryKeyDeviceRecord(
 /**
  * Hardware-backed Android Keystore protector for the local Account Recovery Key (ARK) copy.
  *
- * Uses app-managed AES-256-GCM keys without requiring biometric or device lock prompts, while
+ * Uses app managed AES-256-GCM keys without requiring biometric or device lock prompts, while
  * preserving per-encryption random IVs, AAD binding, and legacy v1 key cleanup.
  */
 internal class AccountRecoveryKeyDeviceProtector {
 
     /**
-     * Encrypts [recoveryKey] with a newly generated app-managed Android Keystore AES-256-GCM key
+     * Encrypts [recoveryKey] with a newly generated app managed Android Keystore AES-256-GCM key
      * scoped to [accountId] without prompting for device authentication.
      *
      * @param accountId The Firebase UID owning the recovery key record.
@@ -727,10 +727,10 @@ internal class AccountRecoveryKeyDeviceProtector {
     }
 
     /**
-     * Decrypts a stored [AccountRecoveryKeyDeviceRecord] created with app-managed Keystore protection
+     * Decrypts a stored [AccountRecoveryKeyDeviceRecord] created with app managed Keystore protection
      * without prompting for device authentication.
      *
-     * @param record The locally stored app-managed ARK record to unwrap.
+     * @param record The locally stored app managed ARK record to unwrap.
      * @return The decrypted account recovery key held only in client memory.
      */
     fun unlock(record: AccountRecoveryKeyDeviceRecord): AccountRecoveryKey {
@@ -774,7 +774,7 @@ internal class AccountRecoveryKeyDeviceProtector {
     /**
      * Derives the Keystore key alias from [accountId], [protectionId], and [version].
      *
-     * @param accountId The account ID that owns the key or record.
+     * @param accountId Account whose Keystore alias is derived.
      * @param protectionId The unique protection ID for this encrypted ARK record.
      * @param version Protection schema version determining the Keystore alias prefix.
      * @return The deterministic Android Keystore alias for the account, protection ID, and version.
@@ -785,7 +785,7 @@ internal class AccountRecoveryKeyDeviceProtector {
             "." + protectionId
 
     /**
-     * Builds an app-managed AES-GCM Android Keystore key specification for [alias].
+     * Builds an app managed AES-GCM Android Keystore key specification for [alias].
      *
      * @param alias The Android Keystore alias for the key.
      * @return The Android Keystore specification for an AES-256-GCM key.

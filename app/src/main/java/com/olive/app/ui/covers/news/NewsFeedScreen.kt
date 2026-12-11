@@ -1,4 +1,4 @@
-// News cover users: lists headlines and opens saved articles.
+// Lists headlines and opens saved articles.
 package com.olive.app.ui.covers.news
 
 import androidx.compose.foundation.BorderStroke
@@ -88,10 +88,8 @@ internal data class NewsFeedActions(
 /**
  * Shows loading, error, and article-list states for the Daily Digest.
  *
- * @param session Shared session view model owning application state and actions.
- * @param feed Feed supplied to [NewsFeed].
- * @param actions Actions supplied to [NewsFeed].
- * @param modifier Compose modifier applied to the root layout.
+ * @param session Session view model supplying digest state and actions.
+ * @param modifier Modifier applied to the feed container.
  * @param listState The scroll state of the displayed list.
  */
 @Composable
@@ -309,7 +307,7 @@ internal fun NewsFeed(
 /**
  * Applies a bookmark change immediately and offers to restore a removed article.
  *
- * @param session The session view model supplying state and actions.
+ * @param session Session view model providing the bookmark state and actions.
  * @param article The news article to display or bookmark.
  * @return A click handler that applies the bookmark change and offers undo when removing it.
  */
@@ -325,7 +323,7 @@ internal fun newsBookmarkAction(session: SessionViewModel, article: NewsArticle)
 }
 
 /**
- * Switches the Saved tab between bookmarks and on-device reading history using a compact segmented toggle.
+ * Switches the Saved tab between bookmarks and on device reading history using a compact segmented toggle.
  *
  * @param showHistory Whether reading history is currently shown.
  * @param hasHistory Whether any reading history exists, enabling the clear action.
@@ -409,9 +407,9 @@ private fun NewsSavedToggle(
 }
 
 /**
- * UI sizing/color: empty news states use 38dp vertical space, a 42dp Muted icon, and centered text.
+ * UI sizing/color, empty news states use 38dp vertical space, a 42dp Muted icon, and centered text.
  *
- * @param message Chat message or remote payload.
+ * @param message Text describing the empty news state.
  */
 @Composable
 private fun NewsEmptyState(message: String) {
@@ -425,7 +423,7 @@ private fun NewsEmptyState(message: String) {
     }
 }
 
-/** Category chips in display order; each maps to a Google News topic section except "All". */
+/** Category chips in display order. Each maps to a Google News topic section except "All". */
 internal val NEWS_TOPIC_CATEGORIES = listOf(
     "All", "World", "Business", "Technology", "Science", "Health", "Sports", "Culture"
 )

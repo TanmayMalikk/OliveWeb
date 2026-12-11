@@ -48,7 +48,7 @@ import java.io.File
  *
  * @param mimeType Document MIME type string.
  * @param name Original filename used as an extension fallback when [mimeType] is generic.
- * @return Short human-readable badge label (`"Photo"`, `"Video"`, `"PDF"`, `"Audio"`, or `"Doc"`).
+ * @return Short human readable badge label (`"Photo"`, `"Video"`, `"PDF"`, `"Audio"`, or `"Doc"`).
  */
 private fun previewBadgeLabel(mimeType: String, name: String): String {
     val clean = mimeType.substringBefore(';').trim().lowercase()
@@ -290,7 +290,7 @@ internal fun OliveStoragePreviewGrid(
  * Renders a compact 1-to-4 tile blurred media preview strip for note cards and chat shared-note cards.
  *
  * @param attachmentIds Ordered document IDs attached to the entry.
- * @param viewerUid Firebase UID of the signed-in viewer authorized to load previews.
+ * @param viewerUid Firebase UID of the signed in viewer authorized to load previews.
  * @param controller Documents controller managing decryption and blurred preview caching.
  * @param modifier Compose modifier applied to the root column.
  */

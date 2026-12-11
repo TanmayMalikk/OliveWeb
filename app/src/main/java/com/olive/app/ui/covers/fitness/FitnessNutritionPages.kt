@@ -1,4 +1,4 @@
-// Fitness cover users: shows nutrition totals, logged meals, and food search.
+// Shows nutrition totals, logged meals, and food search.
 package com.olive.app.ui.covers.fitness
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -86,16 +86,14 @@ import androidx.compose.ui.semantics.*
 /**
  * Shows today's calorie and macro totals with meal logging.
  *
- * @param snapshot Firestore or data snapshot containing the latest state.
- * @param enabled Whether this feature or control is currently enabled.
- * @param padding Padding supplied to [TodayPage].
- * @param onAddFood Callback invoked when add food changes or occurs.
- * @param onRemoveFood Callback invoked when remove food changes or occurs.
- * @param onAddWater Callback invoked when add water changes or occurs.
- * @param onUpdateFood Callback invoked when update food changes or occurs.
- * @param library Optional library supplied to [TodayPage].
- * @param onOpenLibrary Callback invoked when open library changes or occurs.
- * @param onLogMeal Callback invoked when log meal changes or occurs.
+ * @param snapshot Fitness snapshot with today's meals and nutrition totals.
+ * @param enabled Whether the meal controls accept input.
+ * @param onAddFood Called when add food is triggered.
+ * @param onRemoveFood Called when remove food is triggered.
+ * @param onAddWater Called when add water is triggered.
+ * @param onUpdateFood Called when update food is triggered.
+ * @param onOpenLibrary Called when open library is triggered.
+ * @param onLogMeal Called when log meal is triggered.
  */
 @Composable
 internal fun TodayPage(
@@ -186,10 +184,8 @@ internal fun TodayPage(
 /**
  * Renders the meal header composable.
  *
- * @param meal Meal supplied to [MealHeader].
- * @param entries Collection of entries values to process.
- * @param enabled Whether this feature or control is currently enabled.
- * @param onLog Callback invoked when log changes or occurs.
+ * @param enabled Whether the log meal action accepts input.
+ * @param onLog Called when log is triggered.
  */
 @Composable
 private fun MealHeader(meal: MealType, entries: List<FoodLogEntry>, enabled: Boolean, onLog: () -> Unit) {
@@ -230,7 +226,6 @@ private fun MealHeader(meal: MealType, entries: List<FoodLogEntry>, enabled: Boo
  * Looks up the localized display name for a meal type.
  *
  * @receiver The meal category to localize.
- * @return The resulting localized name string.
  */
 @Composable
 internal fun MealType.localizedName(): String = stringResource(when (this) {
@@ -243,7 +238,7 @@ internal fun MealType.localizedName(): String = stringResource(when (this) {
 /**
  * Renders the daily nutrition card composable.
  *
- * @param snapshot Firestore or data snapshot containing the latest state.
+ * @param snapshot Fitness snapshot supplying the nutrition totals.
  */
 @Composable
 private fun DailyNutritionCard(snapshot: FitnessSnapshot) {
@@ -256,7 +251,7 @@ private fun DailyNutritionCard(snapshot: FitnessSnapshot) {
 /**
  * Shows calories logged and progress toward the daily calorie goal.
  *
- * @param snapshot Firestore or data snapshot containing the latest state.
+ * @param snapshot Fitness snapshot supplying the calorie totals.
  */
 @Composable
 private fun CaloriesOverview(snapshot: FitnessSnapshot) {
@@ -311,7 +306,7 @@ private fun CaloriesOverview(snapshot: FitnessSnapshot) {
 /**
  * Shows carbohydrates, fat, and protein against their daily goals.
  *
- * @param snapshot Firestore or data snapshot containing the latest state.
+ * @param snapshot Fitness snapshot supplying the macro totals.
  */
 @Composable
 private fun MacroOverview(snapshot: FitnessSnapshot) {
@@ -338,8 +333,6 @@ private fun MacroOverview(snapshot: FitnessSnapshot) {
 
 /**
  * Shows the expandable breakdown of additional nutrients.
- *
- * @param totals Totals supplied to [OtherNutrients].
  */
 @Composable
 private fun OtherNutrients(totals: NutritionTotals) {
@@ -368,9 +361,7 @@ private fun OtherNutrients(totals: NutritionTotals) {
 /**
  * Shows eaten, target, and remaining calories in one row.
  *
- * @param label Accessible label or display caption.
- * @param value Input value to store, parse, or format.
- * @param unit Unit supplied to [NutritionAmountRow].
+ * @param label Caption for the calorie figure shown in the row.
  */
 @Composable
 private fun NutritionAmountRow(label: String, value: Float, unit: String) {
@@ -387,10 +378,8 @@ private fun NutritionAmountRow(label: String, value: Float, unit: String) {
 /**
  * Draws progress toward one calorie or macro goal.
  *
- * @param label Accessible label or display caption.
- * @param value Input value to store, parse, or format.
- * @param goal Goal supplied to [NutritionProgress].
- * @param modifier Compose modifier applied to the root layout.
+ * @param label Caption naming the goal being tracked.
+ * @param modifier Modifier applied to the progress indicator.
  */
 @Composable
 private fun NutritionProgress(label: String, value: Float, goal: Int, modifier: Modifier = Modifier) {
@@ -413,10 +402,9 @@ private fun NutritionProgress(label: String, value: Float, goal: Int, modifier: 
 /**
  * Shows one diary food with nutrients and a remove action.
  *
- * @param entry Entry supplied to [LoggedFoodRow].
- * @param enabled Whether this feature or control is currently enabled.
- * @param onEdit Callback invoked when edit changes or occurs.
- * @param onRemove Callback invoked when remove changes or occurs.
+ * @param enabled Whether the remove action accepts input.
+ * @param onEdit Called when edit is triggered.
+ * @param onRemove Runs when the user removes this food from the diary.
  */
 @Composable
 private fun LoggedFoodRow(entry: FoodLogEntry, enabled: Boolean, onEdit: () -> Unit, onRemove: () -> Unit) {
@@ -452,14 +440,8 @@ private fun LoggedFoodRow(entry: FoodLogEntry, enabled: Boolean, onEdit: () -> U
 /**
  * Searches nutrition providers and lets the user add a food result.
  *
- * @param enabled Whether this feature or control is currently enabled.
- * @param padding Padding supplied to [FoodSearchPage].
- * @param onFoodAdded Callback invoked when food added changes or occurs.
- * @param foodSource Optional food source supplied to [FoodSearchPage].
- * @param library Optional library supplied to [FoodSearchPage].
- * @param initialSection Initial section supplied to [FoodSearchPage].
- * @param recentFoods Collection of recent foods values to process.
- * @param initialMeal Optional initial meal supplied to [FoodSearchPage].
+ * @param enabled Whether the search results accept input.
+ * @param onFoodAdded Called when food added is triggered.
  */
 @Composable
 internal fun FoodSearchPage(
@@ -507,9 +489,7 @@ internal fun FoodSearchPage(
     }, onError = { scanning = false; scanFailed = true })
     var page by remember { mutableIntStateOf(0) }
     /**
-     * Searches the target.
-     *
-     * @param more Whether to apply more.
+     * Runs a food search, or loads the next page of results when more is true.
      */
     fun search(more: Boolean = false) {
         if (loading) return
@@ -702,9 +682,8 @@ internal fun FoodSearchPage(
 /**
  * Fitness cover shows this food search result card view so the user can view its details and use its actions.
  *
- * @param food Food supplied to [FoodSearchResultCard].
- * @param enabled Whether this feature or control is currently enabled.
- * @param onAdd Callback invoked when add changes or occurs.
+ * @param enabled Whether the add action accepts input.
+ * @param onAdd Called when add is triggered.
  */
 @Composable
 private fun FoodSearchResultCard(food: NutritionFood, enabled: Boolean, onAdd: () -> Unit) {

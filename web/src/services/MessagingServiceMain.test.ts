@@ -64,20 +64,12 @@ it("anonymizes ticket senders and membership logs for staff without hiding names
   expect(chat.membershipEventText(conversation(), {...event("REMOVED"), actorName: "", participantName: ""}, "USER")).toBe("Chat member removed Chat member");
   expect(chat.chatSenderName({...ticket, ticketNumber: undefined}, {senderUid: "owner", senderUsername: "Alice"}, "ADMIN")).toBe("Ticket");
 });
-it("uses stable pair IDs and matching ticket titles", () => {
-  expect(chat.pairId("b", "a")).toBe(chat.pairId("a", "b"));
+it("resolves matching conversation and ticket titles", () => {
   expect(chat.conversationName(conversation(), current)).toBe("buddy");
   expect(chat.conversationName(conversation({participantUsernames: {owner: "me"}}), current)).toBe("Conversation");
   for (const [changes, title] of [
     [{}, "Support Ticket"], [{supportOrigin: "PLAN_CONSULT"}, "Consult Ticket"], [{supportTag: "PLAN_CONSULT"}, "Consult Ticket"], [{supportTag: "NEEDS_ADMIN"}, "Admin Ticket"],
   ] as const) expect(chat.conversationName(conversation({type: "SUPPORT", ...changes, ticketNumber: 524}), current)).toBe(`${title} #524`);
-});
-it("searches exact normalized usernames and never returns the current account", async () => {
-  f.records.set("messageDirectory/buddy", {uid: "friend", username: "buddy", publicKey: "public"});
-  expect((await chat.searchUser(" Buddy ", "owner"))?.uid).toBe("friend");
-  expect(await chat.searchUser("buddy", "friend")).toBeNull();
-  expect(await chat.searchUser("absent", "owner")).toBeNull();
-  await expect(chat.searchUser("bad!", "owner")).rejects.toThrow("exact");
 });
 it("registers a stable browser key per account and refuses another account's directory entry", async () => {
   const a = await chat.messageDevice("owner");
@@ -98,8 +90,6 @@ it("writes one consistent friendship batch and rejects accepting someone else's 
   expect(f.writes.find(w => w[1] === "conversations/friend--owner")[2]).toMatchObject({participantIds: ["friend", "owner"], lastMessage: ""});
   expect(f.writes.at(-1)).toEqual(["delete", "friendRequests/req"]);
   await chat.dismissRequest(request);
-  await chat.sendRequest(current, {uid: "friend", username: "buddy", publicKey: "key"});
-  expect(f.writes.at(-1)[2]).toMatchObject({senderUid: "owner", recipientUid: "friend", friendshipId: "friend--owner"});
 });
 it("subscribes to all social lists, forwards errors, and closes every listener", async () => {
   const updated = vi.fn(), error = vi.fn();

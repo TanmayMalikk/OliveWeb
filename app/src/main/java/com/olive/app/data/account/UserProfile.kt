@@ -1,4 +1,4 @@
-// Users and safe contacts: defines their profile details.
+// Defines their profile details.
 package com.olive.app.data.account
 
 import com.google.firebase.auth.FirebaseAuth
@@ -47,7 +47,7 @@ private open class BoundedCoordinateSerializer(
     /**
      * Serializes the nullable double coordinate.
      *
-     * @param encoder The serialization encoder that receives the value.
+     * @param encoder Encoder that writes the optional coordinate to the output.
      * @param value The optional geographic coordinate to serialize.
      */
     @OptIn(ExperimentalSerializationApi::class)
@@ -58,7 +58,7 @@ private open class BoundedCoordinateSerializer(
     /**
      * Deserializes the coordinate, ensuring it falls within bounded limits.
      *
-     * @param decoder The serialization decoder that supplies the stored value.
+     * @param decoder Decoder that reads the coordinate, either as JSON or as a plain double.
      * @return The decoded coordinate, or null if the stored value is absent or out of bounds.
      */
     override fun deserialize(decoder: Decoder): Double? {
@@ -82,14 +82,14 @@ object AccountRoleSerializer : KSerializer<AccountRole> {
     /**
      * Serializes the account role name.
      *
-     * @param encoder The serialization encoder that receives the value.
+     * @param encoder Encoder that writes the role name.
      * @param value The account role to store by name.
      */
     override fun serialize(encoder: Encoder, value: AccountRole) = encoder.encodeString(value.name)
     /**
      * Deserializes the account role from stored representation.
      *
-     * @param decoder The serialization decoder that supplies the stored value.
+     * @param decoder Decoder that supplies the stored role name.
      * @return The account role reconstructed from storage.
      */
     override fun deserialize(decoder: Decoder): AccountRole = AccountRole.fromStored(decoder.decodeString())
@@ -100,14 +100,14 @@ object CoverTypeSerializer : KSerializer<CoverType> {
     /**
      * Serializes the cover type name.
      *
-     * @param encoder The serialization encoder that receives the value.
+     * @param encoder Encoder that writes the cover type name.
      * @param value The cover app selection to store by name.
      */
     override fun serialize(encoder: Encoder, value: CoverType) = encoder.encodeString(value.name)
     /**
      * Deserializes the cover type from stored representation.
      *
-     * @param decoder The serialization decoder that supplies the stored value.
+     * @param decoder Decoder that supplies the stored cover type name.
      * @return The cover app reconstructed from storage.
      */
     override fun deserialize(decoder: Decoder): CoverType = CoverType.fromStored(decoder.decodeString())
@@ -118,7 +118,7 @@ private object SafeContactListSerializer : KSerializer<List<SafeContact>> {
     /**
      * Serializes the list of safe contacts.
      *
-     * @param encoder The serialization encoder that receives the value.
+     * @param encoder Encoder that writes the contact list.
      * @param value The contacts to encode in the saved profile.
      */
     override fun serialize(encoder: Encoder, value: List<SafeContact>) =
@@ -127,7 +127,7 @@ private object SafeContactListSerializer : KSerializer<List<SafeContact>> {
     /**
      * Deserializes the list of safe contacts, discarding invalid entries.
      *
-     * @param decoder The serialization decoder that supplies the stored value.
+     * @param decoder Decoder that supplies the stored contact list, either as JSON or as a generic value.
      * @return The valid contacts decoded from the stored list.
      */
     override fun deserialize(decoder: Decoder): List<SafeContact> {
@@ -164,14 +164,13 @@ enum class AccountRole(val title: String, val description: String) {
         /**
          * Rebuilds an account role from its stored text value.
          *
-         * @param value Input value to store, parse, or format.
-         * @return The resulting from stored.
+         * @param value Stored role name, such as USER or STAFF.
          */
         fun fromStored(value: String) = entries.firstOrNull { it.name == value } ?: USER
     }
 }
 
-// Pick the visible cover here; add another option before wiring its screen and launcher icon.
+// Pick the visible cover here. Add another option before wiring its screen and launcher icon.
 @Serializable(with = CoverTypeSerializer::class)
 enum class CoverType(val title: String) {
     NEWS("Daily Digest"), FITNESS("Olive Fitness");
@@ -180,14 +179,13 @@ enum class CoverType(val title: String) {
         /**
          * Rebuilds an account profile from its stored JSON fields.
          *
-         * @param value Input value to store, parse, or format.
-         * @return The resulting from stored.
+         * @param value Stored cover type name, such as NEWS or FITNESS.
          */
         fun fromStored(value: String) = entries.firstOrNull { it.name == value } ?: FITNESS
     }
 }
 
-// This is the complete account profile; cover screens only get the small, normal-looking subset they need.
+// This is the complete account profile. Cover screens only get the small, normal-looking subset they need.
 @Serializable
 data class UserProfile(
     val username: String = "",
@@ -212,7 +210,7 @@ data class UserProfile(
     /**
      * Converts this account record into fields that Firebase can store.
      *
-     * @return Map containing the resulting to map entries.
+     * @return Map of profile fields keyed by their Firebase field names.
      */
     fun toMap(): Map<String, Any> = mapOf(
         "address" to address.toMap(),
@@ -244,18 +242,17 @@ data class UserProfile(
     )
 
     /**
-     * Converts this account record into protected JSON data.
+     * Converts this profile into JSON for protected storage.
      *
-     * @return JSON representation of this object.
+     * @return JSON object holding the profile fields.
      */
     fun toJson(): JSONObject = encodeToJsonObject()
 
     companion object {
         /**
-         * Rebuilds this account record from protected JSON data.
+         * Decodes a user profile from a JSON object.
          *
-         * @param j J supplied to [fromJson].
-         * @return Parsed instance constructed from the JSON data.
+         * @return Profile decoded from the JSON object.
          */
         fun fromJson(j: JSONObject): UserProfile = j.decodeJsonObject()
     }
@@ -303,7 +300,7 @@ data class DeliveryAddress(
     /**
      * Converts this account record into fields that Firebase can store.
      *
-     * @return Map containing the resulting to map entries.
+     * @return Map of address fields, with coordinates only when they are set.
      */
     fun toMap(): Map<String, Any> = buildMap {
         put("line1", line1)
@@ -321,17 +318,16 @@ data class DeliveryAddress(
 
     companion object {
         /**
-         * Rebuilds this account record from protected JSON data.
+         * Decodes an address from JSON, or returns an empty address when the input is null.
          *
-         * @param j Optional j supplied to [fromJson].
-         * @return Parsed instance constructed from the JSON data.
+         * @return Address decoded from the JSON object, or an empty address.
          */
         fun fromJson(j: JSONObject?): DeliveryAddress =
             if (j == null) DeliveryAddress() else j.decodeJsonObject()
     }
 }
 
-// Admins: loads staff and admin accounts for the management screen.
+// Loads staff and admin accounts for the management screen.
 
 data class AccountCounts(
     val users: Int = 0,
@@ -390,30 +386,22 @@ class AdminRepository(private val functions: FirebaseFunctions = FirebaseFunctio
         )
 
     /**
-     * Loads only dashboard totals so sign-in does not download every organization account.
-     *
-     * @return The resulting [AccountCounts] instance.
+     * Loads only dashboard totals so sign in does not download every organization account.
      */
     suspend fun summary(): AccountCounts = fetchAdminAccounts("SUMMARY").first
 
     /**
      * Loads account rows only after the administrator opens the account directory.
-     *
-     * @return List of resulting accounts items.
      */
     suspend fun accounts(): List<AdminAccountSummary> = fetchAdminAccounts("ACCOUNTS").second
 
     /**
      * Loads staff rows and calculated workloads only on the Staff management screen.
-     *
-     * @return List of resulting staff accounts items.
      */
     suspend fun staffAccounts(): List<AdminAccountSummary> = fetchAdminAccounts("STAFF").second
 
     /**
      * Calls the protected backend to create a staff or admin account.
-     *
-     * @param value Input value to store, parse, or format.
      */
     suspend fun create(value: AdminAccountDraft) {
         functions.getHttpsCallable("adminCreateAccount").call(adminAccountPayload(value)).await()
@@ -422,7 +410,7 @@ class AdminRepository(private val functions: FirebaseFunctions = FirebaseFunctio
     /**
      * Calls the protected backend to delete an allowed staff or admin account.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid UID of the staff or admin account to delete.
      */
     suspend fun delete(uid: String) {
         functions.getHttpsCallable("adminDeleteAccount")
@@ -432,12 +420,6 @@ class AdminRepository(private val functions: FirebaseFunctions = FirebaseFunctio
 
     /**
      * Saves the organization profile so account storage can load it again.
-     *
-     * @param fullName Full name supplied to [completeOrganizationProfile].
-     * @param dob Date of birth supplied to [completeOrganizationProfile].
-     * @param email Email supplied to [completeOrganizationProfile].
-     * @param phone Phone supplied to [completeOrganizationProfile].
-     * @return The resulting [UserProfile] for complete organization profile.
      */
     suspend fun completeOrganizationProfile(
         fullName: String,
@@ -457,9 +439,6 @@ class AdminRepository(private val functions: FirebaseFunctions = FirebaseFunctio
 
 /**
  * Converts untrusted callable output into safe values before the admin screen reads it.
- *
- * @param raw Optional raw supplied to [parseAdminAccounts].
- * @return The resulting [Pair] for parse admin accounts.
  */
 internal fun parseAdminAccounts(raw: Any?): Pair<AccountCounts, List<AdminAccountSummary>> {
     val root = raw.asStringKeyedMap()
@@ -497,8 +476,7 @@ internal fun parseAdminAccounts(raw: Any?): Pair<AccountCounts, List<AdminAccoun
 /**
  * Builds the exact server request for an account created from the admin screen.
  *
- * @param value Input value to store, parse, or format.
- * @return Map containing the resulting admin account payload entries.
+ * @return Request map sent to the adminCreateAccount callable.
  */
 internal fun adminAccountPayload(value: AdminAccountDraft): Map<String, Any> = mapOf(
     "username" to value.username,
@@ -523,16 +501,15 @@ internal fun adminAccountPayload(value: AdminAccountDraft): Map<String, Any> = m
     ),
 )
 
-// All account roles: loads and saves offline account profiles.
+// Loads and saves offline account profiles.
 
-// Handy for emulator testing: same account flow, but nothing leaves this installation.
+// Handy for emulator testing, same account flow, but nothing leaves this installation.
 class LocalAccountRepository(private val vault: EncryptedVault) : AccountRepository {
     /**
      * Uses one protected-storage key for the local account profile.
      *
-     * @param username Account username.
-     * @param role Account role determining workspace permissions.
-     * @return The resulting key.
+     * @param username Username to normalize into the storage key.
+     * @param role Role that prefixes the storage key.
      */
     private fun key(username: String, role: AccountRole) =
         "${role.name}:${InputPolicy.username(username)}"
@@ -540,10 +517,9 @@ class LocalAccountRepository(private val vault: EncryptedVault) : AccountReposit
     /**
      * Creates an encrypted local account for emulator or offline testing.
      *
-     * @param username Account username.
-     * @param password Account password string.
-     * @param role Account role determining workspace permissions.
-     * @return The resulting create.
+     * @param username Username for the new local account.
+     * @param password Password that is verified and stored only as a verifier.
+     * @param role Role stored as part of the local account key.
      */
     override suspend fun create(username: String, password: String, role: AccountRole) =
         withContext(Dispatchers.IO) {
@@ -568,12 +544,11 @@ class LocalAccountRepository(private val vault: EncryptedVault) : AccountReposit
         }
 
     /**
-     * Account: Authenticates the account.
+     * Authenticates the account.
      *
-     * @param username Account username.
-     * @param password Account password string.
-     * @param role Account role determining workspace permissions.
-     * @return The resulting authenticate.
+     * @param username Username entered for sign in.
+     * @param password Password checked against the stored verifier.
+     * @param role Role used to find the local account record.
      */
     override suspend fun authenticate(username: String, password: String, role: AccountRole) =
         withContext(Dispatchers.IO) {
@@ -594,10 +569,9 @@ class LocalAccountRepository(private val vault: EncryptedVault) : AccountReposit
         }
 
     /**
-     * Loads the signed-in account profile from this repository.
+     * Loads the stored profile for the signed in account from the local vault.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @return The resulting profile.
+     * @param identity Identity whose UID selects the stored profile.
      */
     override suspend fun profile(identity: AccountIdentity) = withContext(Dispatchers.IO) {
         vault.read().optJSONObject("profiles")?.optJSONObject(identity.uid)
@@ -607,8 +581,8 @@ class LocalAccountRepository(private val vault: EncryptedVault) : AccountReposit
     /**
      * Saves the account profile in the selected account repository.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details.
+     * @param identity Identity whose UID keys the saved profile.
+     * @param profile Profile to store in the local vault.
      */
     override suspend fun saveProfile(identity: AccountIdentity, profile: UserProfile) =
         withContext(Dispatchers.IO) {
@@ -618,23 +592,19 @@ class LocalAccountRepository(private val vault: EncryptedVault) : AccountReposit
     /**
      * Adds one account activity record to storage.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param record Record supplied to [saveHistoryRecord].
+     * @param identity Identity that owns the record. Local accounts do not keep history.
      */
     override suspend fun saveHistoryRecord(identity: AccountIdentity, record: HistoryRecord) = Unit
     /**
-     * Loads private activity-history records for this account.
+     * Loads private activity history records for this account.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @return The resulting history records.
+     * @param identity Identity whose history is requested. Local accounts keep no history.
      */
     override suspend fun historyRecords(identity: AccountIdentity) = emptyList<HistoryRecord>()
     /**
      * Re-encrypts this account after its password changes.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param currentPassword Current password supplied to [changePassword].
-     * @param newPassword New password supplied to [changePassword].
+     * @param identity Identity whose password is changed.
      */
     override suspend fun changePassword(
         identity: AccountIdentity,
@@ -665,24 +635,20 @@ class LocalAccountRepository(private val vault: EncryptedVault) : AccountReposit
     }
 
     /**
-     * Account: Authenticates the accountd uid.
-     *
-     * @return The resulting authenticated user ID string, or `null` when unavailable.
+     * Returns the authenticated account UID.
      */
     override fun authenticatedUid(): String? = null
     /**
      * Checks the username and password, then returns the matching account.
-     *
-     * @return The resulting authenticated username string, or `null` when unavailable.
      */
     override fun authenticatedUsername(): String? = null
     /**
-     * Account: Signs out the current account.
+     * Signs out the current account.
      */
     override fun signOut() = Unit
 }
 
-// All account roles: defines Firebase account and profile records.
+// Defines Firebase account and profile records.
 
 // Firestore account data. Property annotations preserve the existing cloud field names.
 data class User(
@@ -722,14 +688,12 @@ data class Address(
 
 enum class AccountSetupStep { PersonalProfile, PrivateTrigger, DevicePin, OrganizationProfile, Ready }
 
-// Account rules stay pure here so sign-in aliases and first-login routing can be unit tested without Firebase.
+// Account rules stay pure here so sign in aliases and first login routing can be unit tested without Firebase.
 object AccountPolicy {
     /**
-     * Converts a username into its internal sign-in email.
+     * Converts a username into its internal sign in email.
      *
-     * @param identifier Identifier supplied to [signInEmail].
-     * @param role Account role determining workspace permissions.
-     * @return The resulting sign in email string.
+     * @param role Role that selects the sign in email domain.
      */
     fun signInEmail(identifier: String, role: AccountRole): String {
         val value = identifier.trim()
@@ -748,16 +712,12 @@ object AccountPolicy {
     /**
      * Recreates the hidden email format used by older personal accounts.
      *
-     * @param username Account username.
-     * @return The resulting legacy user email.
+     * @param username Username whose legacy sign in email is built.
      */
     fun legacyUserEmail(username: String) = "${InputPolicy.username(username)}@users.olive.invalid"
 
     /**
      * Finds missing personal details that must be completed before using the safe app.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting personal profile needs setup.
      */
     fun personalProfileNeedsSetup(value: UserProfile) =
         value.fullName.isBlank() || !InputPolicy.validDob(value.dob) ||
@@ -765,9 +725,6 @@ object AccountPolicy {
 
     /**
      * Finds missing staff or admin details that must be completed before opening their portal.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting organization profile needs setup.
      */
     fun organizationProfileNeedsSetup(value: UserProfile) =
         value.fullName.isBlank() || !InputPolicy.validDob(value.dob) ||
@@ -776,9 +733,8 @@ object AccountPolicy {
     /**
      * Returns the setup rules for the selected account role.
      *
-     * @param profile Account profile details, or null when not provided.
-     * @param role Account role determining workspace permissions.
-     * @return The resulting [AccountSetupStep] for next setup.
+     * @param profile Profile to check, or null when none has been saved.
+     * @param role Role that selects the setup steps required.
      */
     fun nextSetup(profile: UserProfile?, role: AccountRole): AccountSetupStep {
         if (profile == null) {
@@ -801,11 +757,7 @@ object AccountPolicy {
 }
 
 /**
- * Incident dates describe past events; malformed or future dates must be corrected explicitly.
- *
- * @param value Input value to store, parse, or format.
- * @param today Today supplied to [parseIncidentDate].
- * @return The resulting [LocalDate], or `null` if unavailable.
+ * Incident dates describe past events. Malformed or future dates must be corrected explicitly.
  */
 internal fun parseIncidentDate(value: String, today: LocalDate = LocalDate.now()): LocalDate? {
     val text = value.trim()
@@ -869,15 +821,15 @@ private open class SafeEnumSerializer<T : Enum<T>>(
     /**
      * Serializes the enum entry by its name.
      *
-     * @param encoder The serialization encoder that receives the value.
-     * @param value The enum option to store by name.
+     * @param encoder Encoder that writes the enum name.
+     * @param value Enum option to store by name.
      */
     override fun serialize(encoder: Encoder, value: T) = encoder.encodeString(value.name)
 
     /**
      * Deserializes the enum entry, falling back to [defaultValue] when unrecognized.
      *
-     * @param decoder The serialization decoder that supplies the stored value.
+     * @param decoder Decoder that supplies the stored enum name.
      * @return The decoded enum constant, or the configured fallback when the stored name is unknown.
      */
     override fun deserialize(decoder: Decoder): T {
@@ -897,8 +849,8 @@ private open class SafeEnumSetSerializer<T : Enum<T>>(
     /**
      * Serializes the enum set as a sorted list of enum names.
      *
-     * @param encoder The serialization encoder that receives the value.
-     * @param value The selected enum options to store as names.
+     * @param encoder Encoder that writes the selected names as a list.
+     * @param value Selected enum options to store as names.
      */
     override fun serialize(encoder: Encoder, value: Set<T>) =
         encoder.encodeSerializableValue(ListSerializer(String.serializer()), value.map { it.name }.sorted())
@@ -906,7 +858,7 @@ private open class SafeEnumSetSerializer<T : Enum<T>>(
     /**
      * Deserializes a JSON array of enum names into a set, ignoring unknown entries.
      *
-     * @param decoder The serialization decoder that supplies the stored value.
+     * @param decoder Decoder that supplies the stored list of enum names.
      * @return The set of recognized options from the stored enum names.
      */
     override fun deserialize(decoder: Decoder): Set<T> {
@@ -923,7 +875,7 @@ private open class SafeEnumSetSerializer<T : Enum<T>>(
 /**
  * Returns the enum constant matching [name], or null when unrecognized.
  *
- * @param T The enum type to search for a matching constant.
+ * @param T Enum type whose constants are searched.
  * @param name The stored enum constant name to look up.
  * @return The matching enum constant, or null when the name is unknown.
  */
@@ -964,7 +916,7 @@ object AbuseTypeSetSerializer : KSerializer<Set<AbuseType>> by SafeEnumSetSerial
 )
 
 /**
- * Private onboarding questionnaire answers that tailor the user's initial safety-plan documents and steps.
+ * Private onboarding questionnaire answers that tailor the user's initial safety plan documents and steps.
  */
 @Serializable
 data class SafetyPlanIntake(

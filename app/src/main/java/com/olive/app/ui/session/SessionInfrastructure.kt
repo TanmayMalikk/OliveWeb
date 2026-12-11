@@ -111,13 +111,7 @@ internal class SessionDataSources(
 ) {
     companion object {
         /**
-         * Creates the cloud repository bundle used by a signed-in Firebase account.
-         *
-         * @param application Application supplied to [create].
-         * @param localMode Whether to apply local mode.
-         * @param vault Vault supplied to [create].
-         * @param documentIndex Document index supplied to [create].
-         * @return The resulting [SessionDataSources] instance.
+         * Creates the cloud repository bundle used by a signed in Firebase account.
          */
         fun create(
             application: Application,
@@ -148,13 +142,12 @@ internal class SessionDataSources(
     }
 }
 
-// Checks cover triggers and PINs; only a verified result for the current enrollment may authorize the safe area.
+// Checks cover triggers and PINs. Only a verified result for the current enrollment may authorize the safe area.
 internal class SessionAccess(private val runtime: SessionRuntime) {
     /**
-     * Detects a valid private-entry search for session access.
+     * Detects a valid private entry search for session access.
      *
-     * @param value Input value to store, parse, or format.
-     * @return `true` if intercept search, or `false` otherwise.
+     * @return True when intercept search.
      */
     fun interceptSearch(value: String): Boolean {
         val device = runtime.enrollment ?: return false
@@ -164,8 +157,7 @@ internal class SessionAccess(private val runtime: SessionRuntime) {
     /**
      * Computes intercept search async.
      *
-     * @param value Input value to store, parse, or format.
-     * @return `true` if intercept search async, or `false` otherwise.
+     * @return True when intercept search async.
      */
     suspend fun interceptSearchAsync(value: String): Boolean {
         val device = runtime.enrollment ?: return false
@@ -176,9 +168,7 @@ internal class SessionAccess(private val runtime: SessionRuntime) {
     /**
      * Opens trigger.
      *
-     * @param device Device supplied to [openTrigger].
-     * @param match Whether to apply match.
-     * @return `true` if open trigger, or `false` otherwise.
+     * @return True when open trigger.
      */
     private fun openTrigger(device: DeviceEnrollment, match: Boolean): Boolean {
         with(runtime) {
@@ -230,8 +220,7 @@ internal class SessionAccess(private val runtime: SessionRuntime) {
     /**
      * Rejects queued clicks from an old PIN screen or while verification/blackout is active.
      *
-     * @param pin User-entered PIN string.
-     * @param challenge Challenge supplied to [submitPin].
+     * @param pin PIN entered on the screen that issued the click.
      */
     fun submitPin(pin: String, challenge: Int) {
         with(runtime) {
@@ -272,10 +261,7 @@ internal class SessionAccess(private val runtime: SessionRuntime) {
     /**
      * Rechecks identity, screen, and cancellation epoch after loading private data.
      *
-     * @param device Device supplied to [unlockVerifiedDevice].
-     * @param token Authentication, push notification, or session token.
-     * @param expectedScreen Expected screen supplied to [unlockVerifiedDevice].
-     * @param challenge Optional challenge supplied to [unlockVerifiedDevice].
+     * @param token Session epoch captured before private data was loaded.
      * @param verifiedPinLength Length recorded after successful app PIN verification, if used.
      */
     internal suspend fun unlockVerifiedDevice(
@@ -318,15 +304,13 @@ internal class DeviceLockRequest internal constructor(
     internal val result = CompletableDeferred<Cipher?>()
     /**
      * Completes the device lock request.
-     *
-     * @param cipher Optional cipher supplied to [complete].
      */
     fun complete(cipher: Cipher?) {
         result.complete(cipher)
     }
 }
 
-/** Holds an active in-app prompt asking the user for their backup recovery password. */
+/** Holds an active in app prompt asking the user for their backup recovery password. */
 internal class PasswordRecoveryUnlockRequest internal constructor() {
     internal val result = CompletableDeferred<String?>()
 
@@ -340,15 +324,12 @@ internal class PasswordRecoveryUnlockRequest internal constructor() {
     }
 }
 
-// Authenticates the signed-in user via Android Keystore device lock.
+// Authenticates the signed in user via Android Keystore device lock.
 internal class SessionDeviceAccess(private val runtime: SessionRuntime) {
     private val keys = DeviceLockKey(if (runtime.localMode) "demo" else "firebase")
 
     /**
      * Authenticates the account for session device access.
-     *
-     * @param enroll Whether to apply enroll.
-     * @param trigger Optional trigger supplied to [authenticate].
      */
     fun authenticate(enroll: Boolean, trigger: String? = null): Unit = with(runtime) {
         with(state) {
@@ -411,7 +392,7 @@ internal class SessionDeviceAccess(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Checks that a private-entry request still belongs to the same account and screen.
+     * Checks that a private entry request still belongs to the same account and screen.
      *
      * @param token The session epoch captured when the request started.
      * @param expected The screen that must still be active.
@@ -425,7 +406,7 @@ internal class SessionDeviceAccess(private val runtime: SessionRuntime) {
     }
 }
 
-// Signed-in users: holds the active account and screen state.
+// Holds the active account and screen state.
 
 // Shares dependencies, account identity, jobs and cancellation epoch across feature controllers.
 internal class SessionRuntime(
@@ -441,8 +422,6 @@ internal class SessionRuntime(
 
     /**
      * Checks whether Android has a PIN, pattern, password, or biometric lock.
-     *
-     * @return The resulting phone secure.
      */
     fun phoneSecure() =
         application.getSystemService(android.app.KeyguardManager::class.java).isDeviceSecure
@@ -537,10 +516,10 @@ internal class SessionRuntime(
     val setupProfile get() = pendingProfile
     val usesCover get() = state.accountRole == AccountRole.USER
     /**
-     * Checks whether conversation unread.
+     * Returns whether the conversation has unread messages.
      *
-     * @param conversation Conversation metadata including participants and ticket status.
-     * @return `true` if is conversation unread, or `false` otherwise.
+     * @param conversation Conversation to check for unread messages.
+     * @return True when the conversation has unread messages.
      */
     fun isConversationUnread(conversation: ChatConversation): Boolean {
         state.readMessageVersion
@@ -554,10 +533,10 @@ internal class SessionRuntime(
                 ) != conversation.lastMessageId
     }
     /**
-     * Checks whether active unread conversation.
+     * Returns whether the open conversation has unread messages.
      *
-     * @param conversation Conversation metadata including participants and ticket status.
-     * @return `true` if is active unread conversation, or `false` otherwise.
+     * @param conversation Conversation to check for unread messages in the active session.
+     * @return True when the open conversation has unread messages.
      */
     fun isActiveUnreadConversation(conversation: ChatConversation) =
         conversation.closedAt == 0L && conversation.id !in state.archivedConversationIds &&
@@ -576,7 +555,7 @@ internal class SessionRuntime(
     /**
      * User access requires a verified app PIN or Android authentication for this enrollment and epoch.
      *
-     * @return `true` if can enter safe, or `false` otherwise.
+     * @return True when can enter safe.
      */
     private fun canEnterSafe(): Boolean {
         val device = enrollment
@@ -586,16 +565,16 @@ internal class SessionRuntime(
 
 }
 
-// Uses a 25-second timeout by default; Android authentication gets longer. Epoch/job checks reject canceled work.
+// Uses a 25-second timeout by default. Android authentication gets longer. Epoch/job checks reject canceled work.
 internal class SessionOperations(private val runtime: SessionRuntime) {
     /**
      * Runs one session task with a timeout and a readable error message.
      *
-     * @param failure Exception or failure reason encountered during execution.
-     * @param timeoutMillis Duration or timestamp for timeout, in milliseconds.
+     * @param failure Exception that caused the task to fail.
+     * @param timeoutMillis Maximum time the task may run, in milliseconds.
      * @param timeoutMessage Message shown if the task exceeds [timeoutMillis].
      * @param failureFor Maps an exception to a localized failure message.
-     * @param block Callback or suspending lambda executed within this scope.
+     * @param block Suspending task to run within the timeout.
      */
     fun runOperation(
         failure: String,
@@ -609,7 +588,7 @@ internal class SessionOperations(private val runtime: SessionRuntime) {
                 val token = epoch
                 busy = true
                 message = null
-                // Assign ownership before executing: preflight validation may fail without suspending.
+                // Assign ownership before executing, preflight validation may fail without suspending.
                 val launched = scope.launch(start = CoroutineStart.LAZY) {
                     val runningJob = coroutineContext.job
                     var finalFailure: String? = null
@@ -661,7 +640,7 @@ internal class SessionPasswordRecovery(private val runtime: SessionRuntime) {
      * Enrolls OPAQUE after authentication, preserving any existing recovery enrollment.
      *
      * @param uid The account authenticated by the credentials flow.
-     * @param password The account password already entered for sign-in or creation.
+     * @param password The account password already entered for sign in or creation.
      * @param token The session epoch captured by that credentials request.
      * @param setupRequired Whether recovery must be configured before entering onboarding.
      */
@@ -732,7 +711,7 @@ internal class SessionPasswordRecovery(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Prompts the signed-in user for their recovery password, unlocks the encrypted account keyset
+     * Prompts the signed in user for their recovery password, unlocks the encrypted account keyset
      * via OPAQUE, validates it against the server-stored keyset, and seals a local device copy.
      *
      * @param uid Authenticated account whose encrypted keyset is being recovered.
@@ -758,7 +737,7 @@ internal class SessionPasswordRecovery(private val runtime: SessionRuntime) {
      *
      * @param uid Expected Firebase UID for the active session.
      * @param token Session generation epoch captured when the operation began.
-     * @return Non-empty recovery password entered by the user.
+     * @return Non empty recovery password entered by the user.
      */
     private suspend fun requestPasswordRecoveryUnlock(uid: String, token: Long): String = with(runtime) {
         check(currentRecoverySession(uid, token)) { "Recovery session changed" }
@@ -804,7 +783,7 @@ internal class SessionPasswordRecovery(private val runtime: SessionRuntime) {
      * Resolves a user-friendly error message for password recovery failures based on root causes.
      *
      * @param failure Throwable thrown during a password recovery operation.
-     * @return Human-readable string suitable for display in the UI.
+     * @return Human readable string suitable for display in the UI.
      */
     internal fun passwordRecoveryFailure(failure: Throwable): String =
         runtime.application.getString(
@@ -815,7 +794,7 @@ internal class SessionPasswordRecovery(private val runtime: SessionRuntime) {
      * Resolves a user-friendly error message when restoring encrypted media or chat access fails.
      *
      * @param failure Throwable thrown during encrypted access recovery.
-     * @return Human-readable string suitable for display in the encrypted access dialog.
+     * @return Human readable string suitable for display in the encrypted access dialog.
      */
     internal fun encryptedAccessRestoreFailure(failure: Throwable): String =
         runtime.application.getString(
@@ -823,7 +802,7 @@ internal class SessionPasswordRecovery(private val runtime: SessionRuntime) {
         )
 
     /**
-     * Maps password-recovery and Firebase authentication exceptions to a localized string resource ID.
+     * Maps password recovery and Firebase authentication exceptions to a localized string resource ID.
      *
      * @param failure Throwable raised during enrollment, rotation, or recovery unlock.
      * @param fallbackRes Default string resource ID when no specific error mapping matches.
@@ -906,11 +885,11 @@ internal class SessionPasswordRecovery(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Returns true while [uid] and [token] still match the active signed-in session.
+     * Returns true while [uid] and [token] still match the active signed in session.
      *
      * @param uid Expected Firebase UID captured before async work.
      * @param token Session epoch captured before async work.
-     * @return True when neither the signed-in account nor session epoch changed.
+     * @return True when neither the signed in account nor session epoch changed.
      */
     private fun currentRecoverySession(uid: String, token: Long): Boolean = with(runtime) {
         enrollment?.uid == uid && epoch == token

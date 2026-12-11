@@ -1,4 +1,4 @@
-// Safe-app users: shows the user’s main safe-app actions.
+// Shows the user’s main safe app actions.
 package com.olive.app.ui.users.user.dashboard
 
 import com.olive.app.ui.shared.OliveFloatingActionButton as FloatingActionButton
@@ -60,10 +60,10 @@ import com.olive.app.ui.users.user.notes.PrivateNotes
 import kotlinx.coroutines.launch
 
 /**
- * Route account-owner pages to focused screen files; Safe Contacts use their separate workspace. SafeHomeScreen owns the feature tiles; individual screens own their layout and accessibility semantics.
+ * Route account-owner pages to focused screen files. Safe Contacts use their separate workspace. SafeHomeScreen owns the feature tiles. Individual screens own their layout and accessibility semantics.
  *
  * @param session Shared session view model owning application state and actions.
- * @param exit Action or callback executed for exit.
+ * @param exit Called when the user leaves the safe area.
  * @param guideTopicId The optional walkthrough topic selected for this screen.
  */
 @Composable
@@ -168,11 +168,11 @@ private fun StaffHelpScreen(session: SessionViewModel) {
  * The overlay owns both corners so an expanded menu never blocks the real Quick exit control.
  *
  * @param session Shared session view model owning application state and actions.
- * @param exit Action or callback executed for exit.
+ * @param exit Called when the user leaves the safe area.
  * @param showExit Whether to show exit.
  * @param showSupport Whether to show support.
  * @param expanded Whether the expandable section is currently open.
- * @param onExpanded Callback invoked when expanded changes or occurs.
+ * @param onExpanded Called with the new expanded state when the support menu is toggled.
  */
 @Composable
 internal fun SafeSupportControls(
@@ -414,12 +414,9 @@ internal fun SafeSupportControls(
  *
  * @receiver The visibility animation scope that owns this action.
  * @param labelId String resource ID for the accessible display label.
- * @param icon Icon supplied to [SupportAction].
- * @param tag Tag supplied to [SupportAction].
- * @param enabled Whether this feature or control is currently enabled.
+ * @param enabled Whether the support action can be tapped.
  * @param delayMillis Delay duration before running or animating, in milliseconds.
  * @param modifier Compose modifier applied to the root layout.
- * @param emergency Whether to apply high-emphasis emergency alert styling.
  * @param onClick Callback invoked when the control is activated.
  */
 @Composable
@@ -496,7 +493,7 @@ private fun AnimatedVisibilityScope.SupportAction(
  * The safe home screen owns feature discovery and pending activity.
  *
  * @param session Shared session view model owning application state and actions.
- * @param profile Account profile details.
+ * @param profile Profile shown on the home screen.
  */
 @Composable
 private fun SafeHomeScreen(session: SessionViewModel, profile: UserProfile) {
@@ -606,7 +603,7 @@ private fun SafeHomeScreen(session: SessionViewModel, profile: UserProfile) {
  * Renders the safe home bar composable.
  *
  * @param session Shared session view model owning application state and actions.
- * @param title Primary display title text.
+ * @param title Title shown in the home bar.
  * @param compact Whether the layout should render in compact phone sizing.
  */
 @Composable
@@ -701,9 +698,7 @@ private fun SafeFeatureGrid(session: SessionViewModel) {
  * Renders the safe feature card composable.
  *
  * @param label Accessible label or display caption.
- * @param feature Feature supplied to [SafeFeatureCard].
- * @param pendingMessages Pending messages supplied to [SafeFeatureCard].
- * @param enabled Whether this feature or control is currently enabled.
+ * @param enabled Whether the feature can be opened.
  * @param modifier Compose modifier applied to the root layout.
  * @param onClick Callback invoked when the control is activated.
  */
@@ -795,7 +790,6 @@ private fun SafeHomeShortcuts(session: SessionViewModel) {
  * Displays an outlined shortcut button and runs its action when selected.
  *
  * @param label Accessible label or display caption.
- * @param icon Icon supplied to [SafeHomeShortcut].
  * @param modifier Compose modifier applied to the root layout.
  * @param onClick Callback invoked when the control is activated.
  */

@@ -239,8 +239,8 @@ test("invites replace friend discovery and keep existing requests and ticket cha
   await expect(code).toHaveCount(0);
   await page.getByRole("button", { name: /Support Ticket #499/ }).click();
   await expect(page.getByRole("heading", { name: "Support Ticket #499" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Write a message" }).fill("Archived draft");
-  await expect(page.getByRole("button", { name: "Send message", exact: true })).toBeDisabled();
+  await expect(page.getByRole("textbox", { name: "Write a message" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Send message", exact: true })).toHaveCount(0);
   await page.getByRole("tab", { name: "Ticket chats" }).press("Home");
   await expect(code).toBeVisible();
 });

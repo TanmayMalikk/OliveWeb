@@ -1,4 +1,4 @@
-// Safe-app users: starts encrypted document uploads and opens downloaded media.
+// Starts encrypted document uploads and opens downloaded media.
 package com.olive.app.ui.users.user.documents
 
 import android.content.Context
@@ -111,7 +111,7 @@ internal class MediaTransferController(
     /**
      * Restores and observes every durable upload belonging to the visible account.
      *
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param ownerUid Firebase UID of the account whose uploads are observed.
      */
     override fun observeUploads(ownerUid: String) {
         if (observedOwnerUid != ownerUid) {
@@ -134,7 +134,7 @@ internal class MediaTransferController(
     /**
      * Retries a durable job without repeating OCR, compression, or encryption.
      *
-     * @param jobId Unique identifier of the durable background job.
+     * @param jobId Identifier of the job to retry.
      */
     fun retryUpload(jobId: String) {
         retry(jobId)
@@ -143,8 +143,6 @@ internal class MediaTransferController(
 
     /**
      * Removes completed local bookkeeping only after Firestore publishes the matching media record.
-     *
-     * @param mediaIds Collection of media IDs values to process.
      */
     override fun acknowledgePublished(mediaIds: Set<String>) {
         val owner = observedOwnerUid ?: return
@@ -167,12 +165,9 @@ internal class MediaTransferController(
     /**
      * Entry point for picker-selected safety documents after OCR review.
      *
-     * @param uri Content or file URI identifying the selected local item.
-     * @param owner Owner supplied to [queueDocument].
-     * @param ocrReview OCR review supplied to [queueDocument].
-     * @param tags Collection of tags values to process.
-     * @param onQueued Callback invoked when queued changes or occurs.
-     * @param onFailure Callback invoked when failure changes or occurs.
+     * @param uri URI of the document the user picked.
+     * @param onQueued Called once the document is queued for upload.
+     * @param onFailure Called with the error when the document cannot be queued.
      */
     override fun queueDocument(
         uri:Uri,owner:AccountIdentity,ocrReview:OcrReview,
@@ -181,7 +176,7 @@ internal class MediaTransferController(
     ) {
         // Do not upload a low-confidence scan until the user chooses Retake or Save anyway.
         if(ocrReview==OcrReview.RETAKE_RECOMMENDED) {
-            // OCR is advisory: pause for a user decision instead of silently rejecting the document.
+            // OCR is advisory, pause for a user decision instead of silently rejecting the document.
             state=MediaTransferState.Failed(null,"Document quality review recommends another capture",false)
             onFailure("Document quality review recommends another capture")
             return
@@ -208,16 +203,11 @@ internal class MediaTransferController(
     /**
      * Queues a camera/capture file through the same preprocessing and encryption pipeline.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param name Field, key, or display name.
-     * @param mimeType MIME content type of the payload.
-     * @param owner Owner supplied to [queueFile].
-     * @param kind Kind supplied to [queueFile].
-     * @param ocrReview OCR review supplied to [queueFile].
-     * @param ocr Optional OCR supplied to [queueFile].
-     * @param tags Collection of tags values to process.
-     * @param onQueued Callback invoked when queued changes or occurs.
-     * @param onFailure Callback invoked when failure changes or occurs.
+     * @param file Captured file to encrypt and upload.
+     * @param name Display file name stored with the upload.
+     * @param mimeType MIME type of the captured file.
+     * @param onQueued Called once the file is queued for upload.
+     * @param onFailure Called with the error when the file cannot be queued.
      * @param extraRecipients Optional additional recipients whose public keys also receive wrapped AES keys.
      */
     override fun queueFile(
@@ -256,9 +246,7 @@ internal class MediaTransferController(
     /**
      * Computes queue voice message.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param owner Owner supplied to [queueVoiceMessage].
-     * @param voice Voice supplied to [queueVoiceMessage].
+     * @param file Voice message recording to encrypt and upload.
      */
     suspend fun queueVoiceMessage(file: File, owner: AccountIdentity, voice: PendingVoiceMessage) {
         try {
@@ -283,7 +271,7 @@ internal class MediaTransferController(
     /**
      * Re-enqueues an existing durable job without repeating OCR, compression, or encryption.
      *
-     * @param jobId Unique identifier of the durable background job.
+     * @param jobId Identifier of the job to re-enqueue.
      */
     fun retry(jobId:String) {
         val job=store.get(jobId) ?: return
@@ -297,8 +285,8 @@ internal class MediaTransferController(
     /**
      * Downloads and decrypts an R2-backed document for the authenticated viewer.
      *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
+     * @param document Document to download and decrypt.
+     * @param viewerUid Firebase UID of the account whose keys unwrap the file.
      * @return The opened [OpenedMedia] for this document.
      */
     override suspend fun downloadFile(document:SafetyDocument,viewerUid:String):OpenedMedia {
@@ -330,8 +318,8 @@ internal class MediaTransferController(
      * Decrypts a temporary copy for background thumbnail generation without changing UI state
      * or prompting for interactive account recovery.
      *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
+     * @param document Document to build a preview for.
+     * @param viewerUid Firebase UID of the account whose local device keys unwrap the file.
      * @return Temporary plaintext preview [File], or `null` when unavailable locally.
      */
     override suspend fun downloadPreviewFile(document: SafetyDocument, viewerUid: String): File? {
@@ -418,7 +406,7 @@ internal class MediaTransferController(
      * Restores recoverable media metadata and device wrappers with one unlocked account keyset.
      *
      * @param documents Authorized encrypted media records visible to the account.
-     * @param viewerUid Active Firebase account identifier.
+     * @param viewerUid UID of the account being restored.
      * @param keyset Account private key unlocked by one foreground recovery confirmation.
      * @return Locally restored records, rejected IDs, and wrappers awaiting server synchronization.
      */
@@ -429,10 +417,10 @@ internal class MediaTransferController(
     ): MediaAccessRecoveryResult = accessRecovery.restore(documents, viewerUid, keyset)
 
     /**
-     * Builds available offline.
+     * Keeps a decrypted offline copy of the document.
      *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
+     * @param document Document to keep available offline.
+     * @param viewerUid Firebase UID of the account requesting offline access.
      */
     override suspend fun makeAvailableOffline(document:SafetyDocument,viewerUid:String) {
         require(document.objectKey.isNotBlank())
@@ -461,10 +449,10 @@ internal class MediaTransferController(
     }
 
     /**
-     * Removes offline copy.
+     * Deletes the cached offline copy of the document.
      *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
+     * @param document Document whose offline copy is removed.
+     * @param viewerUid Firebase UID of the account that owns the cached copy.
      */
     override suspend fun removeOfflineCopy(document:SafetyDocument,viewerUid:String) {
         withContext(Dispatchers.IO) { downloadGate.withDocumentLock(document.id) {
@@ -476,11 +464,9 @@ internal class MediaTransferController(
     }
 
     /**
-     * Handles the document snapshot event.
+     * Applies the latest document list received from the server.
      *
-     * @param viewerUid Firebase UID of the viewing account.
-     * @param documents Collection of documents values to process.
-     * @param serverConfirmed Whether to apply server confirmed.
+     * @param viewerUid Firebase UID of the account that owns the snapshot.
      */
     override fun onDocumentSnapshot(
         viewerUid:String,
@@ -522,7 +508,7 @@ internal class MediaTransferController(
     /**
      * Loads recent caching preference.
      *
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param ownerUid Firebase UID of the account whose caching preference is loaded.
      */
     fun loadRecentCachingPreference(ownerUid:String) {
         cachePreferenceOwnerUid=ownerUid
@@ -535,8 +521,8 @@ internal class MediaTransferController(
     /**
      * Sets recent caching preference.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param ownerUid Firebase UID of the account whose caching preference is set.
+     * @param enabled Whether recent documents are cached for offline use.
      */
     fun setRecentCachingPreference(ownerUid:String,enabled:Boolean) {
         cachePreferenceOwnerUid=ownerUid
@@ -561,7 +547,7 @@ internal class MediaTransferController(
     /**
      * Projects durable WorkManager progress into Compose-observable session state.
      *
-     * @param jobId Unique identifier of the durable background job.
+     * @param jobId Identifier of the job whose progress is observed.
      */
     private fun observe(jobId:String) {
         if(observationJobs.containsKey(jobId)) return
@@ -593,8 +579,7 @@ internal class MediaTransferController(
     /**
      * Reads encrypted durable jobs off the main thread and publishes a key-free UI projection.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @return List of resulting refresh uploads items.
+     * @param ownerUid Firebase UID of the account whose uploads are read.
      */
     private suspend fun refreshUploads(ownerUid:String):List<MediaUploadPresentation> {
         val progressSnapshot=workProgress.toMap()
@@ -637,9 +622,6 @@ internal class MediaTransferController(
 
     /**
      * Reconstructs multipart progress from persisted ETags when live WorkInfo is unavailable.
-     *
-     * @param job Job supplied to [completedBytes].
-     * @return The computed completed bytes numeric value.
      */
     private fun completedBytes(job:MediaUploadJob):Long {
         if(job.status==MediaTransferStatus.COMPLETE) return job.source.ciphertextSize
@@ -653,11 +635,7 @@ internal class MediaTransferController(
     /**
      * Resolves picker metadata, then hands the stream to the shared preparation pipeline.
      *
-     * @param uri Content or file URI identifying the selected local item.
-     * @param owner Owner supplied to [prepareUri].
-     * @param ocrReview OCR review supplied to [prepareUri].
-     * @param tags Collection of tags values to process.
-     * @return The resulting [MediaUploadJob] for prepare URI.
+     * @param uri URI of the picked document.
      */
     private suspend fun prepareUri(
         uri:Uri, owner:AccountIdentity, ocrReview:OcrReview, tags:Set<String>
@@ -677,19 +655,13 @@ internal class MediaTransferController(
 
     /**
      * Security-critical preparation boundary. Plaintext is consumed here, optionally compressed,
-     * and immediately encrypted into the app-private outbox before a durable/network job exists.
+     * and immediately encrypted into the app private outbox before a durable/network job exists.
      *
-     * @param input Input stream, matrix, or value to process.
-     * @param name Field, key, or display name.
-     * @param mimeType MIME content type of the payload.
-     * @param owner Owner supplied to [prepare].
-     * @param kind Kind supplied to [prepare].
-     * @param ocrReview OCR review supplied to [prepare].
-     * @param ocr Optional OCR supplied to [prepare].
-     * @param tags Collection of tags values to process.
+     * @param input Plaintext stream to compress and encrypt.
+     * @param name File name of the stream being prepared.
+     * @param mimeType MIME type of the stream being prepared.
      * @param chatOnly Whether this upload belongs only in chat timelines and not in document storage.
      * @param extraRecipients Optional additional recipients whose public keys also receive wrapped AES keys.
-     * @return The resulting [MediaUploadJob] instance.
      */
     private suspend fun prepare(
         input:InputStream,name:String,mimeType:String,owner:AccountIdentity,kind:MediaKind,ocrReview:OcrReview,
@@ -752,7 +724,7 @@ internal class MediaTransferController(
      * Opens verified cached ciphertext or downloads it before local decryption.
      *
      * @param document Encrypted media record authorized for the active account.
-     * @param viewerUid Active Firebase account identifier.
+     * @param viewerUid UID of the account that is opening the media.
      * @return Authenticated plaintext and its locally recovered private metadata.
      */
     private suspend fun downloadEncrypted(document:SafetyDocument,viewerUid:String):OpenedMedia {
@@ -796,8 +768,7 @@ internal class MediaTransferController(
     /**
      * Prefetches ciphertext for recent documents into offline media cache or private storage.
      *
-     * @param documents Collection of documents values to process.
-     * @param viewerUid Firebase UID of the viewing account.
+     * @param viewerUid Firebase UID of the account whose recent documents are cached.
      */
     override suspend fun prefetchRecentCiphertext(documents: List<SafetyDocument>, viewerUid: String) {
         val candidates = documents
@@ -828,8 +799,7 @@ internal class MediaTransferController(
     /**
      * Downloads remote ciphertext.
      *
-     * @param document Safety document metadata record.
-     * @return The resulting [File] for download remote ciphertext.
+     * @param document Document whose ciphertext is downloaded.
      */
     private suspend fun downloadRemoteCiphertext(document:SafetyDocument):File {
         val ticket=repository.downloadTicket(document.id)
@@ -867,10 +837,10 @@ internal class MediaTransferController(
     /**
      * Recovers the media key, authenticates private metadata, and decrypts a temporary preview.
      *
-     * @param encrypted Verified ciphertext stored in app-private storage.
+     * @param encrypted Verified ciphertext stored in app private storage.
      * @param document Server-visible authorization data and encrypted private metadata.
-     * @param viewerUid Active Firebase account identifier.
-     * @return Viewer-ready metadata and an app-private temporary plaintext file.
+     * @param viewerUid UID of the account that owns the decryption key.
+     * @return Viewer-ready metadata and an app private temporary plaintext file.
      */
     private suspend fun decryptCiphertext(encrypted:File,document:SafetyDocument,viewerUid:String):OpenedMedia = withContext(Dispatchers.IO) {
         val deviceKey="$viewerUid--${KeyManager.deviceId()}"
@@ -932,8 +902,7 @@ internal class MediaTransferController(
     /**
      * Refreshes offline copies.
      *
-     * @param viewerUid Firebase UID of the viewing account.
-     * @param documents Collection of documents values to process.
+     * @param viewerUid Firebase UID of the account whose offline copies are refreshed.
      */
     private suspend fun refreshOfflineCopies(viewerUid:String,documents:List<SafetyDocument>) {
         val values=withContext(Dispatchers.IO) {
@@ -944,8 +913,6 @@ internal class MediaTransferController(
 
     /**
      * Validates required network.
-     *
-     * @param reason Reason supplied to [requireNetwork].
      */
     private fun requireNetwork(reason:MediaAccessError) {
         if (!hasValidatedInternetConnection(applicationContext)) {
@@ -957,10 +924,6 @@ internal class MediaTransferController(
         const val MAX_OCR_TEXT=50_000
         /**
          * Rejects a download when its encrypted byte count differs from metadata.
-         *
-         * @param expected Expected supplied to [sizeMismatch].
-         * @param received Received supplied to [sizeMismatch].
-         * @return The resulting size mismatch.
          */
         fun sizeMismatch(expected:Long,received:Long)=
             "Encrypted download size does not match (expected $expected bytes, received $received bytes)"

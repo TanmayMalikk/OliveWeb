@@ -1,4 +1,4 @@
-// Safe-app users: lists the user’s saved safety documents.
+// Lists the user’s saved safety documents.
 package com.olive.app.ui.users.user.documents
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -303,11 +303,10 @@ internal fun SafetyDocumentsScreen(session: SessionViewModel) {
  *
  * @param session Shared session view model owning application state and actions.
  * @param visible Whether the UI component should be visible.
- * @param inWindowSheet Whether to render as an in-window sheet so the walkthrough overlays on top.
+ * @param inWindowSheet Whether to render as an in window sheet so the walkthrough overlays on top.
  * @param onDismiss Callback invoked when the dialog or sheet is dismissed.
- * @param tags Collection of tags values to process.
- * @param onSelectExisting Callback invoked when select existing changes or occurs.
- * @param onUploadStarted Callback invoked when upload started changes or occurs.
+ * @param onSelectExisting Called when the user chooses an existing document.
+ * @param onUploadStarted Called when an upload begins.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -333,7 +332,7 @@ internal fun SafetyDocumentUploadFlow(
     /**
      * Finishes selection.
      *
-     * @param uri Content or file URI identifying the selected local item, or null when not provided.
+     * @param uri Picked document URI, or null when nothing was chosen.
      */
     fun finishSelection(uri: android.net.Uri?) {
         session.endExternalFilePicker()
@@ -356,7 +355,7 @@ internal fun SafetyDocumentUploadFlow(
     /**
      * Launches protected picker.
      *
-     * @param action Action or callback executed for action.
+     * @param action Action that opens the protected picker.
      */
     fun launchProtectedPicker(action: () -> Unit) {
         onUploadStarted?.invoke()
@@ -513,8 +512,7 @@ private fun PreparingUploadCard() {
 /**
  * Shows upload progress, errors, and retry controls for one pending file.
  *
- * @param upload Upload supplied to [PendingUploadCard].
- * @param onRetry Callback invoked when retry changes or occurs.
+ * @param onRetry Called when the user retries the failed operation.
  * @param onOpen Runs when the user opens the item.
  */
 @Composable
@@ -594,18 +592,14 @@ internal fun PendingUploadCard(
 /**
  * User safety-document card used to view details and actions.
  *
- * @param file Local file to read, hash, process, or write.
- * @param currentUid Current user ID supplied to [SafetyDocumentCard].
+ * @param file Local copy of the document used for previews.
  * @param friends List of friend records.
- * @param onOpen Callback invoked when open changes or occurs.
- * @param offline Offline supplied to [SafetyDocumentCard].
- * @param onShare Callback invoked when share changes or occurs.
- * @param onDelete Callback invoked when delete changes or occurs.
- * @param onMakeOffline Callback invoked when make offline changes or occurs.
- * @param onRemoveOffline Callback invoked when remove offline changes or occurs.
- * @param opening Whether to apply opening.
- * @param evidenceUpdating Whether to apply evidence updating.
- * @param onEvidenceChange Callback invoked when evidence change changes or occurs.
+ * @param onOpen Called when the user opens the document.
+ * @param onShare Called when the user shares the document.
+ * @param onDelete Called when deletion is requested.
+ * @param onMakeOffline Called when the user keeps the document available offline.
+ * @param onRemoveOffline Called when the user removes the offline copy.
+ * @param onEvidenceChange Called when the document's evidence marking changes.
  */
 @Composable
 internal fun SafetyDocumentCard(
@@ -679,7 +673,7 @@ internal fun SafetyDocumentCard(
                     modifier = Modifier.testTag("document_ocr_${file.id}"),
                 )
             }
-            // Only the owner may change evidence status; shared viewers do not see this action.
+            // Only the owner may change evidence status. Shared viewers do not see this action.
             if (own) Row(
                 Modifier.fillMaxWidth().heightIn(min = 36.dp).testTag("document_evidence_${file.id}")
                     .toggleable(

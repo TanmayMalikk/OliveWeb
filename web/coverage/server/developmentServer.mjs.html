@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/13</span>
+                <span class='fraction'>14/14</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/15</span>
+                <span class='fraction'>15/15</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/3</span>
+                <span class='fraction'>3/3</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/12</span>
+                <span class='fraction'>13/13</span>
             </div>
         
             
@@ -72,7 +72,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line low'></div>
+    <div class='status-line high'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -105,76 +105,82 @@
 <a name='L29'></a><a href='#L29'>29</a>
 <a name='L30'></a><a href='#L30'>30</a>
 <a name='L31'></a><a href='#L31'>31</a>
-<a name='L32'></a><a href='#L32'>32</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">// Web visitors: starts the local site server with Vite for development.
 import "./serverEnvironment.mjs";
+import { createServer as createHttpServer } from "node:http";
 import { createServer } from "vite";
 import { createServerApp } from "./httpApp.mjs";
 const rawPort =
-<span class="cstat-no" title="statement not covered" >  process.env.NGINX_PORT &amp;&amp; process.env.PORT === process.env.NGINX_PORT</span>
+  process.env.NGINX_PORT &amp;&amp; process.env.PORT === process.env.NGINX_PORT
     ? undefined
     : process.env.PORT;
 const host =
-<span class="cstat-no" title="statement not covered" >  process.env.HOST ??</span>
+  process.env.HOST ??
   (process.env.DEFAULT_APP_PORT ? "0.0.0.0" : "127.0.0.1");
-const port = <span class="cstat-no" title="statement not covered" >Number(rawPort ?? process.env.DEFAULT_APP_PORT ?? 5173);</span>
-const app = <span class="cstat-no" title="statement not covered" >createServerApp({ development: true });</span>
-const vite = <span class="cstat-no" title="statement not covered" >await createServer({</span>
+const port = Number(rawPort ?? process.env.DEFAULT_APP_PORT ?? 5173);
+const app = createServerApp({ development: true });
+const server = createHttpServer(app);
+const vite = await createServer({
   server: {
     middlewareMode: true,
     allowedHosts: true,
-    ...(host === "0.0.0.0" || port === 3000 ? { hmr: false } : {}),
+    ...(host === "0.0.0.0" || port === 3000 ? { hmr: false } : { ws: { server } }),
   },
   appType: "spa",
 });
-<span class="cstat-no" title="statement not covered" >app.use(vite.middlewares);</span>
-const server = <span class="cstat-no" title="statement not covered" >app.listen(port, host, <span class="fstat-no" title="function not covered" >()</span> =&gt;</span>
-<span class="cstat-no" title="statement not covered" >  console.log(`Olive Branch → http://${host}:${port}`),</span>
+app.use(vite.middlewares);
+server.listen(port, host, () =&gt;
+  console.log(`Olive Branch → http://${host}:${port}`),
 );
-async function <span class="fstat-no" title="function not covered" >close(</span>) {
-<span class="cstat-no" title="statement not covered" >  await vite.close();</span>
-<span class="cstat-no" title="statement not covered" >  server.close(<span class="fstat-no" title="function not covered" >()</span> =&gt; <span class="cstat-no" title="statement not covered" >process.exit(0))</span>;</span>
+async function close() {
+  await vite.close();
+  server.close(() =&gt; process.exit(0));
 }
-<span class="cstat-no" title="statement not covered" >process.on("SIGINT", close);</span>
-<span class="cstat-no" title="statement not covered" >process.on("SIGTERM", close);</span>
+process.on("SIGINT", close);
+process.on("SIGTERM", close);
 &nbsp;</pre></td></tr></table></pre>
 
                 <div class='push'></div><!-- for sticky footer -->
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T02:20:04.261Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-10T22:35:18.697Z
             </div>
         <script src="../prettify.js"></script>
         <script>

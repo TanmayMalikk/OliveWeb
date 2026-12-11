@@ -1,4 +1,4 @@
-// All safe-app roles: shows sign-in and registration for every account role.
+// All safe app roles, shows sign in and registration for every account role.
 package com.olive.app.ui.users.shared.auth
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -63,7 +63,7 @@ private fun welcomeRoleIcon(role: AccountRole): ImageVector = when (role) {
 }
 
 /**
- * ALL ACCOUNT TYPES: role selection routes each person into the correct onboarding path. USER and SAFE CONTACT can create accounts here; STAFF and ADMIN use administrator-issued logins.
+ * ALL ACCOUNT TYPES, role selection routes each person into the correct onboarding path. USER and SAFE CONTACT can create accounts here. STAFF and ADMIN use administrator-issued logins.
  *
  * @param session Shared session view model owning application state and actions.
  */
@@ -270,7 +270,7 @@ internal fun Welcome(session: SessionViewModel) {
                         HorizontalDivider(
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (dark) 0.35f else 0.45f)
                         )
-                        // Users and safe contacts can create accounts here; organization accounts are created by an admin.
+                        // Users and safe contacts can create accounts here. Organization accounts are created by an admin.
                         if (role == AccountRole.USER || role == AccountRole.SAFE_CONTACT) {
                             Button(
                                 onClick = session.account::chooseNew,
@@ -372,15 +372,14 @@ internal fun Welcome(session: SessionViewModel) {
 }
 
 /**
- * ALL ACCOUNT TYPES: username/password sign-in. New-account creation is available only to USER and SAFE CONTACT. UI sizing/text: credential fields use the shared full-width field size; password guidance uses bodySmall and Muted.
+ * ALL ACCOUNT TYPES, username/password sign in. New-account creation is available only to USER and SAFE CONTACT. UI sizing/text, credential fields use the shared full width field size. Password guidance uses bodySmall and Muted.
  *
  * @param session Shared session view model owning application state and actions.
- * @param create Whether to apply create.
  */
 @Composable
 internal fun Credentials(session: SessionViewModel, create: Boolean) {
     val uiText = rememberResourceText()
-    // Deliberately not rememberSaveable: passwords never enter Android saved-state bundles.
+    // Deliberately not rememberSaveable, passwords never enter Android saved-state bundles.
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
@@ -472,7 +471,7 @@ internal fun Credentials(session: SessionViewModel, create: Boolean) {
         }
         // Only do this when create.
         if (create) {
-            // UI spacing: keep related validation bullets close together below their input field.
+            // UI spacing, keep related validation bullets close together below their input field.
             Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 RequirementBullet(
                     uiText(R.string.ui_8_24_characters),
@@ -507,9 +506,9 @@ internal fun Credentials(session: SessionViewModel, create: Boolean) {
                 false
             session.account.clearCredentialError()
         }
-        // Registration shows confirmation and role fields that sign-in does not need.
+        // Registration shows confirmation and role fields that sign in does not need.
         if (create) {
-            // UI spacing: password requirements read as one compact list.
+            // UI spacing, password requirements read as one compact list.
             Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 RequirementBullet(
                     uiText(R.string.ui_8_24_characters),

@@ -1,4 +1,4 @@
-// Fitness cover non-UI logic: coach SQLite history, food label/barcode scanning, and Health Connect sync.
+// Fitness cover non-UI logic, coach SQLite history, food label/barcode scanning, and Health Connect sync.
 package com.olive.app.ui.covers.fitness
 
 import android.content.ContentValues
@@ -147,10 +147,10 @@ internal class FitnessCoachHistory(context: Context, accountId: String) {
 }
 
 /**
- * Extracts text from a captured nutrition label photo on-device using [PaddleOcrManager].
+ * Extracts text from a captured nutrition label photo on device using [PaddleOcrManager].
  *
- * @param context Android context used to access system services, resources, or storage.
- * @param bytes Raw byte array payload.
+ * @param context Context used to create the OCR engine.
+ * @param bytes Encoded photo of the nutrition label.
  * @return The extracted nutrition label text string.
  */
 internal suspend fun readNutritionPhoto(context: Context, bytes: ByteArray): String {
@@ -167,12 +167,12 @@ internal suspend fun readNutritionPhoto(context: Context, bytes: ByteArray): Str
 /**
  * Scans a captured food package photo for EAN/UPC barcodes, falling back to label digit OCR when needed.
  *
- * @param context Android context used to access system services, resources, or storage.
- * @param bytes Raw byte array payload.
- * @return The zero-padded 13-digit barcode string, or `null` when unavailable or ambiguous.
+ * @param context Context used to run the label OCR fallback.
+ * @param bytes Encoded photo of the food package.
+ * @return The zero padded 13-digit barcode string, or `null` when unavailable or ambiguous.
  */
 internal suspend fun readBarcodePhoto(context: Context, bytes: ByteArray): String? {
-    // Decode the bars first; OCR of printed digits is a fallback for a damaged barcode.
+    // Decode the bars first. OCR of printed digits is a fallback for a damaged barcode.
     val options = BarcodeScannerOptions.Builder()
         .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A)
         .build()
@@ -199,8 +199,7 @@ internal suspend fun readBarcodePhoto(context: Context, bytes: ByteArray): Strin
 /**
  * Validates food barcode checksum and supported length (EAN-8, UPC-A, or EAN-13).
  *
- * @param value Input value to store, parse, or format.
- * @return `true` if [value] has a valid food barcode checksum, or `false` otherwise.
+ * @return True when [value] has a valid food barcode checksum.
  */
 internal fun validFoodBarcode(value: String): Boolean {
     if (value.length !in listOf(8, 12, 13) || value.any { !it.isDigit() }) return false
@@ -211,7 +210,7 @@ internal fun validFoodBarcode(value: String): Boolean {
 /**
  * Extracts a unique valid barcode candidate from OCR text recognized on a package label.
  *
- * @param text Text string to display, parse, or send.
+ * @param text OCR text recognized from the package label.
  * @return The single valid barcode string found in [text], or `null` when unavailable or ambiguous.
  */
 internal fun barcodeFromLabelText(text: String): String? {
@@ -221,9 +220,9 @@ internal fun barcodeFromLabelText(text: String): String? {
 }
 
 /**
- * Parses a localized user-entered serving quantity within allowed storage bounds.
+ * Parses a localized user entered serving quantity within allowed storage bounds.
  *
- * @param value Input value to store, parse, or format.
+ * @param value Serving amount typed by the user.
  * @return The parsed serving amount, or `null` if invalid or out of range.
  */
 internal fun parseServingAmount(value: String): Float? {
@@ -237,9 +236,6 @@ internal data class ServingBasis(val amount: Float, val unit: String)
 
 /**
  * Extracts normalized serving quantity and base unit (`g`, `ml`, or `oz`) from a serving description.
- *
- * @param description Description supplied to [servingBasis].
- * @return The resulting [ServingBasis], or `null` if no recognized quantity and unit are found.
  */
 internal fun servingBasis(description: String): ServingBasis? {
     val match = Regex("""([0-9]+(?:[.,][0-9]+)?)\s*(kg|ml|oz|g|l)\b""", RegexOption.IGNORE_CASE).find(description) ?: return null
@@ -252,7 +248,6 @@ internal fun servingBasis(description: String): ServingBasis? {
 /**
  * Collects the distinct measurement units available across a food's serving options.
  *
- * @param food Food supplied to [servingUnits].
  * @return List of distinct normalized measurement unit strings for [food].
  */
 internal fun servingUnits(food: NutritionFood): List<String> = (listOf(food) + food.servingOptions)
@@ -261,9 +256,6 @@ internal fun servingUnits(food: NutritionFood): List<String> = (listOf(food) + f
 /**
  * Computes a scaled [FoodPortion] matching a custom user quantity and unit against available serving options.
  *
- * @param food Food supplied to [customFoodPortion].
- * @param amount Amount supplied to [customFoodPortion].
- * @param unit Unit supplied to [customFoodPortion].
  * @return The scaled [FoodPortion], or `null` if the amount is invalid or incompatible with [unit].
  */
 internal fun customFoodPortion(food: NutritionFood, amount: String, unit: String): FoodPortion? {
@@ -286,7 +278,7 @@ internal object FitnessHealthConnect {
     /**
      * Checks whether Health Connect is available on the device.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to query Health Connect availability.
      * @return `true` when Health Connect is installed and available, or `false` otherwise.
      */
     fun available(context: Context): Boolean =
@@ -310,7 +302,7 @@ internal object FitnessHealthConnect {
     /**
      * Schedules periodic Health Connect synchronization via WorkManager.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to enqueue the sync work.
      * @param owner Firebase UID or account key owning the synchronized metrics.
      */
     fun schedule(context: Context, owner: String) {
@@ -324,9 +316,9 @@ internal object FitnessHealthConnect {
     }
 
     /**
-     * Reads aggregated steps and heart-rate samples from Health Connect since session start.
+     * Reads aggregated steps and heart rate samples from Health Connect since session start.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read sync preferences and Health Connect.
      * @param owner Owner UID for which Health Connect metrics are being read.
      * @param background Whether this read is executing from a background worker.
      * @param authenticatedUid Provider returning the currently authenticated user UID.
@@ -398,7 +390,7 @@ internal object FitnessHealthConnect {
 
 internal class FitnessHealthWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     /**
-     * Executes the scheduled WorkManager background task and returns the resulting work status.
+     * Reads Health Connect data in the background for the signed in account.
      *
      * @return WorkManager [Result] indicating success, retry, or failure.
      */

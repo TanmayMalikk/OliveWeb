@@ -1,4 +1,4 @@
-// All safe-app roles: draws editable safety-plan fields.
+// All safe app roles, draws editable safety plan fields.
 package com.olive.app.ui.users.shared.safetyplan
 
 import android.content.Context
@@ -66,10 +66,6 @@ import java.util.UUID
 
 /**
  * Composes the safety checklist progress UI element.
- *
- * @param prepared Prepared supplied to [SafetyChecklistProgress].
- * @param total Total supplied to [SafetyChecklistProgress].
- * @param summary Whether to apply summary.
  */
 @Composable
 internal fun SafetyChecklistProgress(prepared: Int, total: Int, summary: Boolean = false) {
@@ -118,17 +114,12 @@ internal fun SafetyChecklistProgress(prepared: Int, total: Int, summary: Boolean
  * Sections share one continuous note surface. Each heading and checkbox remains separately navigable with TalkBack.
  *
  * @param plan Safety plan data model.
- * @param fieldKey Field key supplied to [SafetyChecklistSection].
- * @param onEdit Callback invoked when edit changes or occurs.
- * @param onSyncNow Callback invoked when sync now changes or occurs.
+ * @param onEdit Called when the user opens the plan editor.
+ * @param onSyncNow Called when the user requests an immediate sync.
  * @param contacts Collection of contact records.
- * @param contactsEditable Whether to apply contacts editable.
- * @param onContactsChange Callback invoked when contacts change changes or occurs.
- * @param editable Whether to apply editable.
- * @param attachmentsEditable Whether to apply attachments editable.
- * @param onUploadDocument Callback invoked when upload document changes or occurs.
- * @param documents Collection of documents values to process.
- * @param onOpenDocument Callback invoked when open document changes or occurs.
+ * @param onContactsChange Called with the updated contact list after an edit.
+ * @param onUploadDocument Called when the user starts uploading a document for the plan.
+ * @param onOpenDocument Called when the user opens an attached document.
  */
 @Composable
 internal fun SafetyChecklistSection(
@@ -244,20 +235,14 @@ internal fun SafetyChecklistSection(
 /**
  * Shared safe app safety plan form components shows this checklist row view so the user can view its details and use its actions.
  *
- * @param item Item supplied to [ChecklistRow].
- * @param heading Heading supplied to [ChecklistRow].
- * @param sectionKey Section key supplied to [ChecklistRow].
- * @param index Zero-based item index.
- * @param editable Whether to apply editable.
- * @param onChecked Callback invoked when checked changes or occurs.
- * @param onText Callback invoked when text changes or occurs.
- * @param onRemove Callback invoked when remove changes or occurs.
- * @param onSyncNow Callback invoked when sync now changes or occurs.
- * @param attachments Collection of attachments values to process.
- * @param onRemoveAttachment Callback invoked when remove attachment changes or occurs.
- * @param attachmentsEditable Whether to apply attachments editable.
- * @param onOpenAttachment Callback invoked when open attachment changes or occurs.
- * @param onUploadDocument Callback invoked when upload document changes or occurs.
+ * @param index Zero based item index.
+ * @param onChecked Called when the checked state of this item changes.
+ * @param onText Called when the text of this item changes.
+ * @param onRemove Called when the user removes this checklist item.
+ * @param onSyncNow Called when the user requests an immediate sync.
+ * @param onRemoveAttachment Called when the user removes the attachment from this item.
+ * @param onOpenAttachment Called when the user opens the attachment on this item.
+ * @param onUploadDocument Called when the user attaches a document to this item.
  */
 @Composable
 private fun ChecklistRow(
@@ -347,7 +332,7 @@ private fun ChecklistRow(
                 }
             }
         }
-        // Editing controls are hidden from read-only safety-plan viewers.
+        // Editing controls are hidden from read only safety plan viewers.
         if (editable) {
             val removeLabel = stringResource(R.string.safety_remove_item, name)
             IconButton(
@@ -363,11 +348,9 @@ private fun ChecklistRow(
 /**
  * Lets the user choose which trusted contacts may view this safety plan.
  *
- * @param items Collection of items values to process.
  * @param contacts Collection of contact records.
- * @param editable Whether to apply editable.
- * @param onItemsChange Callback invoked when items change changes or occurs.
- * @param onContactsChange Callback invoked when contacts change changes or occurs.
+ * @param onItemsChange Called with the updated item list when the selection changes.
+ * @param onContactsChange Called with the updated contact list when the selection changes.
  */
 @Composable
 private fun SafetyPlanContactPicker(
@@ -557,17 +540,17 @@ private fun SafetyPlanContactPicker(
     }
 }
 
-// All safe-app roles: shows who can view a shared safety plan.
+// All safe app roles, shows who can view a shared safety plan.
 
 
 /**
- * Adaptable prompts informed by PHAC safety-planning guidance and the user's onboarding questionnaire;
+ * Adaptable prompts informed by PHAC safety-planning guidance and the user's onboarding questionnaire.
  * all starting text remains editable. https://www.canada.ca/en/public-health/services/health-promotion/stop-family-violence/plan-your-safety.html.
  *
- * @param context Android context used to access system services, resources, or storage.
+ * @param context Context used to resolve localized default prompt strings.
  * @param hasAffectedPeople Whether affected family members were listed during personal setup.
  * @param intake Onboarding questionnaire selections used to tailor documents and subsections.
- * @return Map containing the resulting safety defaults entries.
+ * @return Map of serialized field values.
  */
 internal fun safetyDefaults(
     context: Context,
@@ -581,7 +564,7 @@ internal fun safetyDefaults(
  * preserving the user's edits, checkmarks, custom rows, and document attachments.
  *
  * @param context Android context used to resolve localized checklist strings.
- * @param controller Active safety-plan controller managing edits and sync.
+ * @param controller Active safety plan controller managing edits and sync.
  * @param intake Updated questionnaire selections.
  * @param hasAffectedPeople Whether affected family members were listed in the user's profile.
  * @param documents Vault documents used to protect checklist items with uploaded attachments.
@@ -620,9 +603,6 @@ internal fun applySafetyIntakeToPlan(
 
 /**
  * Formats the safety section label shown by the safety plan.
- *
- * @param section Section supplied to [safetySectionLabel].
- * @return The resulting safety section label.
  */
 internal fun safetySectionLabel(section: String) = when (section) {
     "destination" -> R.string.safety_destination
@@ -638,9 +618,6 @@ internal fun safetySectionLabel(section: String) = when (section) {
 
 /**
  * Returns the safety section hint used by the safety plan.
- *
- * @param section Section supplied to [safetySectionHint].
- * @return The resulting safety section hint.
  */
 internal fun safetySectionHint(section: String) = when (section) {
     "destination" -> R.string.safety_destination_hint
@@ -651,14 +628,11 @@ internal fun safetySectionHint(section: String) = when (section) {
 }
 
 /**
- * Linking is always explicit; names, phone numbers and email addresses are never used to infer an account.
+ * Linking is always explicit. Names, phone numbers and email addresses are never used to infer an account.
  *
  * @param friends List of friend records.
- * @param selectedUid Selected user ID supplied to [TrustedContactLinkPicker].
- * @param unavailableUids Collection of unavailable uids values to process.
- * @param enabled Whether this feature or control is currently enabled.
- * @param tag Tag supplied to [TrustedContactLinkPicker].
- * @param onSelected Callback invoked when selected changes or occurs.
+ * @param enabled Whether the trusted contact picker accepts selection.
+ * @param onSelected Called with the selected friend UID, or an empty string to unlink.
  */
 @Composable
 internal fun TrustedContactLinkPicker(
@@ -749,9 +723,6 @@ private fun safetyConflictPropertyLabel(property: String) = stringResource(
 
 /**
  * Composes the safety conflict value label UI element.
- *
- * @param value Input value to store, parse, or format.
- * @return The resulting safety conflict value label string.
  */
 @Composable
 private fun safetyConflictValueLabel(value: String): String {
@@ -769,11 +740,9 @@ private fun safetyConflictValueLabel(value: String): String {
 /**
  * Displays the safety conflict dialog overlay.
  *
- * @param key Lookup key or cryptographic key.
- * @param mine Mine supplied to [SafetyConflictDialog].
- * @param incoming Incoming supplied to [SafetyConflictDialog].
- * @param enabled Whether this feature or control is currently enabled.
- * @param resolve Action or callback executed for resolve.
+ * @param key Identifier of the safety plan field in conflict.
+ * @param enabled Whether the conflict resolution choices are enabled.
+ * @param resolve Called with the user's choice when the conflict is resolved.
  */
 @Composable
 internal fun SafetyConflictDialog(key: String, mine: String, incoming: String, enabled: Boolean, resolve: (Boolean) -> Unit) {
@@ -816,7 +785,6 @@ internal fun SafetyConflictDialog(key: String, mine: String, incoming: String, e
  * Match the arrow-only navigation used by Notes and Messages while retaining a localized TalkBack label.
  *
  * @param onClick Callback invoked when the control is activated.
- * @param tag Tag supplied to [SafetyBackButton].
  */
 @Composable
 internal fun SafetyBackButton(onClick: () -> Unit, tag: String) {

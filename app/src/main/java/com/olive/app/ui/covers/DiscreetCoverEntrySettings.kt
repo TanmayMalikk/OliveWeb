@@ -1,4 +1,4 @@
-// Cover users: shows cover settings and handles discreet entry into the safe app.
+// Cover users, shows cover settings and handles discreet entry into the safe app.
 package com.olive.app.ui.covers
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -61,13 +61,13 @@ import com.olive.app.ui.users.shared.navigation.SessionViewModel
 
 
 /**
- * A tiny olive gives every cover the same private-entry shortcut without looking like a normal button. Sighted users double-tap it. TalkBack users activate it with TalkBack's normal double-tap gesture.
+ * A tiny olive gives every cover the same private entry shortcut without looking like a normal button. Sighted users double-tap it. TalkBack users activate it with TalkBack's normal double-tap gesture.
  *
- * @param enabled Whether this feature or control is currently enabled.
- * @param onOpen Callback invoked when open changes or occurs.
+ * @param enabled Whether the olive responds to taps and holds.
+ * @param onOpen Called when the user double-taps the olive or activates it with TalkBack.
  * @param modifier Compose modifier applied to the root layout.
- * @param onEmergency Callback invoked when emergency changes or occurs.
- * @param onEmergencyFeedback Callback invoked when emergency feedback changes or occurs.
+ * @param onEmergency Called after a two second hold to send an emergency report.
+ * @param onEmergencyFeedback Called to give feedback when the emergency action starts, in place of the default vibration.
  */
 @Composable
 internal fun DiscreetCoverEntry(
@@ -256,12 +256,12 @@ internal fun CoverAccountPanel(session: SessionViewModel) {
     }
 }
 
-// Android reads launcher names/icons from aliases; switch them here when the saved cover changes.
+// Android reads launcher names/icons from aliases. Switch them here when the saved cover changes.
 internal object CoverLauncher {
     /**
      * Keep Android Studio's Run target alive without touching the user's visible cover icon.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read and enable the Studio launcher alias.
      */
     fun ensureStudioLauncher(context: Context) {
         val manager = context.packageManager
@@ -277,9 +277,8 @@ internal object CoverLauncher {
     /**
      * Switches the visible launcher icon to the selected cover app.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param selected Selected supplied to [apply].
-     * @param role Account role determining workspace permissions.
+     * @param context Context used to save the cover and switch launcher aliases.
+     * @param role Role that decides which launcher alias is shown.
      */
     fun apply(context: Context, selected: CoverType, role: AccountRole) {
         com.olive.app.notification.CoverNotificationIdentity.save(context, selected, role)
@@ -340,7 +339,7 @@ internal fun SessionViewModel.sendCoverEmergency() {
     /**
      * Finishes the target.
      *
-     * @param result Result payload delivered to the callback.
+     * @param result Outcome of the emergency report send.
      */
     fun finish(result: Result<Unit>) {
         coverEmergencyInFlight = false
@@ -386,10 +385,10 @@ internal fun SessionViewModel.sendCoverEmergency() {
 }
 
 /**
- * Amplitude is a hardware request; devices without amplitude control use their default strength.
+ * Amplitude is a hardware request. Devices without amplitude control use their default strength.
  *
- * @param context Android context used to access system services, resources, or storage.
- * @return `true` if perform emergency vibration, or `false` otherwise.
+ * @param context Context used to access the vibrator service.
+ * @return True when perform emergency vibration.
  */
 @Suppress("DEPRECATION")
 internal fun performEmergencyVibration(context: Context): Boolean {

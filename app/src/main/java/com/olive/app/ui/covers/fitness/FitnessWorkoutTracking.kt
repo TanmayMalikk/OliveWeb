@@ -1,4 +1,4 @@
-// Fitness cover users: records a private outdoor workout route while a workout is active.
+// Records a private outdoor workout route while a workout is active.
 package com.olive.app.ui.covers.fitness
 
 import android.Manifest
@@ -43,8 +43,7 @@ internal enum class OutdoorWorkoutType(val storedName: String) {
         /**
          * Creates a value from stored for fitness cover.
          *
-         * @param value Input value to store, parse, or format, or null when not provided.
-         * @return The resulting from stored.
+         * @param value Serialized JSON or text value to parse.
          */
         fun fromStored(value: String?) = entries.firstOrNull { it.storedName == value } ?: WALK
     }
@@ -70,8 +69,7 @@ internal data class OutdoorWorkoutSnapshot(
     /**
      * Calculates active workout time without including paused time.
      *
-     * @param now Current epoch timestamp in milliseconds.
-     * @return The computed elapsed milliseconds numeric value.
+     * @param now Current time, in epoch milliseconds, used to measure active time.
      */
     fun elapsedMillis(now: Long = System.currentTimeMillis()): Long {
         if (startedAt <= 0L) return 0L
@@ -88,10 +86,6 @@ internal data class OutdoorWorkoutSnapshot(
 internal object FitnessWorkoutMath {
     /**
      * Adds the distance between each valid pair of workout route points.
-     *
-     * @param first First supplied to [distanceMeters].
-     * @param second Second supplied to [distanceMeters].
-     * @return The computed distance meters numeric value.
      */
     fun distanceMeters(first: WorkoutRoutePoint, second: WorkoutRoutePoint): Double =
         supportDistanceMeters(first.latitude, first.longitude, second.latitude, second.longitude)
@@ -99,9 +93,8 @@ internal object FitnessWorkoutMath {
     /**
      * Gives the fitness cover the pace minutes per kilometre it needs.
      *
-     * @param distanceMeters Distance meters supplied to [paceMinutesPerKilometre].
-     * @param elapsedMillis Duration or timestamp for elapsed, in milliseconds.
-     * @return The computed pace minutes per kilometre number, or `null` if unavailable.
+     * @param elapsedMillis Elapsed workout time, in milliseconds, used to compute the pace.
+     * @return Pace in minutes per kilometre, or `null` when it cannot be computed.
      */
     fun paceMinutesPerKilometre(distanceMeters: Double, elapsedMillis: Long): Double? {
         if (distanceMeters < 10.0 || elapsedMillis <= 0L) return null
@@ -110,10 +103,6 @@ internal object FitnessWorkoutMath {
 
     /**
      * Keeps only the five newest completed outdoor workouts.
-     *
-     * @param existing Collection of existing values to process.
-     * @param finished Finished supplied to [keepRecentWorkouts].
-     * @return List of resulting keep recent workouts items.
      */
     fun keepRecentWorkouts(
         existing: List<OutdoorWorkoutSnapshot>,
@@ -130,8 +119,6 @@ internal class FitnessWorkoutStore(context: Context, accountId: String) {
 
     /**
      * Loads the snapshot needed by the fitness cover.
-     *
-     * @return The resulting [OutdoorWorkoutSnapshot] instance.
      */
     fun snapshot(): OutdoorWorkoutSnapshot = OutdoorWorkoutSnapshot(
         active = preferences.getBoolean("active", false),
@@ -147,8 +134,6 @@ internal class FitnessWorkoutStore(context: Context, accountId: String) {
 
     /**
      * Loads the five most recent outdoor workouts.
-     *
-     * @return List of resulting history items.
      */
     fun history(): List<OutdoorWorkoutSnapshot> {
         val savedHistory = decodeHistory(preferences.getString("workout_history", null))
@@ -164,8 +149,7 @@ internal class FitnessWorkoutStore(context: Context, accountId: String) {
     /**
      * Starts a new outdoor workout and clears the previous live route.
      *
-     * @param type Type supplied to [start].
-     * @param now Current epoch timestamp in milliseconds.
+     * @param now Time, in epoch milliseconds, when the workout starts.
      */
     fun start(type: OutdoorWorkoutType, now: Long = System.currentTimeMillis()) {
         val preservedHistory = history()
@@ -191,7 +175,7 @@ internal class FitnessWorkoutStore(context: Context, accountId: String) {
     /**
      * Pauses workout time and GPS recording.
      *
-     * @param now Current epoch timestamp in milliseconds.
+     * @param now Time, in epoch milliseconds, when the pause begins.
      */
     fun pause(now: Long = System.currentTimeMillis()) {
         val current = snapshot()
@@ -205,7 +189,7 @@ internal class FitnessWorkoutStore(context: Context, accountId: String) {
     /**
      * Resumes workout time and GPS recording.
      *
-     * @param now Current epoch timestamp in milliseconds.
+     * @param now Time, in epoch milliseconds, when the workout resumes.
      */
     fun resume(now: Long = System.currentTimeMillis()) {
         val current = snapshot()
@@ -223,7 +207,7 @@ internal class FitnessWorkoutStore(context: Context, accountId: String) {
     /**
      * Finishes the active workout and saves it to workout history.
      *
-     * @param now Current epoch timestamp in milliseconds.
+     * @param now Time, in epoch milliseconds, when the workout ends.
      */
     fun finish(now: Long = System.currentTimeMillis()) {
         val current = snapshot()
@@ -254,8 +238,6 @@ internal class FitnessWorkoutStore(context: Context, accountId: String) {
 
     /**
      * Adds a valid GPS point and updates workout distance.
-     *
-     * @param location Location supplied to [addLocation].
      */
     fun addLocation(location: DeviceCoordinates) {
         val current = snapshot()
@@ -282,9 +264,6 @@ internal class FitnessWorkoutStore(context: Context, accountId: String) {
 
     /**
      * Converts the saved workout route between JSON and map points.
-     *
-     * @param points Collection of points values to process.
-     * @return The resulting encode route.
      */
     private fun encodeRoute(points: List<WorkoutRoutePoint>) = JSONArray().apply {
         points.forEach { point ->
@@ -296,10 +275,7 @@ internal class FitnessWorkoutStore(context: Context, accountId: String) {
     }.toString()
 
     /**
-     * Fitness cover: Converts route.
-     *
-     * @param value Input value to store, parse, or format, or null when not provided.
-     * @return List of resulting decode route items.
+     * Converts route.
      */
     private fun decodeRoute(value: String?): List<WorkoutRoutePoint> {
         if (value.isNullOrBlank()) return emptyList()
@@ -322,9 +298,6 @@ internal class FitnessWorkoutStore(context: Context, accountId: String) {
 
     /**
      * Converts completed workout history between JSON and app models.
-     *
-     * @param workouts Collection of workouts values to process.
-     * @return The resulting encode history.
      */
     private fun encodeHistory(workouts: List<OutdoorWorkoutSnapshot>) = JSONArray().apply {
         workouts.forEach { workout ->
@@ -340,10 +313,7 @@ internal class FitnessWorkoutStore(context: Context, accountId: String) {
     }.toString()
 
     /**
-     * Fitness cover: Converts history.
-     *
-     * @param value Input value to store, parse, or format, or null when not provided.
-     * @return List of resulting decode history items.
+     * Converts history.
      */
     private fun decodeHistory(value: String?): List<OutdoorWorkoutSnapshot> {
         if (value.isNullOrBlank()) return emptyList()
@@ -377,9 +347,7 @@ internal object FitnessWorkoutController {
     /**
      * Sends the start command to the outdoor workout service.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param accountId Account ID supplied to [start].
-     * @param type Type supplied to [start].
+     * @param context Context used to send the start command.
      */
     fun start(context: Context, accountId: String, type: OutdoorWorkoutType) {
         val intent = workoutIntent(context, FitnessWorkoutService.ACTION_START, accountId)
@@ -390,8 +358,7 @@ internal object FitnessWorkoutController {
     /**
      * Pauses workout time and GPS recording.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param accountId Account ID supplied to [pause].
+     * @param context Context used to send the pause command.
      */
     fun pause(context: Context, accountId: String) {
         context.startService(workoutIntent(context, FitnessWorkoutService.ACTION_PAUSE, accountId))
@@ -400,8 +367,7 @@ internal object FitnessWorkoutController {
     /**
      * Resumes workout time and GPS recording.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param accountId Account ID supplied to [resume].
+     * @param context Context used to send the resume command.
      */
     fun resume(context: Context, accountId: String) {
         context.startService(workoutIntent(context, FitnessWorkoutService.ACTION_RESUME, accountId))
@@ -410,8 +376,7 @@ internal object FitnessWorkoutController {
     /**
      * Finishes the active workout and saves it to workout history.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param accountId Account ID supplied to [finish].
+     * @param context Context used to send the finish command.
      */
     fun finish(context: Context, accountId: String) {
         context.startService(workoutIntent(context, FitnessWorkoutService.ACTION_FINISH, accountId))
@@ -420,10 +385,7 @@ internal object FitnessWorkoutController {
     /**
      * Creates the service command for one workout action.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param action Action supplied to [workoutIntent].
-     * @param accountId Account ID supplied to [workoutIntent].
-     * @return The resulting workout intent.
+     * @param context Context used to build the service intent.
      */
     private fun workoutIntent(context: Context, action: String, accountId: String) =
         Intent(context, FitnessWorkoutService::class.java).setAction(action)
@@ -445,10 +407,7 @@ internal class FitnessWorkoutService : Service() {
     /**
      * Starts, pauses, resumes, or stops the outdoor workout from the service action.
      *
-     * @param intent Android intent containing the action and optional extras for this component.
-     * @param flags Flags supplied to [onStartCommand].
-     * @param startId Start ID supplied to [onStartCommand].
-     * @return The computed on start command numeric value.
+     * @param intent Intent whose action selects the workout command.
      */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val accountId = intent?.getStringExtra(EXTRA_ACCOUNT_ID)
@@ -524,8 +483,6 @@ internal class FitnessWorkoutService : Service() {
 
     /**
      * Finishes and saves the workout before stopping the service.
-     *
-     * @param workoutStore Workout store supplied to [finishWorkout].
      */
     private fun finishWorkout(workoutStore: FitnessWorkoutStore) {
         stopLocationUpdates()
@@ -560,8 +517,6 @@ internal class FitnessWorkoutService : Service() {
 
     /**
      * Builds the workout notification shown while the fitness cover is running.
-     *
-     * @return The resulting [Notification] for workout notification.
      */
     private fun workoutNotification(): android.app.Notification {
         val snapshot = store?.snapshot() ?: OutdoorWorkoutSnapshot()
@@ -602,8 +557,7 @@ internal class FitnessWorkoutService : Service() {
     /**
      * This workout service is command-based, so screens do not bind to it.
      *
-     * @param intent Android intent containing the action and optional extras for this component.
-     * @return The resulting [IBinder], or `null` if unavailable.
+     * @param intent Intent supplied by the binding request, unused by this service.
      */
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -636,13 +590,13 @@ internal class FitnessWorkoutService : Service() {
     }
 }
 
-// Fitness cover users: receives the paired Watch6 daily step total for the active account.
+// Receives the paired Watch6 daily step total for the active account.
 
 internal class FitnessWatchListenerService : WearableListenerService() {
     /**
      * Saves fitness data received from the connected Wear OS watch.
      *
-     * @param events Data event buffer delivered by the wearable data layer.
+     * @param events Buffer of watch data events to store.
      */
     override fun onDataChanged(events: DataEventBuffer) {
         events.forEach { event ->
@@ -728,7 +682,6 @@ internal object FitnessGoalCalculator {
     /**
      * Checks whether the questionnaire measurements fall inside supported physiological bounds.
      *
-     * @param input Questionnaire answers supplied to [isValid].
      * @return `true` when age, height, and weight are finite and within bounds.
      */
     fun isValid(input: FitnessGoalQuestionnaireInput): Boolean =
@@ -740,9 +693,6 @@ internal object FitnessGoalCalculator {
 
     /**
      * Computes initial daily step, calorie, macronutrient, and water goals from questionnaire inputs.
-     *
-     * @param input Questionnaire answers supplied to [calculate].
-     * @return The resulting [FitnessGoalRecommendation] with bounded targets and maintenance estimate.
      */
     fun calculate(input: FitnessGoalQuestionnaireInput): FitnessGoalRecommendation {
         val safeAge = input.ageYears.coerceIn(MIN_AGE, MAX_AGE)
@@ -839,7 +789,6 @@ internal object FitnessGoalCalculator {
     /**
      * Serializes the non-body-metric questionnaire selections for local restoration on this device.
      *
-     * @param input Questionnaire answers supplied to [toJson].
      * @return JSON representation storing goal, activity, nutrition style, age, and formula choice.
      */
     fun toJson(input: FitnessGoalQuestionnaireInput): String = JSONObject().apply {
@@ -894,9 +843,9 @@ internal object FitnessGoalCalculator {
     /**
      * Parses enum entry [name] safely, falling back to [default] when unrecognized.
      *
-     * @param T The enum type to search for a matching constant.
+     * @param T Enum type whose constants are searched.
      * @param name The stored enum constant name to parse.
-     * @param default The enum type to search for a matching constant.
+     * @param default Value returned when no constant matches the name.
      * @return The matching enum constant, or the supplied default when the name is unknown.
      */
     private inline fun <reified T : Enum<T>> enumValueOrDefault(name: String, default: T): T =

@@ -1,4 +1,4 @@
-// Safe-app users: shows live Google-Maps-style Mapbox GL map and controls.
+// Shows live Google-Maps-style Mapbox GL map and controls.
 package com.olive.app.ui.users.user.location
 
 import android.webkit.WebView
@@ -101,7 +101,7 @@ import org.json.JSONObject
  * Interactive 60fps Mapbox GL location map with native vector rotation, pins, and route rendering.
  *
  * @param points The location points to display on the map.
- * @param modifier The Compose modifier applied to the component.
+ * @param modifier Modifier applied to the map container.
  * @param ownPointUid The UID identifying the current user's marker.
  * @param showOwnPointInBlue Whether to render the user's own marker in blue.
  * @param route The active route and its navigation directions.
@@ -117,7 +117,7 @@ import org.json.JSONObject
  * @param headingUp Whether the map rotates to keep the current heading at the top.
  * @param headingDegrees The current heading in degrees.
  * @param headingState The observable heading used to update the map.
- * @param onToggleHeadingUp Runs when the user changes the map's heading mode.
+ * @param onToggleHeadingUp Called when the user taps the compass to switch heading mode.
  * @param compassEnabled Whether to show compass or heading controls.
  * @param fitSupportServices Whether to fit the support markers within the viewport.
  * @param bottomControlsPadding The extra spacing reserved beneath the map controls.
@@ -217,7 +217,7 @@ internal fun InteractiveLocationMap(
     /**
      * Encodes current user and contact points into JSON and pushes them to the WebView map.
      *
-     * @param view The Android view associated with this callback.
+     * @param view WebView that receives the marker data.
      * @param moveCamera Whether to move the viewport to the selected point.
      */
     fun updatePoints(view: WebView, moveCamera: Boolean) {
@@ -227,7 +227,7 @@ internal fun InteractiveLocationMap(
     /**
      * Encodes directory support locations and pushes them to the WebView map.
      *
-     * @param view The Android view associated with this callback.
+     * @param view WebView that receives the directory locations.
      */
     fun updateSupportServices(view: WebView) {
         val fit = fitSupportServices && !supportWereFitted && supportServices.isNotEmpty() && !navigationActive
@@ -238,7 +238,7 @@ internal fun InteractiveLocationMap(
     /**
      * Serializes active turn-by-turn route coordinates and sends them to the WebView map.
      *
-     * @param view The Android view associated with this callback.
+     * @param view WebView that draws the route.
      * @param fitRoute Whether to fit the route in the visible map area.
      */
     fun updateRoute(view: WebView, fitRoute: Boolean) {
@@ -248,7 +248,7 @@ internal fun InteractiveLocationMap(
     /**
      * Notifies the WebView map when its CSS pixel dimensions change so the canvas resizes cleanly.
      *
-     * @param view The Android view associated with this callback.
+     * @param view WebView whose canvas is resized.
      */
     fun resizeMapIfChanged(view: WebView) {
         if (view.height <= 0 || view.width <= 0) return
@@ -264,7 +264,7 @@ internal fun InteractiveLocationMap(
     /**
      * Pushes the picked incident coordinates or clears selection in the WebView map.
      *
-     * @param view The Android view associated with this callback.
+     * @param view WebView that shows the selected incident.
      */
     fun updateSelection(view: WebView) {
         val latitude = selectedLocation?.first ?: 0.0
@@ -739,7 +739,7 @@ private fun CompassNeedleIcon(bearingDegrees: Float, contentDescription: String)
  * @param showSavedOnly Whether the list is filtered to saved items.
  * @param headingUp Whether the map rotates to keep the current heading at the top.
  * @param onToggleSavedOnly Runs when the user changes the saved-only filter.
- * @param onToggleHeadingUp Runs when the user changes the map's heading mode.
+ * @param onToggleHeadingUp Called when the user taps the compass to switch heading mode.
  * @param onOpenDirectoryList Runs when the user opens the support service list.
  */
 @Composable

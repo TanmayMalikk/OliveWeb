@@ -1,4 +1,4 @@
-// Safe-app users: lists safety resources and tile helpers on the user dashboard.
+// Lists safety resources and tile helpers on the user dashboard.
 package com.olive.app.ui.users.user.dashboard
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -124,7 +124,7 @@ internal val LocalBackgroundLocationPermissionRequest =
  * Start from the saved address. Device lookup is explicit and never writes the detected address to the account.
  *
  * @param session Shared session view model owning application state and actions.
- * @param profile Account profile details.
+ * @param profile Profile whose saved address seeds the search.
  */
 @Composable
 internal fun SafeResourcesScreen(session: SessionViewModel, profile: UserProfile) {
@@ -427,9 +427,9 @@ private const val CANADA_SUPPORT_DIRECTORY_URL =
 /**
  * Opens a validated `tel:` dialer or `https://` support website intent outside the app.
  *
- * @param context The Android context used for resources or system services.
+ * @param context Context used to start the dialer or browser intent.
  * @param value The telephone number or HTTPS link from the hotline entry.
- * @param dial The number or destination passed to the dialer.
+ * @param dial Whether to open the dialer for a tel: number instead of a website.
  * @return True when an approved dialer or website intent was started.
  */
 private fun openHotlineDestination(context: Context, value: String, dial: Boolean): Boolean {
@@ -477,9 +477,9 @@ internal fun HotlineTab.resourceKind(): HotlineResourceKind? = when (this) {
 /**
  * Horizontally scrollable directory category tabs including Saved favorites.
  *
- * @param selected Whether this item is currently selected.
+ * @param selected Tab that is currently selected.
  * @param savedCount The number of currently saved items.
- * @param onSelect Runs when the user chooses an option.
+ * @param onSelect Called with the tab the user chooses.
  */
 @Composable
 internal fun HotlineCategoryTabs(
@@ -794,7 +794,7 @@ internal fun hotlineKindLabel(kind: HotlineResourceKind): String = stringResourc
 /**
  * Changes a Canadian region code into the province or territory name shown on the hotline card.
  *
- * @param code The region or category code to look up.
+ * @param code Region code stored on the hotline entry.
  * @return The display name for the Canadian province or territory.
  */
 @Composable

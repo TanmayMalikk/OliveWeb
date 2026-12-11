@@ -56,9 +56,6 @@ internal data class WatchFitnessState(
     val carbohydrateGoal: Int = 250,
     val fat: Float = 0f,
     val fatGoal: Int = 65,
-    val fiber: Float = 0f,
-    val sugar: Float = 0f,
-    val sodium: Float = 0f,
     val phoneConnected: Boolean = false,
     val updatedAt: Long = 0L,
 ) {

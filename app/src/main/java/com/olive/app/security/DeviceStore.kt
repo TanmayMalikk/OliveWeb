@@ -1,4 +1,4 @@
-// All signed-in roles: stores device state.
+// Stores device state.
 package com.olive.app.security
 
 import android.content.Context
@@ -28,7 +28,7 @@ import com.olive.app.data.account.TriggerEvent
 import com.olive.app.data.messaging.PrivateContactNote
 
 
-// This is the private locker on the phone: PIN verifier, cached profile, and failed-attempt history all stay encrypted.
+// This is the private locker on the phone. PIN verifier, cached profile, and failed-attempt history all stay encrypted.
 class DeviceStore(
     private val vault: EncryptedVault,
     activityVault: EncryptedVault,
@@ -36,9 +36,7 @@ class DeviceStore(
     private val histories = DeviceActivityStore(activityVault)
 
     /**
-     * Startup needs the enrollment and profile together; decrypt the vault once instead of once per value.
-     *
-     * @return The resulting [DeviceSession], or `null` if unavailable.
+     * Startup needs the enrollment and profile together. Decrypt the vault once instead of once per value.
      */
     fun currentSession(): DeviceSession? {
         val root = vault.read()
@@ -53,8 +51,6 @@ class DeviceStore(
 
     /**
      * Loads the account currently linked to this phone.
-     *
-     * @return The resulting [DeviceEnrollment], or `null` if unavailable.
      */
     fun current(): DeviceEnrollment? {
         val root = vault.read()
@@ -64,10 +60,9 @@ class DeviceStore(
     }
 
     /**
-     * A package update can leave Firebase signed in while the local active pointer is missing; relink only a saved enrollment.
+     * A package update can leave Firebase signed in while the local active pointer is missing. Relink only a saved enrollment.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [DeviceEnrollment], or `null` if unavailable.
+     * @param uid Account to relink as the active account.
      */
     fun restoreActive(uid: String): DeviceEnrollment? {
         var restored: DeviceEnrollment? = null
@@ -83,10 +78,9 @@ class DeviceStore(
     /**
      * Creates a PIN-based device enrollment and saves the protected account key.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details.
-     * @param pin User-entered PIN string.
-     * @return The resulting [DeviceEnrollment] instance.
+     * @param identity Account identity whose UID becomes the active enrollment.
+     * @param profile Profile saved with the new enrollment.
+     * @param pin New app PIN to verify and store.
      */
     fun enroll(identity: AccountIdentity, profile: UserProfile, pin: String): DeviceEnrollment {
         require(InputPolicy.validPin(pin))
@@ -123,9 +117,7 @@ class DeviceStore(
     /**
      * Rebuilds one device enrollment from its saved JSON fields.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param entry Entry supplied to [enrollment].
-     * @return The resulting enrollment.
+     * @param uid Account whose enrollment is rebuilt.
      */
     private fun enrollment(uid: String, entry: JSONObject) = DeviceEnrollment(
         uid,
@@ -137,10 +129,10 @@ class DeviceStore(
     )
 
     /**
-     * Returns the short-lived proof that Android device authentication succeeded.
+     * Returns the short lived proof that Android device authentication succeeded.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return JSON object representing device lock grant.
+     * @param uid Account whose device lock grant is read.
+     * @return Saved device lock grant for this account.
      */
     internal fun deviceLockGrant(uid: String): JSONObject {
         val entry = vault.read().getJSONObject("enrollments").getJSONObject(uid)
@@ -149,12 +141,10 @@ class DeviceStore(
     }
 
     /**
-     * Creates a device-lock enrollment while keeping an optional backup app PIN.
+     * Creates a device lock enrollment while keeping an optional backup app PIN.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details.
-     * @param grant Grant supplied to [enrollDeviceLock].
-     * @return The resulting [DeviceEnrollment] for enroll device lock.
+     * @param identity Account identity whose UID is enrolled for device lock.
+     * @param profile Profile saved with the new device lock enrollment.
      */
     internal fun enrollDeviceLock(
         identity: AccountIdentity,
@@ -184,11 +174,7 @@ class DeviceStore(
     /**
      * Preserve the other configured method when changing the preference or replacing a PIN.
      *
-     * @param expected Expected supplied to [updateSafeEntry].
-     * @param method Optional method supplied to [updateSafeEntry].
-     * @param pin User-entered PIN string, or null when not provided.
-     * @param grant Optional grant supplied to [updateSafeEntry].
-     * @return The resulting [DeviceEnrollment] for update safe entry.
+     * @param pin New app PIN to store, or null to keep the current PIN.
      */
     internal fun updateSafeEntry(
         expected: DeviceEnrollment,
@@ -219,9 +205,8 @@ class DeviceStore(
     /**
      * Safe contacts, staff, and admins use account login only, so their local session never stores a device PIN.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details.
-     * @return The resulting [DeviceEnrollment] for enroll without PIN.
+     * @param identity Account identity enrolled without an app PIN.
+     * @param profile Profile saved for this account without an app PIN.
      */
     fun enrollWithoutPin(identity: AccountIdentity, profile: UserProfile): DeviceEnrollment {
         require(profile.role != AccountRole.USER)
@@ -237,9 +222,9 @@ class DeviceStore(
     }
 
     /**
-     * Deletes the account's backup PIN while leaving its device-lock enrollment unchanged.
+     * Deletes the account's backup PIN while leaving its device lock enrollment unchanged.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose app PIN is removed.
      */
     fun removePin(uid: String) {
         vault.update { root ->
@@ -254,12 +239,11 @@ class DeviceStore(
     }
 
     /**
-     * Verify only the active User enrollment and count failures here; SessionAccess handles routing after the result.
+     * Verify only the active User enrollment and count failures here. SessionAccess handles routing after the result.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param pin User-entered PIN string.
-     * @param now Current epoch timestamp in milliseconds.
-     * @return The resulting [PinResult] instance.
+     * @param uid Account whose PIN is checked.
+     * @param pin PIN the user entered for verification.
+     * @param now Time used to check whether the PIN lockout has ended.
      */
     fun verify(uid: String, pin: String, now: Long = System.currentTimeMillis()): PinResult {
         require(InputPolicy.validPin(pin))
@@ -306,8 +290,7 @@ class DeviceStore(
     /**
      * Reads the private profile saved for this account on the phone.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [UserProfile] instance.
+     * @param uid Account whose saved profile is read.
      */
     fun profile(uid: String): UserProfile =
         UserProfile.fromJson(vault.read().getJSONObject("profiles").getJSONObject(uid))
@@ -315,8 +298,7 @@ class DeviceStore(
     /**
      * Loads the profile, failed PIN attempts, and pending-sync state together.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [Triple] for unlock snapshot.
+     * @param uid Account whose unlock data is loaded.
      */
     fun unlockSnapshot(uid: String): Triple<UserProfile, List<FailedAttempt>, Boolean> {
         val root = vault.read()
@@ -329,10 +311,8 @@ class DeviceStore(
     /**
      * Replaces the phone's saved copy of an account profile.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param profile Account profile details.
-     * @param pending Whether to apply pending.
-     * @param audit Optional audit supplied to [cacheProfile].
+     * @param uid Account whose saved profile is replaced.
+     * @param profile Profile to save on this phone.
      */
     fun cacheProfile(
         uid: String,
@@ -350,7 +330,7 @@ class DeviceStore(
     /**
      * Updates the saved cover from the cloud only when there are no pending local profile edits.
      *
-     * @param uid Firebase UID of the signed-in account.
+     * @param uid Account whose saved cover is updated.
      * @param type Synced [CoverType] received from Firestore.
      * @return `true` if the synced cover matches or was persisted, or `false` if skipped due to pending edits or missing profile.
      */
@@ -371,10 +351,8 @@ class DeviceStore(
     /**
      * Saves the discreet trigger phrase and whether matching should ignore letter case.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param profile Account profile details.
-     * @param pending Whether to apply pending.
-     * @param audit Optional audit supplied to [updateTrigger].
+     * @param uid Account whose trigger phrase is updated.
+     * @param profile Profile whose trigger hash is saved.
      */
     fun updateTrigger(
         uid: String,
@@ -394,8 +372,7 @@ class DeviceStore(
     /**
      * Reports whether this profile still needs to be uploaded.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting pending sync.
+     * @param uid Account whose sync state is checked.
      */
     fun pendingSync(uid: String) =
         vault.read().optJSONObject("pendingSync")?.optBoolean(uid) ?: false
@@ -403,8 +380,7 @@ class DeviceStore(
     /**
      * Returns the chats this account archived on this phone.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return List of resulting archived conversation IDs items.
+     * @param uid Account whose archived chats are read.
      */
     fun archivedConversationIds(uid: String): Set<String> {
         val rows = vault.read().optJSONObject("archivedConversations")?.optJSONArray(uid)
@@ -416,9 +392,8 @@ class DeviceStore(
     /**
      * Adds or removes one chat from the phone's archived list.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param archived Whether to apply archived.
+     * @param uid Account whose archived chat list is changed.
+     * @param conversationId Conversation to archive or restore.
      */
     fun setConversationArchived(uid: String, conversationId: String, archived: Boolean) {
         require(conversationId.isNotBlank() && conversationId.length <= 160)
@@ -436,8 +411,7 @@ class DeviceStore(
     /**
      * Returns completed chats this account chose to show in its regular chat list on this phone.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return List of resulting restored closed conversation IDs items.
+     * @param uid Account whose restored chats are read.
      */
     fun restoredClosedConversationIds(uid: String): Set<String> {
         val rows = vault.read().optJSONObject("restoredClosedConversations")?.optJSONArray(uid)
@@ -449,8 +423,7 @@ class DeviceStore(
     /**
      * Retains conversation preferences.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param visibleIds Collection of visible IDs values to process.
+     * @param uid Account whose chat preferences are pruned.
      */
     internal fun retainConversationPreferences(uid: String, visibleIds: Set<String>) {
         vault.update { root ->
@@ -464,11 +437,10 @@ class DeviceStore(
     }
 
     /**
-     * Changes only where a completed chat is displayed; it never reopens its completed ticket.
+     * Changes only where a completed chat is displayed. It never reopens its completed ticket.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param restored Whether to apply restored.
+     * @param uid Account whose completed chat is shown again.
+     * @param conversationId Completed conversation to show or hide in the chat list.
      */
     fun setClosedConversationRestored(uid: String, conversationId: String, restored: Boolean) {
         require(conversationId.isNotBlank() && conversationId.length <= 160)
@@ -486,8 +458,8 @@ class DeviceStore(
     /**
      * Loads the private contact notes needed by app security.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return Map containing the resulting private contact notes entries.
+     * @param uid Account whose private contact notes are read.
+     * @return Private contact notes keyed by target UID.
      */
     fun privateContactNotes(uid: String): Map<String, PrivateContactNote> {
         val rows = vault.read().optJSONObject("privateContactNotes")?.optJSONObject(uid)
@@ -502,10 +474,10 @@ class DeviceStore(
     /**
      * Saves the private contact note so app security can load it again.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account that owns the private contact note.
      * @param targetUid Firebase UID of the target account.
-     * @param username Account username.
-     * @param text Text string to display, parse, or send.
+     * @param username Username stored with the note.
+     * @param text Note text to save, trimmed before storage.
      */
     fun savePrivateContactNote(uid: String, targetUid: String, username: String, text: String) {
         val body = text.trim()
@@ -522,17 +494,16 @@ class DeviceStore(
     /**
      * Saves when this phone last downloaded the account's history.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose history was downloaded.
      */
     fun markSynced(uid: String) {
         vault.update { it.child("pendingSync").put(uid, false) }
     }
 
     /**
-     * Loads the failed private-entry attempts for this account.
+     * Loads the failed private entry attempts for this account.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return List of resulting attempts items.
+     * @param uid Account whose failed attempts are read.
      */
     fun attempts(uid: String): List<FailedAttempt> {
         return attemptsFrom(vault.read(), uid)
@@ -541,9 +512,8 @@ class DeviceStore(
     /**
      * Parses failed PIN attempts from the encrypted file.
      *
-     * @param root Root JSON object or directory being read or updated.
-     * @param uid Firebase UID of the target user account.
-     * @return List of resulting attempts from items.
+     * @param root Vault JSON object that holds the attempt log.
+     * @param uid Account whose failed attempts are parsed.
      */
     private fun attemptsFrom(root: JSONObject, uid: String): List<FailedAttempt> {
         val entries = root.optJSONObject("attempts")?.optJSONArray(uid) ?: JSONArray()
@@ -556,37 +526,33 @@ class DeviceStore(
     /**
      * Delegate activity storage so PIN/account state remains isolated from history merging.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param event Sensor, UI, or lifecycle event being processed.
+     * @param uid Account that owns the settings change.
+     * @param event Settings change to record.
      */
     fun recordSettings(uid: String, event: SettingsEvent) = histories.recordSettings(uid, event)
     /**
      * Adds one account-setting change to private activity history.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting settings history.
+     * @param uid Account whose settings history is read.
      */
     fun settingsHistory(uid: String) = histories.settingsHistory(uid)
     /**
      * Records a discreet trigger change without saving the trigger text.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param event Sensor, UI, or lifecycle event being processed.
+     * @param uid Account that owns the trigger change.
+     * @param event Trigger change to record.
      */
     fun recordTrigger(uid: String, event: TriggerEvent) = histories.recordTrigger(uid, event)
     /**
      * Loads the saved discreet-trigger history.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting trigger history.
+     * @param uid Account whose trigger history is read.
      */
     fun triggerHistory(uid: String) = histories.triggerHistory(uid)
     /**
      * Records when a cover app accepted or rejected a trigger attempt.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param id ID supplied to [recordTriggerAttempt].
-     * @param accepted Whether to apply accepted.
+     * @param uid Account that made the trigger attempt.
      */
     fun recordTriggerAttempt(uid: String, id: String, accepted: Boolean) =
         histories.recordTriggerAttempt(uid, id, accepted)
@@ -594,23 +560,20 @@ class DeviceStore(
     /**
      * Encrypts and saves one private note or incident entry.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param entry Entry supplied to [savePrivateEntry].
+     * @param uid Account that owns the private entry.
      */
     fun savePrivateEntry(uid: String, entry: PrivateEntry) = histories.savePrivateEntry(uid, entry)
     /**
      * Loads private notes and incidents that have not expired.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting private entries.
+     * @param uid Account whose private entries are read.
      */
     fun privateEntries(uid: String) = histories.privateEntries(uid)
     /**
      * Permanently removes private entries whose trash timer has ended.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param now Current epoch timestamp in milliseconds.
-     * @return The resulting purge expired private entries.
+     * @param uid Account whose expired entries are purged.
+     * @param now Time used to decide which trash timers have ended.
      */
     fun purgeExpiredPrivateEntries(uid: String, now: Long = System.currentTimeMillis()) =
         histories.purgeExpiredPrivateEntries(uid, now)
@@ -618,15 +581,13 @@ class DeviceStore(
     /**
      * Loads history records that still need cloud sync.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting pending history.
+     * @param uid Account whose unsynced history is read.
      */
     fun pendingHistory(uid: String) = histories.pendingHistory(uid)
     /**
      * Marks uploaded history records as synced on this phone.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param record Record supplied to [markHistorySynced].
+     * @param uid Account whose history record was uploaded.
      */
     fun markHistorySynced(uid: String, record: HistoryRecord) =
         histories.markHistorySynced(uid, record)
@@ -634,16 +595,13 @@ class DeviceStore(
     /**
      * Merges downloaded history with this phone's encrypted copy.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param records Collection of records values to process.
+     * @param uid Account whose local history receives the records.
      */
     fun mergeHistory(uid: String, records: List<HistoryRecord>) =
         histories.mergeHistory(uid, records)
 
     /**
      * Removes this account's saved enrollment and private phone data.
-     *
-     * @param expectedUid Optional expected user ID supplied to [forgetDevice].
      */
     fun forgetDevice(expectedUid: String? = null) {
         vault.update {
@@ -652,7 +610,7 @@ class DeviceStore(
     }
 }
 
-// All signed-in roles: checks security rules.
+// Checks security rules.
 
 // Passwords and PINs get checked through a slow salted verifier, never saved as readable text.
 object SecretVerifier {
@@ -660,41 +618,27 @@ object SecretVerifier {
     private const val PIN_ITERATIONS = 120_000
     /**
      * Creates a salted PIN verifier without storing the PIN itself.
-     *
-     * @param secret Secret supplied to [create].
-     * @return The resulting create string.
      */
     fun create(secret: String): String = encode(secret, PASSWORD_ITERATIONS)
 
     /**
-     * The PIN stays in the Keystore-encrypted phone vault; fewer rounds make local unlock quick.
+     * The PIN stays in the Keystore encrypted phone vault. Fewer rounds make local unlock quick.
      *
-     * @param pin User-entered PIN string.
-     * @return The resulting create PIN string.
+     * @param pin PIN to hash into a verifier.
      */
     fun createPin(pin: String): String = encode(pin, PIN_ITERATIONS)
     /**
      * Creates trigger.
-     *
-     * @param normalized Normalized supplied to [createTrigger].
-     * @return The resulting create trigger string.
      */
     fun createTrigger(normalized: String): String = encode(normalized, PASSWORD_ITERATIONS)
     /**
-     * Detects older PIN records that need stronger hashing after a valid sign-in.
-     *
-     * @param encoded Encoded supplied to [pinNeedsUpgrade].
-     * @return The resulting PIN needs upgrade.
+     * Detects older PIN records that need stronger hashing after a valid sign in.
      */
     fun pinNeedsUpgrade(encoded: String) =
         encoded.substringBefore(':').toIntOrNull()?.let { it > PIN_ITERATIONS } ?: false
 
     /**
      * Formats a PIN or trigger verifier for encrypted storage.
-     *
-     * @param secret Secret supplied to [encode].
-     * @param iterations Iterations supplied to [encode].
-     * @return The resulting encode string.
      */
     private fun encode(secret: String, iterations: Int): String {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
@@ -706,9 +650,7 @@ object SecretVerifier {
     /**
      * Checks entered text against a saved verifier in constant time.
      *
-     * @param secret Secret supplied to [matches].
-     * @param encoded Encoded supplied to [matches].
-     * @return `true` if matches, or `false` otherwise.
+     * @return True when matches.
      */
     fun matches(secret: String, encoded: String): Boolean = runCatching {
         val parts = encoded.split(':')
@@ -724,10 +666,7 @@ object SecretVerifier {
     /**
      * Creates the derive that protects app security.
      *
-     * @param secret Secret supplied to [derive].
-     * @param salt Raw salt byte array.
-     * @param iterations Iterations supplied to [derive].
-     * @return The resulting [ByteArray] instance.
+     * @param salt Salt mixed into the PBKDF2 derivation.
      */
     private fun derive(secret: String, salt: ByteArray, iterations: Int): ByteArray {
         val chars = secret.toCharArray()
@@ -746,22 +685,17 @@ object InputPolicy {
     /**
      * Trims and lowercases a username before the app checks or stores it.
      *
-     * @param value Input value to store, parse, or format.
      * @return The trimmed, lowercase username.
      */
     fun username(value: String) = value.trim().lowercase(Locale.ROOT)
     /**
      * Makes sure the username contains at least one letter.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting username has letter.
      */
     fun usernameHasLetter(value: String) = value.any { it in 'a'..'z' || it in 'A'..'Z' }
     /**
-     * Accepts only a new username with 8–24 letters, numbers, or underscores.
+     * Accepts only a new username with 8 to 24 letters, numbers, or underscores.
      *
-     * @param value Input value to store, parse, or format.
-     * @return True when the normalized username has 8–24 allowed characters and includes a letter.
+     * @return True when the normalized username has 8 to 24 allowed characters and includes a letter.
      */
     fun validUsername(value: String) =
         username(value).matches(Regex("[a-z0-9_]{8,24}")) && usernameHasLetter(value)
@@ -769,8 +703,7 @@ object InputPolicy {
     /**
      * Existing accounts created under the former four-character minimum remain able to sign in.
      *
-     * @param value Input value to store, parse, or format.
-     * @return True when the normalized username has 4–24 allowed characters.
+     * @return True when the normalized username has 4 to 24 allowed characters.
      */
     fun validExistingUsername(value: String) = username(value).matches(Regex("[a-z0-9_]{4,24}"))
     private val emailRegex = Regex("""^[^\s@]+@[^\s@]+\.[^\s@]+$""")
@@ -797,39 +730,24 @@ object InputPolicy {
     }
     /**
      * Keeps passwords between 8 and 24 characters.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting password has valid length.
      */
     fun passwordHasValidLength(value: String) = value.length in 8..24
     /**
      * Makes sure the password contains at least one letter.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting password has letter.
      */
     fun passwordHasLetter(value: String) = value.any(Char::isLetter)
     /**
      * Makes sure the password contains at least one number.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting password has number.
      */
     fun passwordHasNumber(value: String) = value.any(Char::isDigit)
     /**
      * Makes sure the password contains a symbol that is not a space.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting password has special character.
      */
     fun passwordHasSpecialCharacter(value: String) =
         value.any { !it.isLetterOrDigit() && !it.isWhitespace() }
 
     /**
      * Accepts a password only when every length and character rule passes.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting valid password.
      */
     fun validPassword(value: String) = passwordHasValidLength(value) && passwordHasLetter(value) &&
             passwordHasNumber(value) && passwordHasSpecialCharacter(value)
@@ -837,28 +755,19 @@ object InputPolicy {
     /**
      * Stops a password from containing the account username.
      *
-     * @param value Input value to store, parse, or format.
-     * @param accountUsername Account username supplied to [passwordExcludesUsername].
-     * @return `true` if password excludes username, or `false` otherwise.
+     * @return True when password excludes username.
      */
     fun passwordExcludesUsername(value: String, accountUsername: String): Boolean =
         username(accountUsername).let { it.isNotEmpty() && !value.contains(it, ignoreCase = true) }
 
     /**
      * Applies the password rules and also rejects the account username inside it.
-     *
-     * @param value Input value to store, parse, or format.
-     * @param accountUsername Account username supplied to [validAccountPassword].
-     * @return The resulting valid account password.
      */
     fun validAccountPassword(value: String, accountUsername: String) =
         validPassword(value) && passwordExcludesUsername(value, accountUsername)
 
     /**
-     * Accepts only a 4–6 digit private-entry PIN.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting valid PIN.
+     * Accepts only a 4 to 6 digit private entry PIN.
      */
     fun validPin(value: String) = value.matches(Regex("[0-9]{4,6}"))
     /**
@@ -870,18 +779,13 @@ object InputPolicy {
     fun validTrigger(value: String) = value.trim().length in 3..64
     /**
      * Creates the trigger hash that protects app security.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting trigger hash string.
      */
     fun triggerHash(value: String): String = SecretVerifier.createTrigger(normalizeTrigger(value))
 
     /**
      * Checks the entered trigger against the stored verifier, including the legacy digest format.
      *
-     * @param value Input value to store, parse, or format.
-     * @param stored Stored supplied to [matchesTrigger].
-     * @return `true` if matches trigger, or `false` otherwise.
+     * @return True when matches trigger.
      */
     fun matchesTrigger(value: String, stored: String): Boolean {
         if (!validTrigger(value) || stored.isBlank()) return false
@@ -891,17 +795,11 @@ object InputPolicy {
 
     /**
      * Normalizes trigger.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting normalize trigger.
      */
     private fun normalizeTrigger(value: String) = value.lowercase(Locale.ROOT).filterNot(Char::isWhitespace)
 
     /**
      * Hashes the normalized trigger using the legacy SHA-256 format.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting unsalted trigger hash string.
      */
     private fun unsaltedTriggerHash(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(
@@ -911,9 +809,6 @@ object InputPolicy {
 
     /**
      * Creates the legacy trigger hash that protects app security.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting legacy trigger hash string.
      */
     fun legacyTriggerHash(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.trim().lowercase(Locale.ROOT).toByteArray(Charsets.UTF_8))
@@ -922,8 +817,7 @@ object InputPolicy {
     /**
      * Accepts real birth dates from today back to 130 years ago.
      *
-     * @param value Input value to store, parse, or format.
-     * @return `true` if valid date of birth, or `false` otherwise.
+     * @return True when valid date of birth.
      */
     fun validDob(value: String): Boolean = runCatching {
         val date = LocalDate.parse(value)
@@ -935,8 +829,6 @@ object InputPolicy {
 data class GateState(val failures: Int = 0) {
     /**
      * Returns true when the failed-PIN limit has locked private entry.
-     *
-     * @return The resulting [GateState] instance.
      */
     fun failed(): GateState =
         GateState(if (failures in 0..3) failures + 1 else if (failures == 4) 5 else 1)
@@ -949,9 +841,6 @@ object IdlePolicy {
 
     /**
      * Normalizes timeout.
-     *
-     * @param seconds Seconds supplied to [normalizeTimeout].
-     * @return The computed normalize timeout numeric value.
      */
     fun normalizeTimeout(seconds: Int): Int =
         timeoutOptions.last { it <= seconds.coerceIn(DEFAULT_TIMEOUT_SECONDS, MAX_TIMEOUT_SECONDS) }
@@ -975,7 +864,7 @@ object IdlePolicy {
     /**
      * Computes countdown.
      *
-     * @param elapsedMs Duration or timestamp for elapsed, in milliseconds.
+     * @param elapsedMs Time since the last user activity, in milliseconds.
      * @param warningDurationMs Duration or timestamp for warning duration, in milliseconds.
      * @param idleDurationMs Duration or timestamp for idle duration, in milliseconds.
      * @return The computed countdown number, or `null` if unavailable.
@@ -991,7 +880,7 @@ object IdlePolicy {
     }
 }
 
-// All signed-in roles: defines PIN and device-lock entry choices.
+// Defines PIN and device lock entry choices.
 
 enum class SafeEntryMethod {
     APP_PIN, DEVICE_LOCK;
@@ -999,18 +888,12 @@ enum class SafeEntryMethod {
     companion object {
         /**
          * Older enrollments always used a separate app PIN.
-         *
-         * @param value Input value to store, parse, or format.
-         * @return The resulting [SafeEntryMethod] for from stored.
          */
         fun fromStored(value: String): SafeEntryMethod =
             entries.firstOrNull { it.name == value } ?: APP_PIN
 
         /**
          * Recommends an app PIN when another person may know the phone's lock code.
-         *
-         * @param abuserKnowsDevicePin Whether to apply abuser knows device PIN.
-         * @return The resulting recommended.
          */
         fun recommended(abuserKnowsDevicePin: Boolean) =
             if (abuserKnowsDevicePin) APP_PIN else DEVICE_LOCK
@@ -1021,11 +904,11 @@ enum class SafeEntryMethod {
  * A saved app PIN is an optional second route even when device lock stays preferred.
  *
  * @receiver The local device enrollment whose app-PIN configuration is checked.
- * @return `true` if allows app PIN, or `false` otherwise.
+ * @return True when allows app PIN.
  */
 internal fun DeviceEnrollment.allowsAppPin(): Boolean = hasAppPin
 
-// All signed-in roles: defines PIN and device-lock settings.
+// Defines PIN and device lock settings.
 
 data class DeviceEnrollment(
     val uid: String, val triggerHash: String, val role: AccountRole = AccountRole.USER,
@@ -1039,13 +922,12 @@ sealed interface PinResult {
     data class Rejected(val failures: Int) : PinResult
 }
 
-// Device-local choices are isolated by account; never inherit another account's setting.
+// Device-local choices are isolated by account. Never inherit another account's setting.
 internal object ScreenCapturePreferences {
     /**
      * Stores the screen capture preferences.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @return The resulting [SharedPreferences] instance.
+     * @param context Context used to open the capture preferences.
      */
     fun store(context: Context): SharedPreferences =
         context.getSharedPreferences("olive_capture_privacy", Context.MODE_PRIVATE)
@@ -1053,9 +935,9 @@ internal object ScreenCapturePreferences {
     /**
      * Computes enabled.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param uid Firebase UID of the target user account, or null when not provided.
-     * @return `true` if enabled, or `false` otherwise.
+     * @param context Context used to read the capture preference.
+     * @param uid Account whose capture setting is read, or null for the device default.
+     * @return True when enabled.
      */
     fun enabled(context: Context, uid: String?): Boolean =
         if (uid.isNullOrBlank()) context.resources.getBoolean(R.bool.screen_capture_protection_enabled)
@@ -1064,9 +946,9 @@ internal object ScreenCapturePreferences {
     /**
      * Sets enabled.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param uid Firebase UID of the target user account.
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param context Context used to write the capture preference.
+     * @param uid Account whose capture setting is changed.
+     * @param enabled Whether screen capture is blocked for this account.
      */
     fun setEnabled(context: Context, uid: String, enabled: Boolean) {
         require(uid.isNotBlank())
@@ -1074,21 +956,19 @@ internal object ScreenCapturePreferences {
     }
 }
 
-// Persists account-isolated state for the cover applications.
+// Persists account isolated state for the cover applications.
 class CoverStateStore(private val vault: EncryptedVault) {
     /**
      * Restores the saved news feed for the given account.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return List of resulting restore items.
+     * @param uid Account whose saved news is restored.
      */
     fun restore(uid: String): List<NewsArticle> = news(uid)
 
     /**
      * Reads cached news articles from the encrypted local vault.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return List of resulting news items.
+     * @param uid Account whose cached news is read.
      */
     fun news(uid: String): List<NewsArticle> {
         val item = vault.read().optJSONObject("accounts")?.optJSONObject(uid) ?: return emptyList()
@@ -1101,8 +981,7 @@ class CoverStateStore(private val vault: EncryptedVault) {
     /**
      * Saves cached news articles into the encrypted local vault.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param articles Collection of articles values to process.
+     * @param uid Account whose cached news is replaced.
      */
     fun saveNews(uid: String, articles: List<NewsArticle>) {
         vault.update { root ->

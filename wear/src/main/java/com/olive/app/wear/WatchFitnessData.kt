@@ -14,7 +14,7 @@ internal object WatchFitnessData {
     /**
      * Computes preferences.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context that provides the private watch fitness preferences.
      * @return The resulting preferences.
      */
     fun prefs(context: Context) = context.getSharedPreferences("watch_fitness", Context.MODE_PRIVATE)
@@ -22,13 +22,13 @@ internal object WatchFitnessData {
         "heart_rate_latest", "heart_rate_peak", "heart_rate_lowest", "heart_rate_total", "heart_rate_samples",
         "heart_rate_resting_total", "heart_rate_resting_samples", "phone_steps", "phone_date", "step_goal",
         "calorie_goal", "protein_goal", "carbohydrate_goal", "fat_goal", "calories", "protein", "carbohydrates",
-        "fat", "fiber", "sugar", "sodium")
+        "fat")
 
     /**
      * Computes cache.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param uid Firebase UID of the target user account.
+     * @param context Context used to open the per-account preferences file.
+     * @param uid Account UID; it is hashed to form the cache file name.
      * @return The resulting [SharedPreferences] instance.
      */
     private fun cache(context: Context, uid: String): SharedPreferences {
@@ -38,7 +38,7 @@ internal object WatchFitnessData {
     /**
      * Stores the watch fitness data on shared preferences editor.
      *
-     * @param key Lookup key or cryptographic key.
+     * @param key Preference name to write.
      * @param value Input value to store, parse, or format, or null when not provided.
      */
     private fun SharedPreferences.Editor.put(key: String, value: Any?) {
@@ -51,7 +51,7 @@ internal object WatchFitnessData {
     /**
      * Saves the watch fitness data.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read the active account and write its cache.
      */
     private fun save(context: Context) {
         val local = prefs(context)
@@ -62,7 +62,7 @@ internal object WatchFitnessData {
     /**
      * Computes session.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read and update the watch preferences.
      * @param data Data supplied to [session].
      * @return `true` if session, or `false` otherwise.
      */
@@ -95,7 +95,7 @@ internal object WatchFitnessData {
     /**
      * Computes daily.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read and update the daily fitness values.
      * @param data Data supplied to [daily].
      */
     @Synchronized fun daily(context: Context, data: DataMap) {
@@ -109,7 +109,7 @@ internal object WatchFitnessData {
             putLong("phone_updated_at", data.getLong("updatedAt"))
             mapOf("step_goal" to "stepGoal", "calorie_goal" to "calorieGoal", "protein_goal" to "proteinGoal",
                 "carbohydrate_goal" to "carbohydrateGoal", "fat_goal" to "fatGoal").forEach { (key, field) -> putInt(key, data.getInt(field).coerceAtLeast(1)) }
-            listOf("calories", "protein", "carbohydrates", "fat", "fiber", "sugar", "sodium").forEach { key ->
+            listOf("calories", "protein", "carbohydrates", "fat").forEach { key ->
                 putFloat(key, data.getFloat(key).takeIf { it.isFinite() && it >= 0f } ?: 0f)
             }
         }
@@ -120,7 +120,7 @@ internal object WatchFitnessData {
      * Computes accepts.
      *
      * @param local Local supplied to [accepts].
-     * @param timestamp Epoch timestamp in milliseconds.
+     * @param timestamp Event time, in epoch milliseconds, checked against the session and current day.
      * @return The resulting accepts.
      */
     private fun accepts(local: SharedPreferences, timestamp: Long) = local.contains("active_account_id") &&
@@ -130,9 +130,9 @@ internal object WatchFitnessData {
     /**
      * Computes steps.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read and update the step counters.
      * @param raw Raw supplied to [steps].
-     * @param timestamp Epoch timestamp in milliseconds.
+     * @param timestamp Time the step reading was taken, in epoch milliseconds.
      * @param passive Whether to apply passive.
      */
     @Synchronized fun steps(context: Context, raw: Int, timestamp: Long, passive: Boolean) {
@@ -159,16 +159,16 @@ internal object WatchFitnessData {
     /**
      * Computes heart.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read and update the heart-rate summary.
      * @param bpm BPM supplied to [heart].
-     * @param timestamp Epoch timestamp in milliseconds.
+     * @param timestamp Time the heart-rate reading was taken, in epoch milliseconds.
      */
     @Synchronized fun heart(context: Context, bpm: Int, timestamp: Long) {
         val local = prefs(context)
         if (!accepts(local, timestamp) || bpm !in 30..240 || timestamp <= local.getLong("last_heart_at", 0L)) return
-        val current = snapshot(context).heartRateSummary
-        val steps = snapshot(context).watchSteps
-        val summary = current.record(bpm, resting = steps == local.getInt("_heart_steps", -1))
+        val current = snapshot(context)
+        val steps = current.watchSteps
+        val summary = current.heartRateSummary.record(bpm, resting = steps == local.getInt("_heart_steps", -1))
         local.edit(commit = true) {
             putString("heart_rate_date", LocalDate.now().toString()); putInt("heart_rate_latest", bpm)
             putLong("last_heart_at", timestamp); putInt("_heart_steps", steps)
@@ -182,7 +182,7 @@ internal object WatchFitnessData {
     /**
      * Computes snapshot.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read the stored fitness values.
      * @return The resulting [WatchFitnessState] instance.
      */
     fun snapshot(context: Context): WatchFitnessState {
@@ -204,9 +204,7 @@ internal object WatchFitnessData {
             protein = if (phoneToday) local.getFloat("protein", 0f) else 0f, proteinGoal = local.getInt("protein_goal", 120),
             carbohydrates = if (phoneToday) local.getFloat("carbohydrates", 0f) else 0f, carbohydrateGoal = local.getInt("carbohydrate_goal", 250),
             fat = if (phoneToday) local.getFloat("fat", 0f) else 0f, fatGoal = local.getInt("fat_goal", 65),
-            fiber = if (phoneToday) local.getFloat("fiber", 0f) else 0f, sugar = if (phoneToday) local.getFloat("sugar", 0f) else 0f,
-            sodium = if (phoneToday) local.getFloat("sodium", 0f) else 0f,
-            phoneConnected = local.contains("active_account_id"), updatedAt = local.getLong("phone_updated_at", 0),
+            phoneConnected = true, updatedAt = local.getLong("phone_updated_at", 0),
         )
     }
 
@@ -214,7 +212,7 @@ internal object WatchFitnessData {
     /**
      * Refreshes tiles.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to request updates for the watch tiles.
      * @param force Whether to apply force.
      */
     private fun refreshTiles(context: Context, force: Boolean = false) {
@@ -230,7 +228,7 @@ internal object WatchFitnessData {
     /**
      * Publishes the watch fitness data.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to read the stored values and refresh the tiles.
      */
     fun publish(context: Context) {
         refreshTiles(context)

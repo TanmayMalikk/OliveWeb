@@ -58,9 +58,9 @@ class MessageSendWorker(context: Context, parameters: WorkerParameters) :
     private val documents = SafetyDocumentRepository(media = MediaRepository())
 
     /**
-     * Executes the scheduled WorkManager background task and returns the resulting work status.
+     * Drains the queued messages for one conversation and maps the outcome to a WorkManager result.
      *
-     * @return WorkManager [Result] indicating success, retry, or failure.
+     * @return Success when the queue is drained, retry for transient failures, or failure when blocked.
      */
     override suspend fun doWork(): Result {
         val ownerUid = inputData.getString(OWNER_UID) ?: return Result.failure()
@@ -86,10 +86,8 @@ class MessageSendWorker(context: Context, parameters: WorkerParameters) :
     /**
      * Reports message delivery failure.
      *
-     * @param message Chat message or remote payload.
-     * @param failure Exception or failure reason encountered during execution.
-     * @param cause Cause supplied to [reportMessageDeliveryFailure].
-     * @param permanent Whether to apply permanent.
+     * @param message Outgoing message that failed to send.
+     * @param failure Classified delivery failure to report.
      */
     private fun reportMessageDeliveryFailure(
         message: OutgoingMessage,
@@ -106,8 +104,8 @@ class MessageSendWorker(context: Context, parameters: WorkerParameters) :
     /**
      * Computes deliver attachment.
      *
-     * @param message Chat message or remote payload.
-     * @param mediaId Unique identifier of the encrypted media object.
+     * @param message Outgoing message that carries the attachment.
+     * @param mediaId Encrypted media object to deliver.
      */
     private suspend fun deliverAttachment(message: OutgoingMessage, mediaId: String) {
         try {
@@ -140,9 +138,8 @@ class MessageSendWorker(context: Context, parameters: WorkerParameters) :
         /**
          * Computes work name.
          *
-         * @param ownerUid Firebase UID of the resource owner.
-         * @param conversationId Unique identifier of the conversation or support ticket.
-         * @return The resulting work name string.
+         * @param ownerUid Account that owns the queued messages.
+         * @param conversationId Conversation whose drain job is named.
          */
         fun workName(ownerUid: String, conversationId: String): String {
             val digest = MessageDigest.getInstance("SHA-256")
@@ -153,16 +150,15 @@ class MessageSendWorker(context: Context, parameters: WorkerParameters) :
         /**
          * Computes owner tag.
          *
-         * @param ownerUid Firebase UID of the resource owner.
-         * @return The resulting owner tag.
+         * @param ownerUid Account whose queued work is tagged.
          */
         private fun ownerTag(ownerUid: String) = "olive_messages_owner_$ownerUid"
 
         /**
          * Enqueues the message send worker.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param message Chat message or remote payload.
+         * @param context Context used to access WorkManager.
+         * @param message Message to queue for delivery.
          */
         fun enqueue(context: Context, message: OutgoingMessage) {
             WorkManager.getInstance(context).enqueueUniqueWork(
@@ -175,8 +171,8 @@ class MessageSendWorker(context: Context, parameters: WorkerParameters) :
         /**
          * Replaces only this conversation's backed-off drain after an explicit user retry.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param message Chat message or remote payload.
+         * @param context Context used to access WorkManager.
+         * @param message Message whose drain is retried immediately.
          */
         fun retryNow(context: Context, message: OutgoingMessage) {
             WorkManager.getInstance(context).enqueueUniqueWork(
@@ -189,8 +185,7 @@ class MessageSendWorker(context: Context, parameters: WorkerParameters) :
         /**
          * Requests the message send worker.
          *
-         * @param message Chat message or remote payload.
-         * @return The resulting request.
+         * @param message Message that the work request is built for.
          */
         private fun request(message: OutgoingMessage) =
             OneTimeWorkRequestBuilder<MessageSendWorker>()
@@ -214,8 +209,8 @@ class MessageSendWorker(context: Context, parameters: WorkerParameters) :
         /**
          * Enqueues pending.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param ownerUid Firebase UID of the resource owner.
+         * @param context Context used to access the outbox and WorkManager.
+         * @param ownerUid Account whose pending messages are queued.
          */
         fun enqueuePending(context: Context, ownerUid: String) {
             val store = MessageOutboxStore(context)
@@ -227,8 +222,8 @@ class MessageSendWorker(context: Context, parameters: WorkerParameters) :
         /**
          * Cancels owner.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param ownerUid Firebase UID of the resource owner.
+         * @param context Context used to access WorkManager.
+         * @param ownerUid Account whose queued work is cancelled.
          */
         fun cancelOwner(context: Context, ownerUid: String) {
             WorkManager.getInstance(context).cancelAllWorkByTag(ownerTag(ownerUid))
@@ -239,8 +234,7 @@ class MessageSendWorker(context: Context, parameters: WorkerParameters) :
 /**
  * Computes message delivery failure.
  *
- * @param failure Exception or failure reason encountered during execution.
- * @return The resulting [MessageDeliveryFailure] for message delivery failure.
+ * @param failure Exception thrown while delivering the message.
  */
 internal fun messageDeliveryFailure(failure: Throwable): MessageDeliveryFailure = when (failure) {
     is MessageDeliveryRejected -> MessageDeliveryFailure(failure.failureCode, permanent = true)
@@ -263,10 +257,7 @@ internal fun messageDeliveryFailure(failure: Throwable): MessageDeliveryFailure 
  * Computes message delivery log line.
  *
  * @param messageId Unique identifier of the chat message.
- * @param failure Exception or failure reason encountered during execution.
- * @param cause Cause supplied to [messageDeliveryLogLine].
- * @param permanent Whether to apply permanent.
- * @return The resulting message delivery log line.
+ * @param failure Classified failure to record in the log.
  */
 internal fun messageDeliveryLogLine(
     messageId: String,
@@ -279,8 +270,8 @@ internal fun messageDeliveryLogLine(
 /**
  * Checks whether permanent message failure.
  *
- * @param code Verification, invitation, or error code.
- * @return `true` if is permanent message failure, or `false` otherwise.
+ * @param code Firestore error code to classify.
+ * @return True when is permanent message failure.
  */
 internal fun isPermanentMessageFailure(code: FirebaseFirestoreException.Code) =
     isPermanentMessageFailure(code.name)
@@ -288,8 +279,8 @@ internal fun isPermanentMessageFailure(code: FirebaseFirestoreException.Code) =
 /**
  * Checks whether permanent message failure.
  *
- * @param code Verification, invitation, or error code.
- * @return `true` if is permanent message failure, or `false` otherwise.
+ * @param code Error code name to classify.
+ * @return True when is permanent message failure.
  */
 internal fun isPermanentMessageFailure(code: String) = code in setOf(
     "INVALID_ARGUMENT",
@@ -301,7 +292,7 @@ internal fun isPermanentMessageFailure(code: String) = code in setOf(
     "UNIMPLEMENTED",
 )
 
-// All chat roles: models ciphertext-only messages waiting for confirmed Firebase delivery.
+// Models ciphertext-only messages waiting for confirmed Firebase delivery.
 
 enum class MessageDeliveryStatus {
     QUEUED,
@@ -314,8 +305,7 @@ enum class MessageDeliveryStatus {
 /**
  * Checks whether the caller can manually retry message.
  *
- * @param status Status supplied to [canManuallyRetryMessage].
- * @return `true` if can manually retry message, or `false` otherwise.
+ * @return True when can manually retry message.
  */
 internal fun canManuallyRetryMessage(status: MessageDeliveryStatus) =
     status in setOf(MessageDeliveryStatus.QUEUED, MessageDeliveryStatus.FAILED_RETRYABLE)
@@ -323,14 +313,13 @@ internal fun canManuallyRetryMessage(status: MessageDeliveryStatus) =
 /**
  * Checks whether the caller can discard failed message.
  *
- * @param status Status supplied to [canDiscardFailedMessage].
- * @return `true` if can discard failed message, or `false` otherwise.
+ * @return True when can discard failed message.
  */
 internal fun canDiscardFailedMessage(status: MessageDeliveryStatus) =
     status == MessageDeliveryStatus.FAILED_PERMANENT
 
 /**
- * Durable client-side record for one encrypted message.
+ * Durable client side record for one encrypted message.
  *
  * [ciphertext] is produced before persistence. Plaintext and the room key never enter this model,
  * WorkManager input data, or the encrypted outbox file.
@@ -358,7 +347,7 @@ data class OutgoingMessage(
     /**
      * Serializes this outgoing message into a JSON object.
      *
-     * @return JSON representation of this object.
+     * @return Outgoing message encoded as JSON.
      */
     fun toJson(): JSONObject = encodeToJsonObject()
 
@@ -366,8 +355,8 @@ data class OutgoingMessage(
         /**
          * Deserializes a outgoing message from the provided JSON representation.
          *
-         * @param value Input value to store, parse, or format.
-         * @return Parsed instance constructed from the JSON data.
+         * @param value JSON object produced by toJson.
+         * @return Outgoing message restored from JSON.
          */
         fun fromJson(value: JSONObject): OutgoingMessage {
             val message = value.decodeJsonObject<OutgoingMessage>()
@@ -379,8 +368,7 @@ data class OutgoingMessage(
 /**
  * Computes sanitized message body.
  *
- * @param text Text string to display, parse, or send.
- * @return The resulting sanitized message body string.
+ * @param text Raw message text to clean and check.
  */
 internal fun sanitizedMessageBody(text: String): String {
     val body = text.trim().filter { it == '\n' || it == '\t' || it >= ' ' }
@@ -392,13 +380,9 @@ internal fun sanitizedMessageBody(text: String): String {
 /**
  * Prepares outgoing message.
  *
- * @param conversationId Unique identifier of the conversation or support ticket.
- * @param sender Sender supplied to [prepareOutgoingMessage].
- * @param text Text string to display, parse, or send.
- * @param roomKey Room key supplied to [prepareOutgoingMessage].
- * @param id ID supplied to [prepareOutgoingMessage].
- * @param now Current epoch timestamp in milliseconds.
- * @return The resulting prepare outgoing message.
+ * @param conversationId Conversation that receives the message.
+ * @param text Plain message text to encrypt.
+ * @param now Client send time in milliseconds.
  */
 internal fun prepareOutgoingMessage(
     conversationId: String,
@@ -416,7 +400,7 @@ internal fun prepareOutgoingMessage(
     clientSentAt = now,
 )
 
-// All chat roles: defines ciphertext-only records retained for offline chat access.
+// Defines ciphertext-only records retained for offline chat access.
 
 data class EncryptedChatMessage(
     val id: String,
@@ -437,7 +421,6 @@ data class CachedChatAccess(
  * Converts chat conversation into cache JSON.
  *
  * @receiver The conversation from which to derive the stored or displayed data.
- * @return The resulting to cache JSON.
  */
 internal fun ChatConversation.toCacheJson() = JSONObject().apply {
     put("id", id)
@@ -461,8 +444,7 @@ internal fun ChatConversation.toCacheJson() = JSONObject().apply {
 /**
  * Computes conversation from cache JSON.
  *
- * @param value Input value to store, parse, or format.
- * @return The resulting [ChatConversation] for conversation from cache JSON.
+ * @param value Cached conversation JSON to restore.
  */
 internal fun conversationFromCacheJson(value: JSONObject): ChatConversation {
     val participantIds = value.getJSONArray("participantIds").let { array ->
@@ -495,7 +477,6 @@ internal fun conversationFromCacheJson(value: JSONObject): ChatConversation {
  * Converts encrypted chat message into cache JSON.
  *
  * @receiver The encrypted message to serialize for the cache.
- * @return The resulting to cache JSON.
  */
 internal fun EncryptedChatMessage.toCacheJson() = JSONObject().apply {
     put("id", id)
@@ -509,8 +490,7 @@ internal fun EncryptedChatMessage.toCacheJson() = JSONObject().apply {
 /**
  * Computes encrypted message from cache JSON.
  *
- * @param value Input value to store, parse, or format.
- * @return The resulting encrypted message from cache JSON.
+ * @param value Cached encrypted message JSON to restore.
  */
 internal fun encryptedMessageFromCacheJson(value: JSONObject) = EncryptedChatMessage(
     id = value.getString("id"),
@@ -521,7 +501,7 @@ internal fun encryptedMessageFromCacheJson(value: JSONObject) = EncryptedChatMes
     deleted = value.optBoolean("deleted"),
 )
 
-// All chat roles: drains one encrypted conversation queue without allowing overtaking.
+// Drains one encrypted conversation queue without allowing overtaking.
 
 internal enum class MessageDrainOutcome {
     COMPLETE,
@@ -554,9 +534,8 @@ internal class MessageQueueDrainer(
     /**
      * Computes drain.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @return The resulting [MessageDrainOutcome] instance.
+     * @param ownerUid Account whose queued messages are sent.
+     * @param conversationId Conversation whose queued messages are sent in order.
      */
     suspend fun drain(ownerUid: String, conversationId: String): MessageDrainOutcome {
         while (true) {
@@ -609,7 +588,7 @@ internal class MessageQueueDrainer(
     }
 }
 
-// Users and staff: saves support tickets separately from plan consultations.
+// Saves support tickets separately from plan consultations.
 
 internal class SupportRepository(
     private val functions: FirebaseFunctions = FirebaseFunctions.getInstance("northamerica-northeast1"),
@@ -627,8 +606,8 @@ internal class SupportRepository(
     /**
      * Returns true when the user still has a staff request that can be cancelled.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @return `true` if cancel request, or `false` otherwise.
+     * @param conversationId Support ticket whose staff request is cancelled.
+     * @return True when cancel request.
      */
     suspend fun cancelRequest(conversationId: String): StaffSupportTicket =
         updateRequest("stop", conversationId)
@@ -636,8 +615,7 @@ internal class SupportRepository(
     /**
      * Updates one support ticket without replacing its existing chat history.
      *
-     * @param action Action supplied to [updateRequest].
-     * @param conversationId Unique identifier of the conversation or support ticket.
+     * @param conversationId Ticket to update, or an empty string for a new request.
      * @param requestKey Stable request UUID for a newly opened ticket.
      * @return The assigned or waiting support ticket.
      */
@@ -662,7 +640,7 @@ internal class SupportRepository(
     /**
      * Adds an admin to a support ticket that needs escalation.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
+     * @param conversationId Support ticket that needs an admin.
      */
     suspend fun requestAdmin(conversationId: String) {
         functions.callJsonObject("safetySupportAdmin", mapOf("conversationId" to conversationId))
@@ -671,8 +649,7 @@ internal class SupportRepository(
     /**
      * Adds one accepted contact while the server keeps the existing conversation ID and history.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param participantUid Participant user ID supplied to [addParticipant].
+     * @param conversationId Conversation that receives the new participant.
      */
     suspend fun addParticipant(conversationId: String, participantUid: String) {
         callChatAction(
@@ -684,8 +661,7 @@ internal class SupportRepository(
     /**
      * Opens a separate staff ticket containing everyone from the selected personal chat.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @return The resulting request staff for conversation string.
+     * @param conversationId Personal chat to copy into a new staff ticket.
      */
     suspend fun requestStaffForConversation(conversationId: String): String =
         callChatAction("conversationRequestStaff", mapOf("conversationId" to conversationId))
@@ -717,8 +693,7 @@ internal class SupportRepository(
     /**
      * Removes one member after the server confirms the caller owns the group.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param participantUid Participant user ID supplied to [removeParticipant].
+     * @param conversationId Group conversation that the member is removed from.
      */
     suspend fun removeParticipant(conversationId: String, participantUid: String) {
         functions.callJsonObject(
@@ -728,7 +703,7 @@ internal class SupportRepository(
     }
 
     /**
-     * Leaves only the signed-in member from [conversationId]; membership and key cleanup are enforced by the server.
+     * Leaves only the signed in member from [conversationId]. Membership and key cleanup are enforced by the server.
      *
      * @param conversationId Unique identifier of the conversation or group chat to leave.
      */
@@ -739,8 +714,7 @@ internal class SupportRepository(
     /**
      * Closes the support ticket and archives it for every participant.
      *
-     * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param planCompleted Whether to apply plan completed.
+     * @param conversationId Support ticket to close and archive.
      */
     suspend fun close(conversationId: String, planCompleted: Boolean = false) {
         functions.callJsonObject("staffSupportClose", mapOf("conversationId" to conversationId, "planCompleted" to planCompleted))
@@ -765,9 +739,6 @@ data class OutgoingAttachment(
     companion object {
         /**
          * Validates ID.
-         *
-         * @param value Input value to store, parse, or format.
-         * @return The resulting valid ID.
          */
         private fun validId(value: String) =
             value.length <= 160 && value.all { it.isLetterOrDigit() || it == '-' || it == '_' }
@@ -777,9 +748,9 @@ data class OutgoingAttachment(
 /**
  * Only immutable ciphertext already published to the media service can enter the chat outbox.
  *
- * @param document Safety document metadata record.
+ * @param document Safety document to check for chat use.
  * @param ownerUid Firebase UID of the resource owner, or null when not provided.
- * @return `true` if is durable chat attachment, or `false` otherwise.
+ * @return True when is durable chat attachment.
  */
 internal fun isDurableChatAttachment(document: SafetyDocument, ownerUid: String?) =
     ownerUid != null && document.ownerUid == ownerUid && document.objectKey.isNotBlank() &&
@@ -788,9 +759,7 @@ internal fun isDurableChatAttachment(document: SafetyDocument, ownerUid: String?
 /**
  * Uses the locally opened conversation key without touching Firebase while the device is offline.
  *
- * @param activeRoomKey Optional active room key supplied to [outgoingRoomKey].
  * @param loadRoomKey Function used to transform or provide load room key.
- * @return The resulting [SecretKey] for outgoing room key.
  */
 internal suspend fun outgoingRoomKey(
     activeRoomKey: SecretKey?,
@@ -809,9 +778,6 @@ internal class AttachmentDeliveryRejected(
 
 /**
  * Computes attachment key unavailable.
- *
- * @param cause Cause supplied to [attachmentKeyUnavailable].
- * @return The resulting attachment key unavailable.
  */
 internal fun attachmentKeyUnavailable(cause: GeneralSecurityException) =
     AttachmentDeliveryRejected("ATTACHMENT_KEY_UNAVAILABLE", cause)
@@ -824,7 +790,7 @@ internal class OutgoingDeliveryDispatcher(
     /**
      * Computes deliver.
      *
-     * @param message Chat message or remote payload.
+     * @param message Outgoing message to send to Firebase.
      */
     suspend fun deliver(message: OutgoingMessage) {
         val attachment = message.attachment
@@ -842,8 +808,6 @@ internal class OutgoingDeliveryDispatcher(
 class OliveFirebaseMessagingService : FirebaseMessagingService() {
     /**
      * Handles registration completion with the updated Firebase installation identifier.
-     *
-     * @param installationId Installation ID supplied to [onRegistered].
      */
     override fun onRegistered(installationId: String) {
         super.onRegistered(installationId)
@@ -859,7 +823,7 @@ class OliveFirebaseMessagingService : FirebaseMessagingService() {
     /**
      * Processes an incoming Firebase Cloud Messaging data or notification payload.
      *
-     * @param message Chat message or remote payload.
+     * @param message Remote message from Firebase Cloud Messaging.
      */
     override fun onMessageReceived(message: RemoteMessage) {
         if (FirebaseApp.getApps(this).isEmpty()) return
@@ -900,7 +864,7 @@ class OliveFirebaseMessagingService : FirebaseMessagingService() {
     /**
      * Displays call.
      *
-     * @param data Key-value mapping of data entries.
+     * @param data Call notification fields from the FCM payload.
      */
     private fun showCall(data: Map<String, String>) {
         val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: return

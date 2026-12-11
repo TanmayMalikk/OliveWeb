@@ -1,4 +1,4 @@
-// All chat roles: shows conversation members and shared items away from the message timeline.
+// Shows conversation members and shared items away from the message timeline.
 package com.olive.app.ui.users.shared.messaging
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -79,9 +79,6 @@ internal data class SharedChatItem(
 
 /**
  * Reads only the structured share messages so ordinary chat text stays out of the shared-items list.
- *
- * @param messages Collection of messages values to process.
- * @return List of resulting shared chat items items.
  */
 internal fun sharedChatItems(messages: List<ChatMessage>): List<SharedChatItem> = messages
     .asSequence()
@@ -109,9 +106,8 @@ internal fun sharedChatItems(messages: List<ChatMessage>): List<SharedChatItem> 
  * Displays the chat info dialog overlay.
  *
  * @param session Shared session view model owning application state and actions.
- * @param currentUid Current user ID supplied to [ChatInfoDialog].
- * @param onClose Callback invoked when close changes or occurs.
- * @param onOpenMedia Callback invoked when open media changes or occurs.
+ * @param onClose Called when the screen or overlay is closed.
+ * @param onOpenMedia Called when open media is triggered.
  */
 @Composable
 internal fun ChatInfoDialog(

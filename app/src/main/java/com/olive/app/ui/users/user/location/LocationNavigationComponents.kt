@@ -1,4 +1,4 @@
-// Safe-app users: provides full-screen route guidance and location-sharing dialogs.
+// Provides full screen route guidance and location-sharing dialogs.
 package com.olive.app.ui.users.user.location
 
 import androidx.compose.foundation.BorderStroke
@@ -105,21 +105,12 @@ import kotlin.math.ceil
 /**
  * Expands the same map for browsing or route guidance.
  *
- * @param points Collection of points values to process.
- * @param ownPoint Optional own point supplied to [FullScreenLocationMap].
- * @param route Optional route supplied to [FullScreenLocationMap].
- * @param destinationName Destination name supplied to [FullScreenLocationMap].
- * @param routeWorking Whether to apply route working.
- * @param routeError Optional route error supplied to [FullScreenLocationMap].
- * @param navigating Whether to apply navigating.
  * @param showOwnPointInBlue Whether to show own point in blue.
- * @param onExitFullScreen Callback invoked when exit full screen changes or occurs.
- * @param onStopNavigation Callback invoked when stop navigation changes or occurs.
- * @param supportServices Collection of support services values to process.
- * @param onSupportSelected Callback invoked when support selected changes or occurs.
- * @param onViewportCenterChanged Callback invoked when viewport center changed changes or occurs.
- * @param onLoadMoreSupport Callback invoked when load more support changes or occurs.
- * @param loadingMoreSupport Whether to apply loading more support.
+ * @param onExitFullScreen Called when the user leaves full screen mode.
+ * @param onStopNavigation Called when the user stops route guidance.
+ * @param onSupportSelected Called when the user selects a support place on the map.
+ * @param onViewportCenterChanged Called when the visible map center moves.
+ * @param onLoadMoreSupport Called when the user asks for more support places.
  * @param headingUp Whether the map rotates to keep the current heading at the top.
  * @param headingDegrees The current heading in degrees.
  * @param headingState The observable heading used to update the map.
@@ -585,9 +576,6 @@ private fun maneuverIconFor(instruction: String?): ImageVector {
 
 /**
  * Formats route length as metres or kilometres for the navigation summary.
- *
- * @param meters Meters supplied to [formatRouteDistance].
- * @return The resulting format route distance string.
  */
 internal fun formatRouteDistance(meters: Double): String =
     if (meters < 1_000) "${meters.toInt()} m"
@@ -595,9 +583,6 @@ internal fun formatRouteDistance(meters: Double): String =
 
 /**
  * Rounds the remaining route time up to a whole number of minutes.
- *
- * @param seconds Seconds supplied to [formatRouteDuration].
- * @return The resulting format route duration string.
  */
 internal fun formatRouteDuration(seconds: Double): String =
     "${ceil(seconds / 60.0).toInt().coerceAtLeast(1)} min"
@@ -606,7 +591,7 @@ internal fun formatRouteDuration(seconds: Double): String =
  * Lets a user choose how long trusted contacts may see their live location.
  *
  * @param onDismiss Callback invoked when the dialog or sheet is dismissed.
- * @param onSelected Callback invoked when selected changes or occurs.
+ * @param onSelected Called with the chosen sharing duration in milliseconds.
  */
 @Composable
 internal fun ShareDurationDialog(onDismiss: () -> Unit, onSelected: (Long) -> Unit) =
@@ -691,8 +676,7 @@ internal fun ShareDurationDialog(onDismiss: () -> Unit, inWindow: Boolean, onSel
 /**
  * Formats a location-sharing expiry time using the phone's time style.
  *
- * @param timestamp Epoch timestamp in milliseconds.
- * @return The resulting format share time string.
+ * @param timestamp Expiry time to format, as epoch milliseconds.
  */
 @Composable
 internal fun formatShareTime(timestamp: Long): String {

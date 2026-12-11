@@ -1,4 +1,4 @@
-// Staff: shows assigned users and support tickets.
+// Shows assigned users and support tickets.
 package com.olive.app.ui.users.staff
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -89,10 +89,10 @@ internal fun StaffPortal(session: SessionViewModel) {
  * Draws the staff workspace navigation and selected section.
  *
  * @param session Shared session view model owning application state and actions.
- * @param onSettings Callback invoked when settings changes or occurs.
- * @param onSafetyPlans Callback invoked when safety plans changes or occurs.
- * @param onMessages Callback invoked when messages changes or occurs.
- * @param onMap Callback invoked when map changes or occurs.
+ * @param onSettings Called when the user opens staff settings.
+ * @param onSafetyPlans Called when the user opens the safety plans section.
+ * @param onMessages Called when the user opens the messages section.
+ * @param onMap Called when the user opens the map section.
  */
 @Composable
 private fun StaffDashboard(
@@ -161,7 +161,7 @@ private fun StaffDashboard(
 }
 
 /**
- * Staff: shows safety-plan consultation requests to staff. Lists the plan-consult tickets assigned to this staff member.
+ * Shows safety plan consultation requests to staff. Lists the plan consult tickets assigned to this staff member.
  *
  * @param session Shared session view model owning application state and actions.
  * @param onBack Callback invoked when the user navigates back.
@@ -219,7 +219,7 @@ internal fun SafetyConsultations(session: SessionViewModel, onBack: () -> Unit) 
         }
         return
     }
-    // Load once on entry; account invalidations refresh the encrypted consultation index afterward.
+    // Load once on entry. Account invalidations refresh the encrypted consultation index afterward.
     LaunchedEffect(Unit) {
         controller.observeAccess()
         controller.refreshConsultations(force = false)
@@ -285,12 +285,11 @@ internal fun SafetyConsultations(session: SessionViewModel, onBack: () -> Unit) 
 /**
  * Staff and admins use the same collapsible consultation list so shared plan work looks consistent.
  *
- * @param title Primary display title text.
- * @param consultations Collection of consultations values to process.
+ * @param title Heading shown above the consultation group.
  * @param expanded Whether the expandable section is currently open.
- * @param onExpandedChange Callback invoked when expanded change changes or occurs.
+ * @param onExpandedChange Called with the new expanded state when the group is toggled.
  * @param showStaffName Whether to show staff name.
- * @param onSelected Callback invoked when selected changes or occurs.
+ * @param onSelected Called when a consultation in this group is selected.
  */
 @Composable
 private fun ConsultationGroup(

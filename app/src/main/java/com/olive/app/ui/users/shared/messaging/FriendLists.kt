@@ -1,4 +1,4 @@
-// User and safe-contact accounts: shows friend search results, requests, and saved friends.
+// User and safe contact accounts, shows friend search results, requests, and saved friends.
 package com.olive.app.ui.users.shared.messaging
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -67,13 +67,10 @@ import kotlinx.coroutines.launch
  *
  * @receiver The lazy list scope that receives the item definitions.
  * @param session Shared session view model owning application state and actions.
- * @param pendingExpanded Whether to apply pending expanded.
- * @param onPendingExpandedChange Callback invoked when pending expanded change changes or occurs.
- * @param outgoingExpanded Whether to apply outgoing expanded.
- * @param onOutgoingExpandedChange Callback invoked when outgoing expanded change changes or occurs.
- * @param friendsExpanded Whether to apply friends expanded.
- * @param onFriendsExpandedChange Callback invoked when friends expanded change changes or occurs.
- * @param onNoteTargets Callback invoked when note targets changes or occurs.
+ * @param onPendingExpandedChange Called when pending expanded change is triggered.
+ * @param onOutgoingExpandedChange Called when outgoing expanded change is triggered.
+ * @param onFriendsExpandedChange Called when friends expanded change is triggered.
+ * @param onNoteTargets Called when note targets is triggered.
  */
 internal fun LazyListScope.friendLists(
     session: SessionViewModel,
@@ -202,7 +199,6 @@ internal fun LazyListScope.friendLists(
  *
  * @receiver The lazy list item scope that renders this row.
  * @param session Shared session view model owning application state and actions.
- * @param request Request supplied to [IncomingRequestRow].
  */
 @Composable
 private fun LazyItemScope.IncomingRequestRow(session: SessionViewModel, request: FriendRequest) {
@@ -233,7 +229,6 @@ private fun LazyItemScope.IncomingRequestRow(session: SessionViewModel, request:
  *
  * @receiver The lazy list item scope that renders this row.
  * @param session Shared session view model owning application state and actions.
- * @param request Request supplied to [OutgoingRequestRow].
  */
 @Composable
 private fun LazyItemScope.OutgoingRequestRow(session: SessionViewModel, request: FriendRequest) {
@@ -267,7 +262,7 @@ private fun LazyItemScope.OutgoingRequestRow(session: SessionViewModel, request:
  * @receiver The lazy list item scope that renders this row.
  * @param session Shared session view model owning application state and actions.
  * @param friend Friend relationship record.
- * @param onNoteTargets Callback invoked when note targets changes or occurs.
+ * @param onNoteTargets Called when note targets is triggered.
  */
 @Composable
 private fun LazyItemScope.FriendRow(
@@ -290,17 +285,14 @@ private fun LazyItemScope.FriendRow(
     }
 }
 
-// All safe-app roles: shows messages, attachments, and chat actions.
+// All safe app roles, shows messages, attachments, and chat actions.
 
 
 /**
  * Shows text or the correct viewer button for one chat message.
  *
- * @param chat Chat supplied to [ChatMessageBody].
  * @param session Shared session view model owning application state and actions.
- * @param mine Whether to apply mine.
- * @param sender Sender supplied to [ChatMessageBody].
- * @param onOpenMedia Callback invoked when open media changes or occurs.
+ * @param onOpenMedia Called when open media is triggered.
  */
 @Composable
 internal fun ChatMessageBody(
@@ -373,7 +365,7 @@ internal fun ChatMessageBody(
         }
         return
     }
-    // An unsent safety-plan card can still be removed before it reaches the chat.
+    // An unsent safety plan card can still be removed before it reaches the chat.
     if (!chat.unsent && parts.firstOrNull() == "SHARED_SAFETY_PLAN") {
         val dark = LocalOliveDark.current
         Surface(
@@ -448,12 +440,9 @@ internal fun ChatMessageBody(
 /**
  * Shared safe app conversation screen shows this shared media message view so the user can view its details and use its actions.
  *
- * @param id ID supplied to [SharedMediaMessage].
- * @param name Field, key, or display name.
+ * @param name Display name of the shared media file.
  * @param session Shared session view model owning application state and actions.
- * @param mine Whether to apply mine.
- * @param onOpen Callback invoked when open changes or occurs.
- * @param sender Optional sender supplied to [SharedMediaMessage].
+ * @param onOpen Called when the user opens the shared media.
  * @param onLightSurface Whether to use styling intended for a light background.
  */
 @Composable
@@ -588,7 +577,7 @@ internal fun SharedMediaMessage(
  * Checks whether the caller can manage shared media offline copy.
  *
  * @param role Account role determining workspace permissions.
- * @return `true` if can manage shared media offline copy, or `false` otherwise.
+ * @return True when can manage shared media offline copy.
  */
 internal fun canManageSharedMediaOfflineCopy(role: AccountRole) =
     role == AccountRole.USER || role == AccountRole.SAFE_CONTACT
@@ -596,7 +585,7 @@ internal fun canManageSharedMediaOfflineCopy(role: AccountRole) =
 /**
  * Shows the controls for sharing an invite and connecting with an existing code.
  *
- * @param session The signed-in session that creates and claims invites.
+ * @param session The signed in session that creates and claims invites.
  * @param unreadOnly Optional unread-only filter state to render alongside the invite button.
  * @param onUnreadOnlyChange Optional callback invoked when the unread-only filter is toggled.
  * @param modifier Compose modifier applied to the root layout.

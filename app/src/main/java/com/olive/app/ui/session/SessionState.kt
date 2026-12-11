@@ -100,7 +100,7 @@ internal data class SessionDashboardState(
     val coverDataVersion: Int = 0,
 )
 
-// Preserve synchronous controller reads while exposing read-only StateFlows to new UI consumers.
+// Preserve synchronous controller reads while exposing read only StateFlows to new UI consumers.
 internal class SessionState(private val canEnterSafe: () -> Boolean) {
     private val navigationFlow = MutableStateFlow(SessionNavigationState())
     val navigationState = navigationFlow.asStateFlow()
@@ -109,7 +109,7 @@ internal class SessionState(private val canEnterSafe: () -> Boolean) {
     /**
      * Updates navigation.
      *
-     * @param transform Function used to transform or provide transform.
+     * @param transform Function that computes the new navigation state.
      */
     private fun updateNavigation(transform: (SessionNavigationState) -> SessionNavigationState) {
         navigationSnapshot = navigationFlow.updateAndGet(transform)
@@ -173,7 +173,7 @@ internal class SessionState(private val canEnterSafe: () -> Boolean) {
     /**
      * Updates account.
      *
-     * @param transform Function used to transform or provide transform.
+     * @param transform Function that computes the new account state.
      */
     private fun updateAccount(transform: (SessionAccountState) -> SessionAccountState) {
         accountSnapshot = accountFlow.updateAndGet(transform)
@@ -219,14 +219,14 @@ internal class SessionState(private val canEnterSafe: () -> Boolean) {
         get() = accountSnapshot.inputErrorVersion
 
     /**
-     * Advances the input error counter so repeated invalid submissions re-trigger field feedback.
+     * Advances the input error counter so repeated invalid submissions retrigger field feedback.
      */
     fun recordInputError() = updateAccount { it.copy(inputErrorVersion = it.inputErrorVersion + 1) }
 
     /**
      * Sets [message] and increments [inputErrorVersion] atomically when an input attempt fails.
      *
-     * @param text User-facing error message to announce and display.
+     * @param text User facing error message to announce and display.
      */
     fun failInput(text: String) =
         updateAccount { it.copy(message = text, inputErrorVersion = it.inputErrorVersion + 1) }
@@ -247,7 +247,7 @@ internal class SessionState(private val canEnterSafe: () -> Boolean) {
     /**
      * Updates activity.
      *
-     * @param transform Function used to transform or provide transform.
+     * @param transform Function that computes the new activity state.
      */
     private fun updateActivity(transform: (SessionActivityState) -> SessionActivityState) {
         activitySnapshot = activityFlow.updateAndGet(transform)
@@ -285,7 +285,7 @@ internal class SessionState(private val canEnterSafe: () -> Boolean) {
     /**
      * Updates messaging.
      *
-     * @param transform Function used to transform or provide transform.
+     * @param transform Function that computes the new messaging state.
      */
     private fun updateMessaging(transform: (SessionMessagingState) -> SessionMessagingState) {
         messagingSnapshot = messagingFlow.updateAndGet(transform)
@@ -344,7 +344,7 @@ internal class SessionState(private val canEnterSafe: () -> Boolean) {
     /**
      * Updates dashboard.
      *
-     * @param transform Function used to transform or provide transform.
+     * @param transform Function that computes the new dashboard state.
      */
     private fun updateDashboard(transform: (SessionDashboardState) -> SessionDashboardState) {
         dashboardSnapshot = dashboardFlow.updateAndGet(transform)
@@ -357,8 +357,7 @@ internal class SessionState(private val canEnterSafe: () -> Boolean) {
     /**
      * Sets admin summary.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param counts Counts supplied to [setAdminSummary].
+     * @param ownerUid UID of the account that owns the admin summary.
      */
     fun setAdminSummary(ownerUid: String, counts: AccountCounts) =
         updateDashboard { it.copy(adminSummaryOwner = ownerUid, adminCounts = counts) }
@@ -374,8 +373,6 @@ internal class SessionState(private val canEnterSafe: () -> Boolean) {
 
     /**
      * Clears messaging.
-     *
-     * @param clearRows Whether to apply clear rows.
      */
     fun clearMessaging(clearRows: Boolean) = updateMessaging { state ->
         val closed = state.copy(

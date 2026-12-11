@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/15</span>
+                <span class='fraction'>15/15</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/17</span>
+                <span class='fraction'>17/17</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/3</span>
+                <span class='fraction'>3/3</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/15</span>
+                <span class='fraction'>15/15</span>
             </div>
         
             
@@ -72,7 +72,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line low'></div>
+    <div class='status-line high'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -124,39 +124,39 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -167,39 +167,39 @@ import express from "express";
 import { readFile } from "node:fs/promises";
 import { renderPageHtml } from "./pageSecurity.mjs";
 import { createServerApp } from "./httpApp.mjs";
-const app = <span class="cstat-no" title="statement not covered" >createServerApp();</span>
-const dist = <span class="cstat-no" title="statement not covered" >resolve(import.meta.dirname, "../dist");</span>
-const template = <span class="cstat-no" title="statement not covered" >await readFile(resolve(dist, "index.html"), "utf8");</span>
-<span class="cstat-no" title="statement not covered" >app.use(</span>
+const app = createServerApp();
+const dist = resolve(import.meta.dirname, "../dist");
+const template = await readFile(resolve(dist, "index.html"), "utf8");
+app.use(
   express.static(dist, {
     index: false,
     maxAge: "1h",
-<span class="fstat-no" title="function not covered" >    setHeaders(</span>res, path) {
-<span class="cstat-no" title="statement not covered" >      if (/[/\\]assets[/\\]/i.test(path)) {</span>
-<span class="cstat-no" title="statement not covered" >        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");</span>
-      } else <span class="cstat-no" title="statement not covered" >if (path.endsWith("android-download-qr.svg")) {</span>
-<span class="cstat-no" title="statement not covered" >        res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");</span>
+    setHeaders(res, path) {
+      if (/[/\\]assets[/\\]/i.test(path)) {
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      } else if (path.endsWith("android-download-qr.svg")) {
+        res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
       }
     },
   }),
 );
 // Browser pages such as /get and /admin are handled by React after index.html loads.
 // Use plain middleware here so Hostinger does not need to interpret an Express wildcard route.
-<span class="cstat-no" title="statement not covered" >app.use(<span class="fstat-no" title="function not covered" >(r</span>eq, res, next) =&gt; {</span>
-<span class="cstat-no" title="statement not covered" >  if (</span>
+app.use((req, res, next) =&gt; {
+  if (
     (req.method !== "GET" &amp;&amp; req.method !== "HEAD") ||
     req.path.startsWith("/api/")
   ) {
-<span class="cstat-no" title="statement not covered" >    return next();</span>
+    return next();
   }
-<span class="cstat-no" title="statement not covered" >  res.setHeader("Cache-Control", "no-store");</span>
-<span class="cstat-no" title="statement not covered" >  return res.type("html").send(renderPageHtml(template, res.locals.publicAdNonce));</span>
+  res.setHeader("Cache-Control", "no-store");
+  return res.type("html").send(renderPageHtml(template, res.locals.publicAdNonce));
 });
-<span class="cstat-no" title="statement not covered" >app.listen(</span>
+app.listen(
   Number(process.env.PORT ?? 4173),
   process.env.HOST ?? "0.0.0.0",
-<span class="fstat-no" title="function not covered" >  ()</span> =&gt;
-<span class="cstat-no" title="statement not covered" >    console.log(</span>
+  () =&gt;
+    console.log(
       `Olive Branch → http://${process.env.HOST ?? "0.0.0.0"}:${process.env.PORT ?? 4173}`,
     ),
 );
@@ -209,8 +209,8 @@ const template = <span class="cstat-no" title="statement not covered" >await rea
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T02:20:01.560Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-10T22:35:18.458Z
             </div>
         <script src="../prettify.js"></script>
         <script>

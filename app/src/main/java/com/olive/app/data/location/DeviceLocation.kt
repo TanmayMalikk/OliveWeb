@@ -1,7 +1,7 @@
 //suppressing SameParameterValue since 'value' in buildconfig is always MAPBOX_ACCESS_TOKEN which is dynamic
 // Const val will not work since value is not known at compile time.
 @file:Suppress("SameParameterValue")
-// Users and approved supporters: reads the device position for safe-app maps.
+// Users and approved supporters, reads the device position for safe app maps.
 package com.olive.app.data.location
 
 import android.Manifest
@@ -74,16 +74,14 @@ internal class DeviceLocationUpdates internal constructor(
     }
 }
 
-// Safe App and cover features: provides private one-off or continuous device GPS readings.
+// Safe App and cover features, provides private one-off or continuous device GPS readings.
 internal object DeviceLocation {
     /**
-     * Uses the same high-accuracy GPS source for safe-app maps and private fitness routes.
+     * Uses the same high-accuracy GPS source for safe app maps and private fitness routes.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used for permission checks and the fused location provider.
      * @param intervalMillis Minimum update interval in milliseconds.
-     * @param minimumDistanceMeters Minimum distance meters supplied to [startUpdates].
-     * @param onLocation Callback invoked when location changes or occurs.
-     * @return The resulting [DeviceLocationUpdates], or `null` if unavailable.
+     * @param onLocation Called when location is triggered.
      */
     @RequiresPermission(anyOf = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION])
     fun startUpdates(
@@ -109,7 +107,7 @@ internal object DeviceLocation {
             /**
              * Converts the newest Android location into the app's map format.
              *
-             * @param result Result payload delivered to the callback.
+             * @param result Location batch delivered by the fused provider.
              */
             override fun onLocationResult(result: LocationResult) {
                 result.locations.forEach { location ->
@@ -142,8 +140,7 @@ internal object DeviceLocation {
     /**
      * Reads coordinates from the best available device location.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @return The resulting [DeviceCoordinates], or `null` if unavailable.
+     * @param context Context used for permission checks and location services.
      */
     suspend fun currentCoordinates(context: Context): DeviceCoordinates? {
         if (ContextCompat.checkSelfPermission(
@@ -187,9 +184,7 @@ internal object DeviceLocation {
     /**
      * Geocodes a typed address into map coordinates.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param address Address supplied to [coordinatesForAddress].
-     * @return The resulting [Pair], or `null` if unavailable.
+     * @param context Context used to create the platform Geocoder.
      */
     suspend fun coordinatesForAddress(
         context: Context,
@@ -211,8 +206,7 @@ internal object DeviceLocation {
     /**
      * Reads the phone location and converts it into the account's general address.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @return The resulting [DeliveryAddress], or `null` if unavailable.
+     * @param context Context used for permission checks, location services, and geocoding.
      */
     suspend fun address(context: Context): DeliveryAddress? {
         if (ContextCompat.checkSelfPermission(
@@ -242,9 +236,6 @@ internal object DeviceLocation {
 
     /**
      * Rejects an old cached GPS point when a fresh location is required.
-     *
-     * @param manager Manager supplied to [recent].
-     * @return The resulting [Location], or `null` if unavailable.
      */
     @RequiresPermission(anyOf = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION])
     private fun recent(manager: LocationManager): Location? {
@@ -261,8 +252,7 @@ internal object DeviceLocation {
     /**
      * Requests a fresh location from Google Play services.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @return The resulting [Location], or `null` if unavailable.
+     * @param context Context used to reach the fused location provider.
      */
     @RequiresPermission(anyOf = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION])
     private suspend fun fusedCurrent(context: Context): Location? {
@@ -275,7 +265,7 @@ internal object DeviceLocation {
                 .getCurrentLocation(request, cancellation.token).await()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) { // A location fix is optional; callers handle null by retaining the last known location or showing unavailable.
+        } catch (_: Exception) { // A location fix is optional. Callers handle null by retaining the last known location or showing unavailable.
             null
         } finally {
             cancellation.cancel()
@@ -285,9 +275,7 @@ internal object DeviceLocation {
     /**
      * Requests the best available current device location.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param manager Manager supplied to [current].
-     * @return The resulting [Location], or `null` if unavailable.
+     * @param context Context used to find the main-thread executor for the location callback.
      */
     @RequiresPermission(anyOf = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION])
     private suspend fun current(context: Context, manager: LocationManager): Location? =
@@ -315,9 +303,7 @@ internal object DeviceLocation {
     /**
      * Builds the reverse-geocoding request that turns coordinates into an address.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param location Location supplied to [geocode].
-     * @return The resulting [Address], or `null` if unavailable.
+     * @param context Context used to create the Geocoder for the device locale.
      */
     private suspend fun geocode(context: Context, location: Location): Address? {
         val geocoder = Geocoder(context, Locale.getDefault())
@@ -330,18 +316,14 @@ internal object DeviceLocation {
                     // Runs the geocode callback when location sharing finishes that step.
                     object : Geocoder.GeocodeListener {
                         /**
-                         * Runs the geocode callback when location sharing finishes that step.
-                         *
-                         * @param addresses Collection of addresses values to process.
+                         * Resumes the reverse geocode with the first address Android returns.
                          */
                         override fun onGeocode(addresses: MutableList<Address>) {
                             if (continuation.isActive) continuation.resume(addresses.firstOrNull())
                         }
 
                         /**
-                         * Returns a readable location error when the device request fails.
-                         *
-                         * @param errorMessage Optional error message supplied to [onError].
+                         * Resumes the reverse geocode with null when Android reports an error.
                          */
                         override fun onError(errorMessage: String?) {
                             if (continuation.isActive) continuation.resume(null)
@@ -354,9 +336,7 @@ internal object DeviceLocation {
     /**
      * Builds the address search request that returns map coordinates.
      *
-     * @param geocoder Geocoder supplied to [forwardGeocode].
-     * @param query Search query string entered by the user.
-     * @return The resulting [Address], or `null` if unavailable.
+     * @param query Address or place text to convert into a location.
      */
     private suspend fun forwardGeocode(geocoder: Geocoder, query: String): Address? =
         // Skip the next action unless the Android version is at least 33.
@@ -364,18 +344,14 @@ internal object DeviceLocation {
             runCatching {
                 geocoder.getFromLocationName(query, 1, object : Geocoder.GeocodeListener {
                     /**
-                     * Runs the geocode callback when location sharing finishes that step.
-                     *
-                     * @param addresses Collection of addresses values to process.
+                     * Resumes the forward geocode with the first matching address.
                      */
                     override fun onGeocode(addresses: MutableList<Address>) {
                         if (continuation.isActive) continuation.resume(addresses.firstOrNull())
                     }
 
                     /**
-                     * Returns a readable location error when the device request fails.
-                     *
-                     * @param errorMessage Optional error message supplied to [onError].
+                     * Resumes the forward geocode with null when Android reports an error.
                      */
                     override fun onError(errorMessage: String?) {
                         if (continuation.isActive) continuation.resume(null)
@@ -387,28 +363,22 @@ internal object DeviceLocation {
     /**
      * Gives location sharing the legacy forward geocode it needs.
      *
-     * @param geocoder Geocoder supplied to [legacyForwardGeocode].
-     * @param query Search query string entered by the user.
-     * @return The resulting [Address], or `null` if unavailable.
+     * @param query Address or place text to look up with the blocking Geocoder call.
      */
     @Suppress("DEPRECATION")
     private suspend fun legacyForwardGeocode(geocoder: Geocoder, query: String): Address? =
         withContext(Dispatchers.IO) {
-            // Android 9–12 expose only this blocking overload, so it must run away from the UI thread.
+            // Android 9 to 12 expose only this blocking overload, so it must run away from the UI thread.
             runCatching { geocoder.getFromLocationName(query, 1)?.firstOrNull() }.getOrNull()
         }
 
     /**
      * Uses Android's older geocoder callback on devices below Android 13.
-     *
-     * @param geocoder Geocoder supplied to [legacyReverseGeocode].
-     * @param location Location supplied to [legacyReverseGeocode].
-     * @return The resulting [Address], or `null` if unavailable.
      */
     @Suppress("DEPRECATION")
     private suspend fun legacyReverseGeocode(geocoder: Geocoder, location: Location): Address? =
         withContext(Dispatchers.IO) {
-            // Android 9–12 expose only this blocking overload, so it must run away from the UI thread.
+            // Android 9 to 12 expose only this blocking overload, so it must run away from the UI thread.
             runCatching {
                 geocoder.getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull()
             }.getOrNull()
@@ -417,7 +387,7 @@ internal object DeviceLocation {
     private const val MAX_CACHED_LOCATION_AGE_MS = 5 * 60 * 1_000L
 }
 
-// Safe contacts: gets traffic-aware routes to a user and tracks route progress.
+// Gets traffic-aware routes to a user and tracks route progress.
 
 data class RouteCoordinate(val latitude: Double, val longitude: Double)
 
@@ -437,10 +407,6 @@ data class LocationRoute(
 ) {
     /**
      * Finds the next turn after the route point closest to the user's location.
-     *
-     * @param latitude Latitude supplied to [nextDirection].
-     * @param longitude Longitude supplied to [nextDirection].
-     * @return The resulting [RouteDirection], or `null` if unavailable.
      */
     fun nextDirection(latitude: Double, longitude: Double): RouteDirection? {
         val currentIndex = nearestCoordinateIndex(latitude, longitude)
@@ -449,10 +415,6 @@ data class LocationRoute(
 
     /**
      * Estimates the distance and time left from the nearest route point.
-     *
-     * @param latitude Latitude supplied to [progress].
-     * @param longitude Longitude supplied to [progress].
-     * @return The resulting [RouteProgress] instance.
      */
     fun progress(latitude: Double, longitude: Double): RouteProgress {
         val index = nearestCoordinateIndex(latitude, longitude)
@@ -468,10 +430,6 @@ data class LocationRoute(
 
     /**
      * Finds which route point is closest to the supplied latitude and longitude.
-     *
-     * @param latitude Latitude supplied to [nearestCoordinateIndex].
-     * @param longitude Longitude supplied to [nearestCoordinateIndex].
-     * @return The computed nearest coordinate index numeric value.
      */
     private fun nearestCoordinateIndex(latitude: Double, longitude: Double): Int =
         coordinates.indices.minByOrNull { index ->
@@ -492,12 +450,6 @@ internal object MapboxDirectionsClient {
 
     /**
      * Requests a driving route and converts the response into map points and directions.
-     *
-     * @param startLatitude Start latitude supplied to [drivingRoute].
-     * @param startLongitude Start longitude supplied to [drivingRoute].
-     * @param endLatitude End latitude supplied to [drivingRoute].
-     * @param endLongitude End longitude supplied to [drivingRoute].
-     * @return The resulting [LocationRoute], or `null` if unavailable.
      */
     suspend fun drivingRoute(
         startLatitude: Double,
@@ -554,8 +506,7 @@ internal object MapboxDirectionsClient {
     /**
      * Reads the shortest valid route from the Mapbox response.
      *
-     * @param json JSON object containing serialized fields.
-     * @return The resulting [LocationRoute], or `null` if unavailable.
+     * @param json Mapbox directions response body to parse.
      */
     internal fun parseResponse(json: String): LocationRoute? {
         val root = JSONObject(json)
@@ -577,9 +528,6 @@ internal object MapboxDirectionsClient {
 
     /**
      * Converts GeoJSON longitude-latitude pairs into the app's route points.
-     *
-     * @param rows Rows supplied to [parseCoordinates].
-     * @return The resulting parse coordinates.
      */
     private fun parseCoordinates(rows: JSONArray) = buildList {
         for (index in 0 until rows.length()) {
@@ -593,10 +541,6 @@ internal object MapboxDirectionsClient {
 
     /**
      * Matches each written turn instruction to its nearest route point.
-     *
-     * @param legs Optional legs supplied to [parseDirections].
-     * @param routeCoordinates Collection of route coordinates values to process.
-     * @return The resulting parse directions.
      */
     private fun parseDirections(
         legs: JSONArray?,
@@ -623,20 +567,12 @@ internal object MapboxDirectionsClient {
 
     /**
      * Escapes the API token before placing it in the request URL.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting encode.
      */
     private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name())
 }
 
 /**
  * Calculates how far a location is from the nearest part of a route.
- *
- * @param latitude Latitude supplied to [distanceFromRouteMeters].
- * @param longitude Longitude supplied to [distanceFromRouteMeters].
- * @param route Route supplied to [distanceFromRouteMeters].
- * @return The computed distance from route meters numeric value.
  */
 internal fun distanceFromRouteMeters(
     latitude: Double,
@@ -647,9 +583,6 @@ internal fun distanceFromRouteMeters(
     val originLatitudeRadians = Math.toRadians(latitude)
     /**
      * Projects nearby map coordinates onto a flat metre grid for this calculation.
-     *
-     * @param point Point supplied to [projected].
-     * @return The resulting [Pair] instance.
      */
     fun projected(point: RouteCoordinate): Pair<Double, Double> {
         val x = Math.toRadians(point.longitude - longitude) * cos(originLatitudeRadians) * EARTH_RADIUS_METERS
@@ -669,12 +602,6 @@ internal fun distanceFromRouteMeters(
 
 /**
  * Compares two nearby coordinates without doing an unnecessary square root.
- *
- * @param firstLatitude First latitude supplied to [squaredDistance].
- * @param firstLongitude First longitude supplied to [squaredDistance].
- * @param secondLatitude Second latitude supplied to [squaredDistance].
- * @param secondLongitude Second longitude supplied to [squaredDistance].
- * @return The computed squared distance numeric value.
  */
 private fun squaredDistance(
     firstLatitude: Double,
@@ -690,17 +617,13 @@ private fun squaredDistance(
 
 /**
  * Uses the haversine formula to measure the distance between two route points.
- *
- * @param first First supplied to [coordinateDistanceMeters].
- * @param second Second supplied to [coordinateDistanceMeters].
- * @return The computed coordinate distance meters numeric value.
  */
 private fun coordinateDistanceMeters(first: RouteCoordinate, second: RouteCoordinate): Double =
     supportDistanceMeters(first.latitude, first.longitude, second.latitude, second.longitude)
 
 private const val EARTH_RADIUS_METERS = 6_371_000.0
 
-// Staff and admins: reads the user locations published for the protected organization map.
+// Reads the user locations published for the protected organization map.
 
 /** Listens to the organization location feed after Firebase verifies the account role. */
 internal class AdminLocationRepository(
@@ -709,9 +632,9 @@ internal class AdminLocationRepository(
     /**
      * Keeps the admin map updated whenever a user's phone publishes a new location.
      *
-     * @param onUpdate Callback invoked when updated data is available.
-     * @param onError Callback invoked when an error occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param onUpdate Called with the admin map points each time the feed changes.
+     * @param onError Called with the error message when the feed is cancelled.
+     * @return Subscription that removes the Firebase value listener.
      */
     fun observe(
         onUpdate: (List<MapLocationPoint>) -> Unit,
@@ -722,7 +645,7 @@ internal class AdminLocationRepository(
             /**
              * Handles the data change event.
              *
-             * @param snapshot Firestore or data snapshot containing the latest state.
+             * @param snapshot Snapshot of the admin location node, with one child per user.
              */
             override fun onDataChange(snapshot: DataSnapshot) {
                 val points = snapshot.children.mapNotNull(::locationPoint).sortedBy { it.name }
@@ -732,7 +655,7 @@ internal class AdminLocationRepository(
             /**
              * Handles the cancelled event.
              *
-             * @param error Throwable or error message describing a failure.
+             * @param error Database error reported when the listener is cancelled.
              */
             override fun onCancelled(error: DatabaseError) {
                 onError(error.message)
@@ -745,8 +668,7 @@ internal class AdminLocationRepository(
     /**
      * Rejects incomplete or invalid Firebase rows before they reach the map.
      *
-     * @param snapshot Firestore or data snapshot containing the latest state.
-     * @return The resulting [MapLocationPoint], or `null` if unavailable.
+     * @param snapshot Firebase row for one user's location, keyed by UID.
      */
     private fun locationPoint(snapshot: DataSnapshot): MapLocationPoint? {
         val uid = snapshot.key?.takeIf(String::isNotBlank) ?: return null
@@ -790,8 +712,7 @@ internal data class LoadedSupportArea(val center: SupportMapCenter, val result: 
     /**
      * Checks whether a point lies within the radius of a loaded support search.
      *
-     * @param point Point supplied to [covers].
-     * @return `true` if covers, or `false` otherwise.
+     * @return True when covers.
      */
     fun covers(point: SupportMapCenter): Boolean =
         supportDistanceMeters(center.latitude, center.longitude, point.latitude, point.longitude) <= result.radiusKm * 1_000
@@ -799,12 +720,6 @@ internal data class LoadedSupportArea(val center: SupportMapCenter, val result: 
 
 /**
  * Calculates the great-circle distance between two coordinates in meters.
- *
- * @param lat Latitude supplied to [supportDistanceMeters].
- * @param lon Longitude supplied to [supportDistanceMeters].
- * @param targetLat Target latitude supplied to [supportDistanceMeters].
- * @param targetLon Target longitude supplied to [supportDistanceMeters].
- * @return The computed support distance meters numeric value.
  */
 internal fun supportDistanceMeters(lat: Double, lon: Double, targetLat: Double, targetLon: Double): Double {
     val dLat = Math.toRadians(targetLat - lat)
@@ -817,7 +732,6 @@ internal fun supportDistanceMeters(lat: Double, lon: Double, targetLat: Double, 
  * Searches support radii.
  *
  * @param fetch Function used to transform or provide fetch.
- * @return The resulting [NearbySupportResult] for search support radii.
  */
 internal suspend fun searchSupportRadii(fetch: suspend (Int) -> List<NearbySupportService>): NearbySupportResult {
     for (radius in listOf(15, 25, 50)) {
@@ -830,8 +744,7 @@ internal suspend fun searchSupportRadii(fetch: suspend (Int) -> List<NearbySuppo
 /**
  * Opens support connection.
  *
- * @param url HTTPS URL to validate, fetch, or open.
- * @return The resulting [HttpsURLConnection] for open support connection.
+ * @param url Mapbox search URL to open as an HTTPS connection.
  */
 private fun openSupportConnection(url: URL): HttpsURLConnection = url.openConnection() as HttpsURLConnection
 
@@ -839,11 +752,7 @@ internal object NearbySupportServices {
     /**
      * Finds the nearby support services.
      *
-     * @param latitude Latitude supplied to [find].
-     * @param longitude Longitude supplied to [find].
-     * @param accessToken Access token supplied to [find].
      * @param openConnection Function used to transform or provide open connection.
-     * @return The resulting [NearbySupportResult] instance.
      */
     suspend fun find(
         latitude: Double,
@@ -878,10 +787,7 @@ internal object NearbySupportServices {
     /**
      * Searches parameters.
      *
-     * @param latitude Latitude supplied to [searchParameters].
-     * @param longitude Longitude supplied to [searchParameters].
-     * @param radiusKm Radius km supplied to [searchParameters].
-     * @return Map containing the resulting search parameters entries.
+     * @return Query parameters for the Mapbox search box, including a bounding box when the radius fits.
      */
     private fun searchParameters(latitude: Double, longitude: Double, radiusKm: Int): Map<String, String> {
         val angularRadius = radiusKm / 6_371.0
@@ -902,10 +808,8 @@ internal object NearbySupportServices {
     /**
      * Searches the nearby support services.
      *
-     * @param endpoint Endpoint supplied to [search].
      * @param parameters WorkManager parameters supplied for this worker execution.
      * @param openConnection Function used to transform or provide open connection.
-     * @return List of resulting search items.
      */
     private suspend fun search(
         endpoint: String,
@@ -931,8 +835,8 @@ internal object NearbySupportServices {
 /**
  * Mapbox may return a broad POI match for a support-related query. Only show recognizable services.
  *
- * @param name Field, key, or display name.
- * @return `true` if is named support service, or `false` otherwise.
+ * @param name Name of the search result to check against support keywords.
+ * @return True when is named support service.
  */
 private fun isNamedSupportService(name: String): Boolean =
     listOf("family violence", "domestic violence", "sexual assault", "crisis", "distress", "hotline", "shelter")
@@ -941,9 +845,6 @@ private fun isNamedSupportService(name: String): Boolean =
 
 /**
  * Parses support places.
- *
- * @param raw Raw supplied to [parseSupportPlaces].
- * @return List of resulting parse support places items.
  */
 internal fun parseSupportPlaces(raw: String): List<NearbySupportService> {
     val features = checkNotNull(JSONObject(raw).optJSONArray("features")) { "Mapbox returned no feature collection." }

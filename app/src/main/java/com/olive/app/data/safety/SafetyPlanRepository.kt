@@ -1,4 +1,4 @@
-// Safe-app users and support staff: loads and saves safety-plan edits.
+// Safe app users and support staff, loads and saves safety plan edits.
 package com.olive.app.data.safety
 
 import android.content.Context
@@ -42,19 +42,19 @@ internal suspend fun FirebaseFunctions.callJsonObject(
     return JSONObject(result)
 }
 
-// Callable Functions verify current Auth roles and sharing on every read and write; no plaintext Firestore disk cache.
+// Callable Functions verify current Auth roles and sharing on every read and write. No plaintext Firestore disk cache.
 internal class SafetyPlanRepository(
     private val functions: FirebaseFunctions = FirebaseFunctions.getInstance("northamerica-northeast1"),
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
 ) {
 
     /**
-     * Watches a plan that Firestore rules have already approved for this signed-in account.
+     * Watches a plan that Firestore rules have already approved for this signed in account.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @param onError Callback invoked when an error occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param ownerUid Account whose safety plan is observed.
+     * @param onUpdate Called with the latest plan whenever it changes.
+     * @param onError Called with the exception when the listener fails.
+     * @return Listener registration that stops updates when removed.
      */
     fun observe(
         ownerUid: String,
@@ -76,10 +76,9 @@ internal class SafetyPlanRepository(
         }
 
     /**
-     * Reads a server-confirmed plan without modifying any fields.
+     * Reads a server confirmed plan without modifying any fields.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @return The resulting [SafetyPlan], or `null` if unavailable.
+     * @param ownerUid Account whose safety plan is fetched from the server.
      */
     suspend fun get(ownerUid: String): SafetyPlan? {
         val snapshot = firestore.collection("safetyPlans").document(ownerUid)
@@ -88,11 +87,10 @@ internal class SafetyPlanRepository(
     }
 
     /**
-     * Sends changed safety-plan fields and returns the merged server version.
+     * Sends changed safety plan fields and returns the merged server version.
      *
-     * @param plan Safety plan data model.
-     * @param resolution Key-value mapping of resolution entries.
-     * @return The resulting [SafetyPlan] instance.
+     * @param plan Local plan whose pending field changes are synced.
+     * @param resolution Key value mapping of resolution entries.
      */
     suspend fun sync(plan: SafetyPlan, resolution: Map<String, Any>? = null): SafetyPlan {
         val changes =
@@ -121,10 +119,7 @@ internal class SafetyPlanRepository(
     }
 
     /**
-     * Opens a new plan-consult ticket and shares the current safety plan with it.
-     *
-     * @param action Action supplied to [consult].
-     * @return The resulting consult.
+     * Opens a new plan consult ticket and shares the current safety plan with it.
      */
     suspend fun consult(action: String) = SafetyPlan.fromJson(
         functions.callJsonObject(
@@ -136,8 +131,7 @@ internal class SafetyPlanRepository(
     /**
      * Shares the safety plan with the selected trusted contacts.
      *
-     * @param friends List of friend records.
-     * @return The resulting share contacts.
+     * @param friends Friends to share as safety contacts.
      */
     suspend fun shareContacts(friends: List<Friend>) =
         SafetyPlan.fromJson(functions.callJsonObject("safetyPlanShareContacts", mapOf("contacts" to friends.map {
@@ -147,7 +141,7 @@ internal class SafetyPlanRepository(
     /**
      * Returns only the organization accounts that may open media attached to this user's plan.
      *
-     * @return Map containing the resulting media recipients entries.
+     * @return Recipient UIDs mapped to usernames for media sharing.
      */
     suspend fun mediaRecipients(): Map<String, String> {
         val rows = functions.callJsonObject("safetyPlanMediaRecipients").getJSONArray("recipients")
@@ -160,9 +154,7 @@ internal class SafetyPlanRepository(
     /**
      * Starts observing recipient devices.
      *
-     * @param usernames Collection of usernames values to process.
-     * @param onChange Callback invoked when the value or observed state changes.
-     * @return List of resulting observe recipient devices items.
+     * @param onChange Called when any recipient's device list changes.
      */
     fun observeRecipientDevices(usernames: Collection<String>, onChange: () -> Unit): List<ListenerRegistration> =
         usernames.distinct().map { username ->
@@ -173,9 +165,9 @@ internal class SafetyPlanRepository(
     /**
      * Starts observing access.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param onChange Callback invoked when the value or observed state changes.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param uid Account whose access changes are observed.
+     * @param onChange Called when the account's sync invalidation changes.
+     * @return Listener registration that stops access observation when removed.
      */
     fun observeAccess(uid: String, onChange: () -> Unit): ListenerRegistration {
         var revision = -1L
@@ -191,9 +183,9 @@ internal class SafetyPlanRepository(
     }
 
     /**
-     * Saves which trusted contact should receive safety-plan support access.
+     * Saves which trusted contact should receive safety plan support access.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account to set as the support contact.
      */
     suspend fun setSupportContact(uid: String) {
         functions.callJsonObject("safetySupportContact", mapOf("safeContactUid" to uid))
@@ -201,8 +193,6 @@ internal class SafetyPlanRepository(
 
     /**
      * Loads safety plans that other users shared with this trusted contact.
-     *
-     * @return List of resulting shared with me items.
      */
     suspend fun sharedWithMe(): List<SharedSafetyPlan> {
         val plans = functions.callJsonObject("safetyPlansSharedWithMe").getJSONArray("plans")
@@ -217,9 +207,7 @@ internal class SafetyPlanRepository(
     }
 
     /**
-     * Loads open and archived plan-consult tickets for this user.
-     *
-     * @return The resulting [Pair] instance.
+     * Loads open and archived plan consult tickets for this user.
      */
     suspend fun consultations(): Pair<Boolean, List<SafetyConsultation>> {
         val result = functions.callJsonObject("safetyPlanConsultations")
@@ -239,8 +227,6 @@ internal class SafetyPlanRepository(
 
     /**
      * Finds the staff member with the fewest active assignments.
-     *
-     * @param value Input value to store, parse, or format.
      */
     suspend fun available(value: Boolean) {
         functions.callJsonObject("safetyPlanAvailability", mapOf("available" to value))
@@ -259,8 +245,7 @@ internal class SafetyAccessIndexStore(private val vault: JsonVault) {
     /**
      * Reads the safety access index store.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [SafetyAccessIndex] instance.
+     * @param uid Account whose access index is read from the vault.
      */
     fun read(uid: String): SafetyAccessIndex {
         requireUid(uid)
@@ -289,9 +274,7 @@ internal class SafetyAccessIndexStore(private val vault: JsonVault) {
     /**
      * Computes replace consultations.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param available Whether to apply available.
-     * @param values Collection of values values to process.
+     * @param uid Account whose consultation list is replaced.
      */
     fun replaceConsultations(uid: String, available: Boolean, values: List<SafetyConsultation>) {
         requireUid(uid)
@@ -303,9 +286,9 @@ internal class SafetyAccessIndexStore(private val vault: JsonVault) {
     }
 
     /**
-     * Stores the server-confirmed availability without replacing the consultation list.
+     * Stores the server confirmed availability without replacing the consultation list.
      *
-     * @param uid The account UID used to scope this operation.
+     * @param uid Account whose availability flag is changed.
      * @param available Whether this staff member can take new consultations.
      */
     fun setAvailability(uid: String, available: Boolean) {
@@ -316,8 +299,7 @@ internal class SafetyAccessIndexStore(private val vault: JsonVault) {
     /**
      * Computes replace shared.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param values Collection of values values to process.
+     * @param uid Account whose shared plan list is replaced.
      */
     fun replaceShared(uid: String, values: List<SharedSafetyPlan>) {
         requireUid(uid)
@@ -331,7 +313,7 @@ internal class SafetyAccessIndexStore(private val vault: JsonVault) {
     /**
      * Purges the safety access index store.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose stored access index is removed.
      */
     fun purge(uid: String) {
         requireUid(uid)
@@ -341,8 +323,7 @@ internal class SafetyAccessIndexStore(private val vault: JsonVault) {
     /**
      * Validates required user ID.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting require user ID.
+     * @param uid Account UID to validate.
      */
     private fun requireUid(uid: String) = require(uid.isNotBlank() && uid.length <= 128)
     /**
@@ -351,7 +332,6 @@ internal class SafetyAccessIndexStore(private val vault: JsonVault) {
      * @receiver The optional JSON array of consultation rows.
      * @param parse Function used to transform or provide parse.
      * @param T The type of row produced by the JSON parser.
-     * @return List of resulting rows items.
      */
     private fun <T> JSONArray?.rows(parse: (JSONObject) -> T): List<T> = this?.let { values ->
         (0 until values.length()).mapNotNull { index -> runCatching { parse(values.getJSONObject(index)) }.getOrNull() }
@@ -408,10 +388,7 @@ internal data class SafetyChecklistConflictPreview(
 /**
  * Shows only checklist row properties that differ between the owner's and incoming versions.
  *
- * @param mine Mine supplied to [safetyChecklistConflictPreview].
- * @param incoming Incoming supplied to [safetyChecklistConflictPreview].
  * @param showMine Whether to show mine.
- * @return List of resulting safety checklist conflict preview items.
  */
 internal fun safetyChecklistConflictPreview(
     mine: String,
@@ -421,8 +398,7 @@ internal fun safetyChecklistConflictPreview(
     /**
      * Parses the safety checklist conflict preview.
      *
-     * @param value Input value to store, parse, or format.
-     * @return List of resulting parse items.
+     * @param value Serialized JSON text holding the checklist items.
      */
     fun parse(value: String): List<SafetyChecklistItem>? = runCatching {
         require(JSONObject(value).optInt("oliveSafetyChecklist") == 1)
@@ -478,11 +454,7 @@ internal fun safetyChecklistConflictPreview(
 }
 
 /**
- * Finds semantic changes by stable row ID; row order alone is not a plan change.
- *
- * @param local Collection of local values to process.
- * @param remote Collection of remote values to process.
- * @return List of resulting safety checklist incoming changes items.
+ * Finds semantic changes by stable row ID. Row order alone is not a plan change.
  */
 internal fun safetyChecklistIncomingChanges(
     local: List<SafetyChecklistItem>,
@@ -586,7 +558,7 @@ internal fun safetyPlanSectionPrompts(
 }
 
 /**
- * Generates initial encoded primary and backup safety-plan sections tailored by [intake].
+ * Generates initial encoded primary and backup safety plan sections tailored by [intake].
  *
  * @param context Android context used to resolve localized checklist strings.
  * @param intake Questionnaire selections from onboarding.
@@ -660,12 +632,12 @@ internal fun mergeTailoredChecklistItems(
 }
 
 /**
- * Resolves the complete set of built-in questionnaire and default prompt strings ever generated for
+ * Resolves the complete set of built in questionnaire and default prompt strings ever generated for
  * [section], so unedited prompts from previous answers can be removed safely on update.
  *
  * @param context Android context used to resolve localized checklist resources.
  * @param section Safety plan section identifier.
- * @return Set of localized built-in prompt strings for [section].
+ * @return Set of localized built in prompt strings for [section].
  */
 internal fun safetyPlanManagedSectionPrompts(
     context: Context,
@@ -718,9 +690,9 @@ internal fun safetyPlanManagedSectionPrompts(
 /**
  * Builds tailored document checklist string resource IDs from [intake].
  *
- * @param intake The recorded questionnaire answers used to tailor the plan.
+ * @param intake Questionnaire answers that decide which document prompts apply.
  * @param hasAffectedPeople Whether the intake identifies other people affected by the situation.
- * @return The localized prompt resource IDs chosen for this checklist section.
+ * @return Resource IDs for the document prompts that apply to these answers.
  */
 private fun documentPromptIds(intake: SafetyPlanIntake, hasAffectedPeople: Boolean): List<Int> = buildList {
     add(R.string.safety_doc_photo_id)
@@ -778,10 +750,10 @@ private fun documentPromptIds(intake: SafetyPlanIntake, hasAffectedPeople: Boole
 }
 
 /**
- * Builds tailored quick-grab checklist string resource IDs from [intake].
+ * Builds tailored quick grab checklist string resource IDs from [intake].
  *
- * @param intake The recorded questionnaire answers used to tailor the plan.
- * @return The localized prompt resource IDs chosen for this checklist section.
+ * @param intake Questionnaire answers that decide which grab prompts apply.
+ * @return Resource IDs for the grab prompts that apply to these answers.
  */
 private fun grabPromptIds(intake: SafetyPlanIntake): List<Int> = buildList {
     add(
@@ -812,8 +784,8 @@ private fun grabPromptIds(intake: SafetyPlanIntake): List<Int> = buildList {
 /**
  * Builds tailored financial checklist string resource IDs from [intake].
  *
- * @param intake The recorded questionnaire answers used to tailor the plan.
- * @return The localized prompt resource IDs chosen for this checklist section.
+ * @param intake Questionnaire answers that decide which finance prompts apply.
+ * @return Resource IDs for the finance prompts that apply to these answers.
  */
 private fun financePromptIds(intake: SafetyPlanIntake): List<Int> = buildList {
     when (intake.financialSituation) {
@@ -848,8 +820,8 @@ private fun financePromptIds(intake: SafetyPlanIntake): List<Int> = buildList {
 /**
  * Builds tailored destination checklist string resource IDs from [intake].
  *
- * @param intake The recorded questionnaire answers used to tailor the plan.
- * @return The localized prompt resource IDs chosen for this checklist section.
+ * @param intake Questionnaire answers that decide which destination prompts apply.
+ * @return Resource IDs for the destination prompts that apply to these answers.
  */
 private fun destinationPromptIds(intake: SafetyPlanIntake): List<Int> = buildList {
     add(R.string.safety_dest_choose)
@@ -864,8 +836,8 @@ private fun destinationPromptIds(intake: SafetyPlanIntake): List<Int> = buildLis
 /**
  * Builds tailored travel checklist string resource IDs from [intake].
  *
- * @param intake The recorded questionnaire answers used to tailor the plan.
- * @return The localized prompt resource IDs chosen for this checklist section.
+ * @param intake Questionnaire answers that decide which travel prompts apply.
+ * @return Resource IDs for the travel prompts that apply to these answers.
  */
 private fun travelPromptIds(intake: SafetyPlanIntake): List<Int> = buildList {
     when (intake.transportSituation) {
@@ -899,8 +871,8 @@ private fun travelPromptIds(intake: SafetyPlanIntake): List<Int> = buildList {
 /**
  * Builds tailored aftercare checklist string resource IDs from [intake].
  *
- * @param intake The recorded questionnaire answers used to tailor the plan.
- * @return The localized prompt resource IDs chosen for this checklist section.
+ * @param intake Questionnaire answers that decide which aftercare prompts apply.
+ * @return Resource IDs for the aftercare prompts that apply to these answers.
  */
 private fun aftercarePromptIds(intake: SafetyPlanIntake): List<Int> = buildList {
     add(R.string.safety_after_checkin)
@@ -977,9 +949,9 @@ private fun fitEncodedChecklist(items: List<SafetyChecklistItem>): List<SafetyCh
 }
 
 /**
- * Normalizes a checklist prompt string for case-insensitive duplicate matching.
+ * Normalizes a checklist prompt string for case insensitive duplicate matching.
  *
  * @receiver The checklist prompt text to normalize.
- * @return The normalized prompt text used for case-insensitive matching.
+ * @return The normalized prompt text used for case insensitive matching.
  */
 private fun String.normalizedPrompt(): String = trim().lowercase(Locale.ROOT)

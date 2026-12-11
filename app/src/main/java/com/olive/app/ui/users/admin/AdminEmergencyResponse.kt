@@ -1,4 +1,4 @@
-// Admins: displays active and resolved emergency alerts, alert popup previews, and report tracking actions.
+// Displays active and resolved emergency alerts, alert popup previews, and report tracking actions.
 package com.olive.app.ui.users.admin
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -83,10 +83,9 @@ internal fun observeEmergencyAlerts(session: SessionViewModel): Pair<List<Emerge
  * Renders the emergency response screen UI.
  *
  * @param session Shared session view model owning application state and actions.
- * @param alerts Collection of alerts values to process.
  * @param error Throwable or error message describing a failure, or null when not provided.
  * @param onBack Callback invoked when the user navigates back.
- * @param onTrack Callback invoked when track changes or occurs.
+ * @param onTrack Called when track is triggered.
  */
 @Composable
 internal fun EmergencyResponseScreen(

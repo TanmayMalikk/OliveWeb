@@ -1,0 +1,2740 @@
+{
+  "kind": "ocr",
+  "title": "On Device OCR Classes and Functions",
+  "intro": "Reference documentation for the Android OCR bridge (`app/src/main/java/com/olive/app/ocr/`) and the on device PaddleOCR SDK (`ppocr-sdk/`), including document orientation detection, bounding box post processing, and CTC text decoding.",
+  "stats": {
+    "files": 27,
+    "groups": 7,
+    "types": 39,
+    "functions": 44
+  },
+  "groups": [
+    {
+      "id": "ocr/",
+      "title": "ocr/",
+      "subtitle": "Document orientation preprocessing and PaddleOCR manager bridge",
+      "files": [
+        {
+          "fileName": "OrientationPreprocessor.kt",
+          "path": "app/src/main/java/com/olive/app/ocr/OrientationPreprocessor.kt",
+          "packageName": "ocr/",
+          "summary": "Users scanning documents, straightens camera images before OCR.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "OcrResult",
+              "qualifiedName": "OcrResult",
+              "enclosingType": "",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class OcrResult(\n    val success: Boolean,\n    val extractedText: String,\n    val confidence: Float,\n    val rawResults: List<OCRResult> = emptyList(),\n    val detectedFields: Map<String, String> = emptyMap()\n)",
+              "params": [
+                {
+                  "name": "success",
+                  "type": "Boolean",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "extractedText",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "confidence",
+                  "type": "Float",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "rawResults",
+                  "type": "List<OCRResult>",
+                  "defaultValue": "emptyList()",
+                  "description": ""
+                },
+                {
+                  "name": "detectedFields",
+                  "type": "Map<String, String>",
+                  "defaultValue": "emptyMap()",
+                  "description": ""
+                }
+              ],
+              "returnType": "OcrResult",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "PaddleOcrManager",
+              "qualifiedName": "PaddleOcrManager",
+              "enclosingType": "",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class PaddleOcrManager @JvmOverloads constructor( private val context: Context, private val initOpenCv: () -> Unit =",
+              "params": [],
+              "returnType": "PaddleOcrManager",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "OrientationPreprocessor",
+              "qualifiedName": "OrientationPreprocessor",
+              "enclosingType": "",
+              "badges": [
+                "class"
+              ],
+              "description": "Closes the underlying ONNX Runtime session. */ override fun close() { ortSession.close() } } /* OrientationPreprocessor: Runs an isolated ultra-lightweight ONNX model (224x224) to detect document rotation and automatically stand the byte stream upright.",
+              "syntax": "class OrientationPreprocessor private constructor(\r\n    private val onnxClassifier: OnnxOrientationClassifier?,\r\n    private val classifyOverride: ((FloatBuffer, LongArray) -> Int)?,\r\n    private val onClose: () -> Unit,\r\n) : AutoCloseable",
+              "params": [],
+              "returnType": "OrientationPreprocessor",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "classify",
+              "qualifiedName": "classify",
+              "enclosingType": "",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Evaluates the ONNX orientation classifier for a normalized image tensor buffer.",
+              "syntax": "fun classify(floatBuffer: FloatBuffer, inputShape: LongArray): Int",
+              "params": [
+                {
+                  "name": "floatBuffer",
+                  "type": "FloatBuffer",
+                  "defaultValue": "",
+                  "description": "Planar CHW normalized image buffer."
+                },
+                {
+                  "name": "inputShape",
+                  "type": "LongArray",
+                  "defaultValue": "",
+                  "description": "Tensor shape array."
+                }
+              ],
+              "returnType": "Int",
+              "returns": "Predicted layout orientation class index."
+            },
+            {
+              "entryKind": "function",
+              "name": "close",
+              "qualifiedName": "close",
+              "enclosingType": "",
+              "badges": [
+                "fun",
+                "override"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Closes the underlying ONNX Runtime session.",
+              "syntax": "override fun close()",
+              "params": [],
+              "returnType": "Unit",
+              "returns": ""
+            },
+            {
+              "entryKind": "function",
+              "name": "process",
+              "qualifiedName": "process",
+              "enclosingType": "",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Inspects document orientation, rotates pixels if needed, and returns clean, right-side-up image bytes.",
+              "syntax": "fun process(imageBytes: ByteArray): ByteArray",
+              "params": [
+                {
+                  "name": "imageBytes",
+                  "type": "ByteArray",
+                  "defaultValue": "",
+                  "description": "Encoded image bytes to straighten."
+                }
+              ],
+              "returnType": "ByteArray",
+              "returns": "Upright JPEG bytes, or the original bytes when no change is made or decoding fails."
+            },
+            {
+              "entryKind": "function",
+              "name": "close",
+              "qualifiedName": "close",
+              "enclosingType": "",
+              "badges": [
+                "fun",
+                "override"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Closes the underlying ONNX Runtime session.",
+              "syntax": "override fun close()",
+              "params": [],
+              "returnType": "Unit",
+              "returns": ""
+            },
+            {
+              "entryKind": "function",
+              "name": "recognizeDocument",
+              "qualifiedName": "recognizeDocument",
+              "enclosingType": "",
+              "badges": [
+                "fun",
+                "suspend"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Paddle ocr manager: Reads text from the selected document image. It prepares the picture before the app reads or saves it.",
+              "syntax": "suspend fun recognizeDocument(imageBytes: ByteArray): OcrResult",
+              "params": [
+                {
+                  "name": "imageBytes",
+                  "type": "ByteArray",
+                  "defaultValue": "",
+                  "description": "Encoded image bytes of the document to read."
+                }
+              ],
+              "returnType": "OcrResult",
+              "returns": "Recognized text and status for the document."
+            },
+            {
+              "entryKind": "function",
+              "name": "recognizeDocumentWithPreview",
+              "qualifiedName": "recognizeDocumentWithPreview",
+              "enclosingType": "",
+              "badges": [
+                "fun",
+                "suspend"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Paddle ocr manager: Reads text and builds a preview for the selected document image. It prepares the picture before the app reads or saves it.",
+              "syntax": "suspend fun recognizeDocumentWithPreview(\n    imageBytes: ByteArray\n): Pair<ByteArray, OcrResult>",
+              "params": [
+                {
+                  "name": "imageBytes",
+                  "type": "ByteArray",
+                  "defaultValue": "",
+                  "description": "Encoded image bytes of the document to read."
+                }
+              ],
+              "returnType": "Pair<ByteArray, OcrResult>",
+              "returns": "Upright image bytes paired with the OCR result."
+            },
+            {
+              "entryKind": "function",
+              "name": "release",
+              "qualifiedName": "release",
+              "enclosingType": "",
+              "badges": [
+                "fun",
+                "suspend"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Releases the resources used by the feature for paddle ocr manager. It prepares the picture before the app reads or saves it.",
+              "syntax": "suspend fun release()",
+              "params": [],
+              "returnType": "Inferred",
+              "returns": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ppocr-sdk/",
+      "title": "ppocr-sdk/",
+      "subtitle": "On device PaddleOCR public entrypoint and runtime configuration",
+      "files": [
+        {
+          "fileName": "EngineConfig.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/EngineConfig.kt",
+          "packageName": "ppocr-sdk/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "EngineConfig",
+              "qualifiedName": "EngineConfig",
+              "enclosingType": "",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class EngineConfig( val numThreads: Int = 4, )",
+              "params": [
+                {
+                  "name": "numThreads",
+                  "type": "Int",
+                  "defaultValue": "4",
+                  "description": ""
+                }
+              ],
+              "returnType": "EngineConfig",
+              "returns": ""
+            }
+          ],
+          "functions": []
+        },
+        {
+          "fileName": "PaddleOCR.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/PaddleOCR.kt",
+          "packageName": "ppocr-sdk/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "PaddleOCR",
+              "qualifiedName": "PaddleOCR",
+              "enclosingType": "",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class PaddleOCR private constructor(\r\n    private val engine: OCREngine,\r\n)",
+              "params": [],
+              "returnType": "PaddleOCR",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "create",
+              "qualifiedName": "create",
+              "enclosingType": "",
+              "badges": [
+                "fun",
+                "suspend"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Creates an OCR instance with the default models and settings.",
+              "syntax": "suspend fun create(context: Context): PaddleOCR",
+              "params": [
+                {
+                  "name": "context",
+                  "type": "Context",
+                  "defaultValue": "",
+                  "description": "Context whose application instance supplies the model assets."
+                }
+              ],
+              "returnType": "PaddleOCR",
+              "returns": "OCR instance backed by a new engine."
+            },
+            {
+              "entryKind": "function",
+              "name": "create",
+              "qualifiedName": "create",
+              "enclosingType": "",
+              "badges": [
+                "fun",
+                "suspend"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Creates an OCR instance with the given configuration.",
+              "syntax": "suspend fun create(\n    context: Context,\n    config: PaddleOCRConfig,\n    engineConfig: EngineConfig = EngineConfig()\n): PaddleOCR",
+              "params": [
+                {
+                  "name": "context",
+                  "type": "Context",
+                  "defaultValue": "",
+                  "description": "Context whose application instance supplies the model assets."
+                },
+                {
+                  "name": "config",
+                  "type": "PaddleOCRConfig",
+                  "defaultValue": "",
+                  "description": "Configuration options governing behavior and thresholds."
+                },
+                {
+                  "name": "engineConfig",
+                  "type": "EngineConfig",
+                  "defaultValue": "EngineConfig()",
+                  "description": "ONNX Runtime execution configuration options."
+                }
+              ],
+              "returnType": "PaddleOCR",
+              "returns": "OCR instance built from the given configuration."
+            },
+            {
+              "entryKind": "function",
+              "name": "create",
+              "qualifiedName": "create",
+              "enclosingType": "",
+              "badges": [
+                "fun",
+                "suspend"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Creates an OCR instance from explicit model asset paths.",
+              "syntax": "suspend fun create(\n    context: Context,\n    config: PaddleOCRConfig,\n    engineConfig: EngineConfig,\n    detModelAssetPath: String,\n    recModelAssetPath: String,\n    recConfigAssetPath: String\n): PaddleOCR",
+              "params": [
+                {
+                  "name": "context",
+                  "type": "Context",
+                  "defaultValue": "",
+                  "description": "Context whose application instance supplies the model assets."
+                },
+                {
+                  "name": "config",
+                  "type": "PaddleOCRConfig",
+                  "defaultValue": "",
+                  "description": "Configuration options governing behavior and thresholds."
+                },
+                {
+                  "name": "engineConfig",
+                  "type": "EngineConfig",
+                  "defaultValue": "",
+                  "description": "ONNX Runtime execution configuration options."
+                },
+                {
+                  "name": "detModelAssetPath",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Text detection model asset path supplied to [create]."
+                },
+                {
+                  "name": "recModelAssetPath",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Text recognition model asset path supplied to [create]."
+                },
+                {
+                  "name": "recConfigAssetPath",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Text recognition config asset path supplied to [create]."
+                }
+              ],
+              "returnType": "PaddleOCR",
+              "returns": "OCR instance that uses the supplied model paths."
+            },
+            {
+              "entryKind": "function",
+              "name": "recognize",
+              "qualifiedName": "recognize",
+              "enclosingType": "",
+              "badges": [
+                "fun",
+                "suspend"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Runs OCR text recognition on the paddle OCR.",
+              "syntax": "suspend fun recognize(bitmap: Bitmap): OCRRunResult",
+              "params": [
+                {
+                  "name": "bitmap",
+                  "type": "Bitmap",
+                  "defaultValue": "",
+                  "description": "Bitmap to recognize; it must have non-zero size."
+                }
+              ],
+              "returnType": "OCRRunResult",
+              "returns": "The resulting `OCRRunResult` instance."
+            },
+            {
+              "entryKind": "function",
+              "name": "recognize",
+              "qualifiedName": "recognize",
+              "enclosingType": "",
+              "badges": [
+                "fun",
+                "suspend"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Runs OCR text recognition on the paddle OCR.",
+              "syntax": "suspend fun recognize(imageBytes: ByteArray): OCRRunResult",
+              "params": [
+                {
+                  "name": "imageBytes",
+                  "type": "ByteArray",
+                  "defaultValue": "",
+                  "description": "Encoded image file bytes to decode and recognize."
+                }
+              ],
+              "returnType": "OCRRunResult",
+              "returns": "The resulting `OCRRunResult` instance."
+            },
+            {
+              "entryKind": "function",
+              "name": "release",
+              "qualifiedName": "release",
+              "enclosingType": "",
+              "badges": [
+                "fun",
+                "suspend"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Releases the native OCR engine resources on the IO dispatcher.",
+              "syntax": "suspend fun release()",
+              "params": [],
+              "returnType": "Unit",
+              "returns": ""
+            },
+            {
+              "entryKind": "function",
+              "name": "create",
+              "qualifiedName": "PaddleOCR.create",
+              "enclosingType": "PaddleOCR",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Creates an OCR instance with the default models and settings.",
+              "syntax": "suspend fun create(context: Context): PaddleOCR",
+              "params": [
+                {
+                  "name": "context",
+                  "type": "Context",
+                  "defaultValue": "",
+                  "description": "Context whose application instance supplies the model assets."
+                }
+              ],
+              "returnType": "PaddleOCR",
+              "returns": "OCR instance backed by a new engine."
+            },
+            {
+              "entryKind": "function",
+              "name": "create",
+              "qualifiedName": "PaddleOCR.create",
+              "enclosingType": "PaddleOCR",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Creates an OCR instance with the given configuration.",
+              "syntax": "suspend fun create(\r\n    context: Context,\r\n    config: PaddleOCRConfig,\r\n    engineConfig: EngineConfig = EngineConfig(),\r\n): PaddleOCR",
+              "params": [
+                {
+                  "name": "context",
+                  "type": "Context",
+                  "defaultValue": "",
+                  "description": "Context whose application instance supplies the model assets."
+                },
+                {
+                  "name": "config",
+                  "type": "PaddleOCRConfig",
+                  "defaultValue": "",
+                  "description": "Configuration options governing behavior and thresholds."
+                },
+                {
+                  "name": "engineConfig",
+                  "type": "EngineConfig",
+                  "defaultValue": "EngineConfig()",
+                  "description": "ONNX Runtime execution configuration options."
+                }
+              ],
+              "returnType": "PaddleOCR",
+              "returns": "OCR instance built from the given configuration."
+            },
+            {
+              "entryKind": "function",
+              "name": "create",
+              "qualifiedName": "PaddleOCR.create",
+              "enclosingType": "PaddleOCR",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": true,
+              "description": "Creates an OCR instance from explicit model asset paths.",
+              "syntax": "suspend fun create(\r\n    context: Context,\r\n    config: PaddleOCRConfig,\r\n    engineConfig: EngineConfig,\r\n    detModelAssetPath: String,\r\n    recModelAssetPath: String,\r\n    recConfigAssetPath: String,\r\n): PaddleOCR",
+              "params": [
+                {
+                  "name": "context",
+                  "type": "Context",
+                  "defaultValue": "",
+                  "description": "Context whose application instance supplies the model assets."
+                },
+                {
+                  "name": "config",
+                  "type": "PaddleOCRConfig",
+                  "defaultValue": "",
+                  "description": "Configuration options governing behavior and thresholds."
+                },
+                {
+                  "name": "engineConfig",
+                  "type": "EngineConfig",
+                  "defaultValue": "",
+                  "description": "ONNX Runtime execution configuration options."
+                },
+                {
+                  "name": "detModelAssetPath",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Text detection model asset path supplied to [create]."
+                },
+                {
+                  "name": "recModelAssetPath",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Text recognition model asset path supplied to [create]."
+                },
+                {
+                  "name": "recConfigAssetPath",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Text recognition config asset path supplied to [create]."
+                }
+              ],
+              "returnType": "PaddleOCR",
+              "returns": "OCR instance that uses the supplied model paths."
+            }
+          ]
+        },
+        {
+          "fileName": "PaddleOCRConfig.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/PaddleOCRConfig.kt",
+          "packageName": "ppocr-sdk/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "PaddleOCRConfig",
+              "qualifiedName": "PaddleOCRConfig",
+              "enclosingType": "",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class PaddleOCRConfig(\n    val detImgMode: String = \"BGR\",\n    val detLimitSideLen: Int = 64,\n    val detLimitType: String = \"min\",\n    val detMaxSideLimit: Int = 4000,\n    val detThresh: Float = 0.3f,\n    val detBoxThresh: Float = 0.6f,\n    val detUnclipRatio: Float = 1.5f,\n    val detMaxCandidates: Int = 3000,\n    val detUseDilation: Boolean = false,\n    val detScoreMode: String = \"fast\",\n    val detBoxType: String = \"quad\",\n    val recScoreThresh: Float = 0.0f,\n    val recBatchSize: Int = 1\n)",
+              "params": [
+                {
+                  "name": "detImgMode",
+                  "type": "String",
+                  "defaultValue": "\"BGR\"",
+                  "description": ""
+                },
+                {
+                  "name": "detLimitSideLen",
+                  "type": "Int",
+                  "defaultValue": "64",
+                  "description": ""
+                },
+                {
+                  "name": "detLimitType",
+                  "type": "String",
+                  "defaultValue": "\"min\"",
+                  "description": ""
+                },
+                {
+                  "name": "detMaxSideLimit",
+                  "type": "Int",
+                  "defaultValue": "4000",
+                  "description": ""
+                },
+                {
+                  "name": "detThresh",
+                  "type": "Float",
+                  "defaultValue": "0.3f",
+                  "description": ""
+                },
+                {
+                  "name": "detBoxThresh",
+                  "type": "Float",
+                  "defaultValue": "0.6f",
+                  "description": ""
+                },
+                {
+                  "name": "detUnclipRatio",
+                  "type": "Float",
+                  "defaultValue": "1.5f",
+                  "description": ""
+                },
+                {
+                  "name": "detMaxCandidates",
+                  "type": "Int",
+                  "defaultValue": "3000",
+                  "description": ""
+                },
+                {
+                  "name": "detUseDilation",
+                  "type": "Boolean",
+                  "defaultValue": "false",
+                  "description": ""
+                },
+                {
+                  "name": "detScoreMode",
+                  "type": "String",
+                  "defaultValue": "\"fast\"",
+                  "description": ""
+                },
+                {
+                  "name": "detBoxType",
+                  "type": "String",
+                  "defaultValue": "\"quad\"",
+                  "description": ""
+                },
+                {
+                  "name": "recScoreThresh",
+                  "type": "Float",
+                  "defaultValue": "0.0f",
+                  "description": ""
+                },
+                {
+                  "name": "recBatchSize",
+                  "type": "Int",
+                  "defaultValue": "1",
+                  "description": ""
+                }
+              ],
+              "returnType": "PaddleOCRConfig",
+              "returns": ""
+            }
+          ],
+          "functions": []
+        }
+      ]
+    },
+    {
+      "id": "ppocr-sdk/engine/",
+      "title": "ppocr-sdk/engine/",
+      "subtitle": "ONNX Runtime session management, DB detection, and CTC recognition engines",
+      "files": [
+        {
+          "fileName": "DetectionEngine.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/engine/DetectionEngine.kt",
+          "packageName": "ppocr-sdk/engine/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "DetectionEngine",
+              "qualifiedName": "DetectionEngine",
+              "enclosingType": "",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class DetectionEngine(\n    private val ortManager: ORTSessionManager,\n    private val config: PaddleOCRConfig\n)",
+              "params": [
+                {
+                  "name": "ortManager",
+                  "type": "ORTSessionManager",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "config",
+                  "type": "PaddleOCRConfig",
+                  "defaultValue": "",
+                  "description": ""
+                }
+              ],
+              "returnType": "DetectionEngine",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "DetectionResult",
+              "qualifiedName": "DetectionEngine.DetectionResult",
+              "enclosingType": "DetectionEngine",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class DetectionResult(\n    val boxes: List<OCRBox>,\n    val preprocessMs: Long,\n    val inferenceMs: Long,\n    val postprocessMs: Long,\n    val timeMs: Long,\n    val inputShape: List<Int>\n)",
+              "params": [
+                {
+                  "name": "boxes",
+                  "type": "List<OCRBox>",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "preprocessMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "inferenceMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "postprocessMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "timeMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "inputShape",
+                  "type": "List<Int>",
+                  "defaultValue": "",
+                  "description": ""
+                }
+              ],
+              "returnType": "DetectionResult",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "detect",
+              "qualifiedName": "DetectionEngine.detect",
+              "enclosingType": "DetectionEngine",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Detects text regions in a bitmap.",
+              "syntax": "fun detect(bitmap: Bitmap): DetectionResult",
+              "params": [
+                {
+                  "name": "bitmap",
+                  "type": "Bitmap",
+                  "defaultValue": "",
+                  "description": "Bitmap to run text detection on."
+                }
+              ],
+              "returnType": "DetectionResult",
+              "returns": "Detected text boxes with timing information."
+            },
+            {
+              "entryKind": "function",
+              "name": "detect",
+              "qualifiedName": "DetectionEngine.detect",
+              "enclosingType": "DetectionEngine",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Detects text regions in a BGR matrix.",
+              "syntax": "fun detect(src: Mat): DetectionResult",
+              "params": [
+                {
+                  "name": "src",
+                  "type": "Mat",
+                  "defaultValue": "",
+                  "description": "Src supplied to [detect]."
+                }
+              ],
+              "returnType": "DetectionResult",
+              "returns": "Detected text boxes with timing information."
+            }
+          ]
+        },
+        {
+          "fileName": "OCREngine.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/engine/OCREngine.kt",
+          "packageName": "ppocr-sdk/engine/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "OCREngine",
+              "qualifiedName": "OCREngine",
+              "enclosingType": "",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class OCREngine(\n    context: Context,\n    private val config: PaddleOCRConfig,\n    engineConfig: EngineConfig,\n    detModelAsset: String = \"models/det/inference.onnx\",\n    recModelAsset: String = \"models/rec/inference.onnx\",\n    recConfigAsset: String = \"models/rec/inference.yml\"\n)",
+              "params": [
+                {
+                  "name": "context",
+                  "type": "Context",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "config",
+                  "type": "PaddleOCRConfig",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "engineConfig",
+                  "type": "EngineConfig",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "detModelAsset",
+                  "type": "String",
+                  "defaultValue": "\"models/det/inference.onnx\"",
+                  "description": ""
+                },
+                {
+                  "name": "recModelAsset",
+                  "type": "String",
+                  "defaultValue": "\"models/rec/inference.onnx\"",
+                  "description": ""
+                },
+                {
+                  "name": "recConfigAsset",
+                  "type": "String",
+                  "defaultValue": "\"models/rec/inference.yml\"",
+                  "description": ""
+                }
+              ],
+              "returnType": "OCREngine",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "run",
+              "qualifiedName": "OCREngine.run",
+              "enclosingType": "OCREngine",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Runs OCR on a bitmap and returns the recognized lines.",
+              "syntax": "fun run(bitmap: Bitmap): OCREngineResult",
+              "params": [
+                {
+                  "name": "bitmap",
+                  "type": "Bitmap",
+                  "defaultValue": "",
+                  "description": "Bitmap to run OCR on."
+                }
+              ],
+              "returnType": "OCREngineResult",
+              "returns": "Recognized lines with detection and recognition timings."
+            },
+            {
+              "entryKind": "function",
+              "name": "run",
+              "qualifiedName": "OCREngine.run",
+              "enclosingType": "OCREngine",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Decodes encoded image bytes and runs OCR on them.",
+              "syntax": "fun run(imageBytes: ByteArray): OCREngineResult",
+              "params": [
+                {
+                  "name": "imageBytes",
+                  "type": "ByteArray",
+                  "defaultValue": "",
+                  "description": "Encoded image file bytes to decode and recognize."
+                }
+              ],
+              "returnType": "OCREngineResult",
+              "returns": "Recognized lines with detection and recognition timings."
+            },
+            {
+              "entryKind": "function",
+              "name": "release",
+              "qualifiedName": "OCREngine.release",
+              "enclosingType": "OCREngine",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Closes the detection and recognition sessions.",
+              "syntax": "fun release()",
+              "params": [],
+              "returnType": "Unit",
+              "returns": ""
+            }
+          ]
+        },
+        {
+          "fileName": "OCREngineResult.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/engine/OCREngineResult.kt",
+          "packageName": "ppocr-sdk/engine/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "OCREngineResult",
+              "qualifiedName": "OCREngineResult",
+              "enclosingType": "",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class OCREngineResult(\n    val results: List<OCRResult>,\n    val detectionTimeMs: Long,\n    val recognitionTimeMs: Long,\n    val totalTimeMs: Long,\n    val lineCount: Int,\n    val detPreprocessMs: Long = 0,\n    val detInferenceMs: Long = 0,\n    val detPostprocessMs: Long = 0,\n    val recPreprocessMs: Long = 0,\n    val recInferenceMs: Long = 0,\n    val recPostprocessMs: Long = 0,\n    val pipelineOverheadMs: Long = 0,\n    val coldLoadTimeMs: Long = 0,\n    val detInputShape: List<Int> = emptyList(),\n    val recInputShapes: List<List<Int>> = emptyList(),\n    val perLineRecMs: List<Long> = emptyList()\n)",
+              "params": [
+                {
+                  "name": "results",
+                  "type": "List<OCRResult>",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "detectionTimeMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "recognitionTimeMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "totalTimeMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "lineCount",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "detPreprocessMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "detInferenceMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "detPostprocessMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "recPreprocessMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "recInferenceMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "recPostprocessMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "pipelineOverheadMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "coldLoadTimeMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "detInputShape",
+                  "type": "List<Int>",
+                  "defaultValue": "emptyList()",
+                  "description": ""
+                },
+                {
+                  "name": "recInputShapes",
+                  "type": "List<List<Int>>",
+                  "defaultValue": "emptyList()",
+                  "description": ""
+                },
+                {
+                  "name": "perLineRecMs",
+                  "type": "List<Long>",
+                  "defaultValue": "emptyList()",
+                  "description": ""
+                }
+              ],
+              "returnType": "OCREngineResult",
+              "returns": ""
+            }
+          ],
+          "functions": []
+        },
+        {
+          "fileName": "ORTSessionManager.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/engine/ORTSessionManager.kt",
+          "packageName": "ppocr-sdk/engine/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "ORTSessionManager",
+              "qualifiedName": "ORTSessionManager",
+              "enclosingType": "",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class ORTSessionManager(\n    private val context: Context,\n    private val config: EngineConfig\n)",
+              "params": [
+                {
+                  "name": "context",
+                  "type": "Context",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "config",
+                  "type": "EngineConfig",
+                  "defaultValue": "",
+                  "description": ""
+                }
+              ],
+              "returnType": "ORTSessionManager",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "loadModels",
+              "qualifiedName": "ORTSessionManager.loadModels",
+              "enclosingType": "ORTSessionManager",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Loads models.",
+              "syntax": "fun loadModels(detAssetPath: String, recAssetPath: String)",
+              "params": [
+                {
+                  "name": "detAssetPath",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Text detection asset path supplied to [loadModels]."
+                },
+                {
+                  "name": "recAssetPath",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Text recognition asset path supplied to [loadModels]."
+                }
+              ],
+              "returnType": "Unit",
+              "returns": ""
+            },
+            {
+              "entryKind": "function",
+              "name": "runDetection",
+              "qualifiedName": "ORTSessionManager.runDetection",
+              "enclosingType": "ORTSessionManager",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Executes detection.",
+              "syntax": "fun runDetection(\n    input: FloatArray,\n    shape: LongArray\n): Pair<FloatArray, LongArray>",
+              "params": [
+                {
+                  "name": "input",
+                  "type": "FloatArray",
+                  "defaultValue": "",
+                  "description": "Flattened detection input tensor values."
+                },
+                {
+                  "name": "shape",
+                  "type": "LongArray",
+                  "defaultValue": "",
+                  "description": "Dimensions of the detection input tensor."
+                }
+              ],
+              "returnType": "Pair<FloatArray, LongArray>",
+              "returns": "The resulting `Pair` for run detection."
+            },
+            {
+              "entryKind": "function",
+              "name": "runRecognition",
+              "qualifiedName": "ORTSessionManager.runRecognition",
+              "enclosingType": "ORTSessionManager",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Executes recognition.",
+              "syntax": "fun runRecognition(\n    input: FloatArray,\n    shape: LongArray\n): Pair<FloatArray, LongArray>",
+              "params": [
+                {
+                  "name": "input",
+                  "type": "FloatArray",
+                  "defaultValue": "",
+                  "description": "Flattened recognition input tensor values."
+                },
+                {
+                  "name": "shape",
+                  "type": "LongArray",
+                  "defaultValue": "",
+                  "description": "Dimensions of the recognition input tensor."
+                }
+              ],
+              "returnType": "Pair<FloatArray, LongArray>",
+              "returns": "The resulting `Pair` for run recognition."
+            },
+            {
+              "entryKind": "function",
+              "name": "release",
+              "qualifiedName": "ORTSessionManager.release",
+              "enclosingType": "ORTSessionManager",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Closes the detection and recognition sessions and the ONNX environment.",
+              "syntax": "fun release()",
+              "params": [],
+              "returnType": "Unit",
+              "returns": ""
+            }
+          ]
+        },
+        {
+          "fileName": "RecognitionEngine.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/engine/RecognitionEngine.kt",
+          "packageName": "ppocr-sdk/engine/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "RecognitionEngine",
+              "qualifiedName": "RecognitionEngine",
+              "enclosingType": "",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class RecognitionEngine(\n    private val ortManager: ORTSessionManager,\n    private val characterList: List<String>\n)",
+              "params": [
+                {
+                  "name": "ortManager",
+                  "type": "ORTSessionManager",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "characterList",
+                  "type": "List<String>",
+                  "defaultValue": "",
+                  "description": ""
+                }
+              ],
+              "returnType": "RecognitionEngine",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "RecognitionResult",
+              "qualifiedName": "RecognitionEngine.RecognitionResult",
+              "enclosingType": "RecognitionEngine",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class RecognitionResult(\n    val texts: List<Pair<String, Float>>,\n    val preprocessMs: Long,\n    val inferenceMs: Long,\n    val postprocessMs: Long,\n    val timeMs: Long,\n    val inputShape: List<Int>\n)",
+              "params": [
+                {
+                  "name": "texts",
+                  "type": "List<Pair<String, Float>>",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "preprocessMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "inferenceMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "postprocessMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "timeMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "inputShape",
+                  "type": "List<Int>",
+                  "defaultValue": "",
+                  "description": ""
+                }
+              ],
+              "returnType": "RecognitionResult",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "recognize",
+              "qualifiedName": "RecognitionEngine.recognize",
+              "enclosingType": "RecognitionEngine",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Runs OCR text recognition on the recognition result.",
+              "syntax": "fun recognize(crops: List<Mat>): RecognitionResult",
+              "params": [
+                {
+                  "name": "crops",
+                  "type": "List<Mat>",
+                  "defaultValue": "",
+                  "description": "Collection of crops values to process."
+                }
+              ],
+              "returnType": "RecognitionResult",
+              "returns": "The resulting `RecognitionResult` instance."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ppocr-sdk/model/",
+      "title": "ppocr-sdk/model/",
+      "subtitle": "OCR YAML dictionary loader, bounding boxes, result models, and error types",
+      "files": [
+        {
+          "fileName": "ModelConfig.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/model/ModelConfig.kt",
+          "packageName": "ppocr-sdk/model/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "ModelConfig",
+              "qualifiedName": "ModelConfig",
+              "enclosingType": "",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class ModelConfig( val characterList: List<String>, )",
+              "params": [
+                {
+                  "name": "characterList",
+                  "type": "List<String>",
+                  "defaultValue": "",
+                  "description": ""
+                }
+              ],
+              "returnType": "ModelConfig",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "parse",
+              "qualifiedName": "ModelConfig.parse",
+              "enclosingType": "ModelConfig",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Parses the model config.",
+              "syntax": "fun parse(context: Context, assetPath: String): ModelConfig",
+              "params": [
+                {
+                  "name": "context",
+                  "type": "Context",
+                  "defaultValue": "",
+                  "description": "Context used to read the model config asset."
+                },
+                {
+                  "name": "assetPath",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Asset path supplied to [parse]."
+                }
+              ],
+              "returnType": "ModelConfig",
+              "returns": "The resulting `ModelConfig` instance."
+            }
+          ]
+        },
+        {
+          "fileName": "OCRBox.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/model/OCRBox.kt",
+          "packageName": "ppocr-sdk/model/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "OCRBox",
+              "qualifiedName": "OCRBox",
+              "enclosingType": "",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class OCRBox( val points: List<PointF>, )",
+              "params": [
+                {
+                  "name": "points",
+                  "type": "List<PointF>",
+                  "defaultValue": "",
+                  "description": ""
+                }
+              ],
+              "returnType": "OCRBox",
+              "returns": ""
+            }
+          ],
+          "functions": []
+        },
+        {
+          "fileName": "OCRError.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/model/OCRError.kt",
+          "packageName": "ppocr-sdk/model/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "OCRError",
+              "qualifiedName": "OCRError",
+              "enclosingType": "",
+              "badges": [
+                "sealed",
+                "class"
+              ],
+              "description": "",
+              "syntax": "sealed class OCRError(\n    message: String,\n    cause: Throwable? = null\n) : Exception(message, cause)",
+              "params": [
+                {
+                  "name": "message",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "cause",
+                  "type": "Throwable?",
+                  "defaultValue": "null",
+                  "description": ""
+                }
+              ],
+              "returnType": "OCRError",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "ModelNotFound",
+              "qualifiedName": "OCRError.ModelNotFound",
+              "enclosingType": "OCRError",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class ModelNotFound(\n    modelPath: String,\n    cause: Throwable? = null\n) : OCRError(\"Model not found: $modelPath\", cause)",
+              "params": [
+                {
+                  "name": "modelPath",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "cause",
+                  "type": "Throwable?",
+                  "defaultValue": "null",
+                  "description": ""
+                }
+              ],
+              "returnType": "ModelNotFound",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "ModelLoadFailed",
+              "qualifiedName": "OCRError.ModelLoadFailed",
+              "enclosingType": "OCRError",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class ModelLoadFailed(\n    modelName: String,\n    cause: Throwable\n) : OCRError(\"Failed to load $modelName model\", cause)",
+              "params": [
+                {
+                  "name": "modelName",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "cause",
+                  "type": "Throwable",
+                  "defaultValue": "",
+                  "description": ""
+                }
+              ],
+              "returnType": "ModelLoadFailed",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "ConfigParseFailed",
+              "qualifiedName": "OCRError.ConfigParseFailed",
+              "enclosingType": "OCRError",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class ConfigParseFailed(\n    path: String,\n    cause: Throwable? = null\n) : OCRError(\"Failed to parse config: $path\", cause)",
+              "params": [
+                {
+                  "name": "path",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "cause",
+                  "type": "Throwable?",
+                  "defaultValue": "null",
+                  "description": ""
+                }
+              ],
+              "returnType": "ConfigParseFailed",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "InvalidImage",
+              "qualifiedName": "OCRError.InvalidImage",
+              "enclosingType": "OCRError",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class InvalidImage : OCRError(\"Input image is empty or invalid\")",
+              "params": [],
+              "returnType": "InvalidImage",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "InferenceFailed",
+              "qualifiedName": "OCRError.InferenceFailed",
+              "enclosingType": "OCRError",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class InferenceFailed(\n    stage: String,\n    cause: Throwable\n) : OCRError(\"Inference failed at stage '$stage'\", cause)",
+              "params": [
+                {
+                  "name": "stage",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "cause",
+                  "type": "Throwable",
+                  "defaultValue": "",
+                  "description": ""
+                }
+              ],
+              "returnType": "InferenceFailed",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "DecodeError",
+              "qualifiedName": "OCRError.DecodeError",
+              "enclosingType": "OCRError",
+              "badges": [
+                "class"
+              ],
+              "description": "",
+              "syntax": "class DecodeError(\n    message: String,\n    cause: Throwable? = null\n) : OCRError(message, cause)",
+              "params": [
+                {
+                  "name": "message",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "cause",
+                  "type": "Throwable?",
+                  "defaultValue": "null",
+                  "description": ""
+                }
+              ],
+              "returnType": "DecodeError",
+              "returns": ""
+            }
+          ],
+          "functions": []
+        },
+        {
+          "fileName": "OCRResult.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/model/OCRResult.kt",
+          "packageName": "ppocr-sdk/model/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "OCRResult",
+              "qualifiedName": "OCRResult",
+              "enclosingType": "",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class OCRResult(\n    val box: OCRBox,\n    val text: String,\n    val confidence: Float,\n    val wordBoxes: List<OCRBox>? = null\n)",
+              "params": [
+                {
+                  "name": "box",
+                  "type": "OCRBox",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "text",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "confidence",
+                  "type": "Float",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "wordBoxes",
+                  "type": "List<OCRBox>?",
+                  "defaultValue": "null",
+                  "description": ""
+                }
+              ],
+              "returnType": "OCRResult",
+              "returns": ""
+            }
+          ],
+          "functions": []
+        },
+        {
+          "fileName": "OCRRunResult.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/model/OCRRunResult.kt",
+          "packageName": "ppocr-sdk/model/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "OCRRunResult",
+              "qualifiedName": "OCRRunResult",
+              "enclosingType": "",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class OCRRunResult(\n    val results: List<OCRResult>,\n    val detectionTimeMs: Long,\n    val recognitionTimeMs: Long,\n    val totalTimeMs: Long,\n    val lineCount: Int,\n    val detPreprocessMs: Long = 0,\n    val detInferenceMs: Long = 0,\n    val detPostprocessMs: Long = 0,\n    val recPreprocessMs: Long = 0,\n    val recInferenceMs: Long = 0,\n    val recPostprocessMs: Long = 0,\n    val pipelineOverheadMs: Long = 0,\n    val coldLoadTimeMs: Long = 0,\n    val detInputShape: List<Int> = emptyList(),\n    val recInputShapes: List<List<Int>> = emptyList(),\n    val perLineRecMs: List<Long> = emptyList()\n)",
+              "params": [
+                {
+                  "name": "results",
+                  "type": "List<OCRResult>",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "detectionTimeMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "recognitionTimeMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "totalTimeMs",
+                  "type": "Long",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "lineCount",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "detPreprocessMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "detInferenceMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "detPostprocessMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "recPreprocessMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "recInferenceMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "recPostprocessMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "pipelineOverheadMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "coldLoadTimeMs",
+                  "type": "Long",
+                  "defaultValue": "0",
+                  "description": ""
+                },
+                {
+                  "name": "detInputShape",
+                  "type": "List<Int>",
+                  "defaultValue": "emptyList()",
+                  "description": ""
+                },
+                {
+                  "name": "recInputShapes",
+                  "type": "List<List<Int>>",
+                  "defaultValue": "emptyList()",
+                  "description": ""
+                },
+                {
+                  "name": "perLineRecMs",
+                  "type": "List<Long>",
+                  "defaultValue": "emptyList()",
+                  "description": ""
+                }
+              ],
+              "returnType": "OCRRunResult",
+              "returns": ""
+            }
+          ],
+          "functions": []
+        }
+      ]
+    },
+    {
+      "id": "ppocr-sdk/postprocess/",
+      "title": "ppocr-sdk/postprocess/",
+      "subtitle": "DB probability thresholding, polygon unclipping, quad warping, sorting, and CTC decoding",
+      "files": [
+        {
+          "fileName": "BoxSorter.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/postprocess/BoxSorter.kt",
+          "packageName": "ppocr-sdk/postprocess/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "BoxSorter",
+              "qualifiedName": "BoxSorter",
+              "enclosingType": "",
+              "badges": [
+                "object"
+              ],
+              "description": "",
+              "syntax": "object BoxSorter",
+              "params": [],
+              "returnType": "BoxSorter",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "sortInReadingOrder",
+              "qualifiedName": "BoxSorter.sortInReadingOrder",
+              "enclosingType": "BoxSorter",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Sorts in reading order.",
+              "syntax": "fun sortInReadingOrder(boxes: List<OCRBox>): List<OCRBox>",
+              "params": [
+                {
+                  "name": "boxes",
+                  "type": "List<OCRBox>",
+                  "defaultValue": "",
+                  "description": "Collection of boxes values to process."
+                }
+              ],
+              "returnType": "List<OCRBox>",
+              "returns": "List of resulting sort in reading order items."
+            }
+          ]
+        },
+        {
+          "fileName": "CTCDecoder.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/postprocess/CTCDecoder.kt",
+          "packageName": "ppocr-sdk/postprocess/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "CTCDecoder",
+              "qualifiedName": "CTCDecoder",
+              "enclosingType": "",
+              "badges": [
+                "object"
+              ],
+              "description": "",
+              "syntax": "object CTCDecoder",
+              "params": [],
+              "returnType": "CTCDecoder",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "decode",
+              "qualifiedName": "CTCDecoder.decode",
+              "enclosingType": "CTCDecoder",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Decodes the CTC decoder.",
+              "syntax": "fun decode(\n    output: FloatArray,\n    shape: LongArray,\n    characterList: List<String>\n): List<Pair<String, Float>>",
+              "params": [
+                {
+                  "name": "output",
+                  "type": "FloatArray",
+                  "defaultValue": "",
+                  "description": "Flattened model output in batch, time and class order."
+                },
+                {
+                  "name": "shape",
+                  "type": "LongArray",
+                  "defaultValue": "",
+                  "description": "Dimensions of the output as batch, time steps and classes."
+                },
+                {
+                  "name": "characterList",
+                  "type": "List<String>",
+                  "defaultValue": "",
+                  "description": "Collection of character list values to process."
+                }
+              ],
+              "returnType": "List<Pair<String, Float>>",
+              "returns": "List of resulting decode items."
+            }
+          ]
+        },
+        {
+          "fileName": "DBPostProcessor.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/postprocess/DBPostProcessor.kt",
+          "packageName": "ppocr-sdk/postprocess/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "DBPostProcessor",
+              "qualifiedName": "DBPostProcessor",
+              "enclosingType": "",
+              "badges": [
+                "object"
+              ],
+              "description": "",
+              "syntax": "object DBPostProcessor",
+              "params": [],
+              "returnType": "DBPostProcessor",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "process",
+              "qualifiedName": "DBPostProcessor.process",
+              "enclosingType": "DBPostProcessor",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Processes the DB post processor.",
+              "syntax": "fun process(\n    pred: FloatArray,\n    predShape: LongArray,\n    thresh: Float,\n    boxThresh: Float,\n    unclipRatio: Float,\n    maxCandidates: Int,\n    useDilation: Boolean,\n    scoreMode: String,\n    boxType: String,\n    originalH: Int,\n    originalW: Int\n): List<OCRBox>",
+              "params": [
+                {
+                  "name": "pred",
+                  "type": "FloatArray",
+                  "defaultValue": "",
+                  "description": "Numeric array of pred values."
+                },
+                {
+                  "name": "predShape",
+                  "type": "LongArray",
+                  "defaultValue": "",
+                  "description": "Numeric array of pred shape values."
+                },
+                {
+                  "name": "thresh",
+                  "type": "Float",
+                  "defaultValue": "",
+                  "description": "Thresh supplied to [process]."
+                },
+                {
+                  "name": "boxThresh",
+                  "type": "Float",
+                  "defaultValue": "",
+                  "description": "Box thresh supplied to [process]."
+                },
+                {
+                  "name": "unclipRatio",
+                  "type": "Float",
+                  "defaultValue": "",
+                  "description": "Unclip ratio supplied to [process]."
+                },
+                {
+                  "name": "maxCandidates",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": "Maximum candidates supplied to [process]."
+                },
+                {
+                  "name": "useDilation",
+                  "type": "Boolean",
+                  "defaultValue": "",
+                  "description": "Whether to use dilation."
+                },
+                {
+                  "name": "scoreMode",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Score mode supplied to [process]."
+                },
+                {
+                  "name": "boxType",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Box type supplied to [process]."
+                },
+                {
+                  "name": "originalH",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": "Original h supplied to [process]."
+                },
+                {
+                  "name": "originalW",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": "Original w supplied to [process]."
+                }
+              ],
+              "returnType": "List<OCRBox>",
+              "returns": "List of resulting process items."
+            }
+          ]
+        },
+        {
+          "fileName": "PolygonUnclip.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/postprocess/PolygonUnclip.kt",
+          "packageName": "ppocr-sdk/postprocess/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "PolygonUnclip",
+              "qualifiedName": "PolygonUnclip",
+              "enclosingType": "",
+              "badges": [
+                "internal",
+                "object"
+              ],
+              "description": "",
+              "syntax": "internal object PolygonUnclip",
+              "params": [],
+              "returnType": "PolygonUnclip",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "unclip",
+              "qualifiedName": "PolygonUnclip.unclip",
+              "enclosingType": "PolygonUnclip",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Expands the polygon unclip.",
+              "syntax": "fun unclip(points: List<Point>, unclipRatio: Float): List<Point>",
+              "params": [
+                {
+                  "name": "points",
+                  "type": "List<Point>",
+                  "defaultValue": "",
+                  "description": "Closed polygon vertices to expand."
+                },
+                {
+                  "name": "unclipRatio",
+                  "type": "Float",
+                  "defaultValue": "",
+                  "description": "Unclip ratio supplied to [unclip]."
+                }
+              ],
+              "returnType": "List<Point>",
+              "returns": "List of resulting unclip items."
+            }
+          ]
+        },
+        {
+          "fileName": "QuadGeometry.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/postprocess/QuadGeometry.kt",
+          "packageName": "ppocr-sdk/postprocess/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "QuadGeometry",
+              "qualifiedName": "QuadGeometry",
+              "enclosingType": "",
+              "badges": [
+                "internal",
+                "object"
+              ],
+              "description": "",
+              "syntax": "internal object QuadGeometry",
+              "params": [],
+              "returnType": "QuadGeometry",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "orderMinAreaRectPoints",
+              "qualifiedName": "QuadGeometry.orderMinAreaRectPoints",
+              "enclosingType": "QuadGeometry",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Computes order minimum area rect points.",
+              "syntax": "fun orderMinAreaRectPoints(points: Array<Point>): List<Point>",
+              "params": [
+                {
+                  "name": "points",
+                  "type": "Array<Point>",
+                  "defaultValue": "",
+                  "description": "Four corner points of a rectangle, in any order."
+                }
+              ],
+              "returnType": "List<Point>",
+              "returns": "List of resulting order minimum area rect points items."
+            }
+          ]
+        },
+        {
+          "fileName": "QuadTextCrop.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/postprocess/QuadTextCrop.kt",
+          "packageName": "ppocr-sdk/postprocess/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "QuadTextCrop",
+              "qualifiedName": "QuadTextCrop",
+              "enclosingType": "",
+              "badges": [
+                "object"
+              ],
+              "description": "",
+              "syntax": "object QuadTextCrop",
+              "params": [],
+              "returnType": "QuadTextCrop",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "crop",
+              "qualifiedName": "QuadTextCrop.crop",
+              "enclosingType": "QuadTextCrop",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Crops the quad text crop.",
+              "syntax": "fun crop(src: Mat, box: OCRBox): Mat",
+              "params": [
+                {
+                  "name": "src",
+                  "type": "Mat",
+                  "defaultValue": "",
+                  "description": "Src supplied to [crop]."
+                },
+                {
+                  "name": "box",
+                  "type": "OCRBox",
+                  "defaultValue": "",
+                  "description": "Box supplied to [crop]."
+                }
+              ],
+              "returnType": "Mat",
+              "returns": "The resulting `Mat` instance."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ppocr-sdk/preprocess/",
+      "title": "ppocr-sdk/preprocess/",
+      "subtitle": "Detection and recognition NCHW tensor normalization and batch padding",
+      "files": [
+        {
+          "fileName": "DetPreprocessor.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/preprocess/DetPreprocessor.kt",
+          "packageName": "ppocr-sdk/preprocess/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "DetPreprocessResult",
+              "qualifiedName": "DetPreprocessResult",
+              "enclosingType": "",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class DetPreprocessResult(\n    val tensorData: FloatArray,\n    val shape: LongArray,\n    val originalH: Int,\n    val originalW: Int\n)",
+              "params": [
+                {
+                  "name": "tensorData",
+                  "type": "FloatArray",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "shape",
+                  "type": "LongArray",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "originalH",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "originalW",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": ""
+                }
+              ],
+              "returnType": "DetPreprocessResult",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "DetPreprocessor",
+              "qualifiedName": "DetPreprocessor",
+              "enclosingType": "",
+              "badges": [
+                "object"
+              ],
+              "description": "",
+              "syntax": "object DetPreprocessor",
+              "params": [],
+              "returnType": "DetPreprocessor",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "preprocess",
+              "qualifiedName": "DetPreprocessor.preprocess",
+              "enclosingType": "DetPreprocessor",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Computes preprocess.",
+              "syntax": "fun preprocess(\n    bitmap: Bitmap,\n    limitSideLen: Int,\n    limitType: String,\n    maxSideLimit: Int,\n    imgMode: String\n): DetPreprocessResult",
+              "params": [
+                {
+                  "name": "bitmap",
+                  "type": "Bitmap",
+                  "defaultValue": "",
+                  "description": "Bitmap to resize and normalize for detection."
+                },
+                {
+                  "name": "limitSideLen",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": "Limit side len supplied to [preprocess]."
+                },
+                {
+                  "name": "limitType",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Limit type supplied to [preprocess]."
+                },
+                {
+                  "name": "maxSideLimit",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": "Maximum side limit supplied to [preprocess]."
+                },
+                {
+                  "name": "imgMode",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Img mode supplied to [preprocess]."
+                }
+              ],
+              "returnType": "DetPreprocessResult",
+              "returns": "Resized tensor data with its shape and original dimensions."
+            },
+            {
+              "entryKind": "function",
+              "name": "preprocess",
+              "qualifiedName": "DetPreprocessor.preprocess",
+              "enclosingType": "DetPreprocessor",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Computes preprocess.",
+              "syntax": "fun preprocess(\n    src: Mat,\n    limitSideLen: Int,\n    limitType: String,\n    maxSideLimit: Int,\n    imgMode: String\n): DetPreprocessResult",
+              "params": [
+                {
+                  "name": "src",
+                  "type": "Mat",
+                  "defaultValue": "",
+                  "description": "Src supplied to [preprocess]."
+                },
+                {
+                  "name": "limitSideLen",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": "Limit side len supplied to [preprocess]."
+                },
+                {
+                  "name": "limitType",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Limit type supplied to [preprocess]."
+                },
+                {
+                  "name": "maxSideLimit",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": "Maximum side limit supplied to [preprocess]."
+                },
+                {
+                  "name": "imgMode",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Img mode supplied to [preprocess]."
+                }
+              ],
+              "returnType": "DetPreprocessResult",
+              "returns": "The resulting `DetPreprocessResult` instance."
+            }
+          ]
+        },
+        {
+          "fileName": "RecPreprocessor.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/preprocess/RecPreprocessor.kt",
+          "packageName": "ppocr-sdk/preprocess/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "RecPreprocessResult",
+              "qualifiedName": "RecPreprocessResult",
+              "enclosingType": "",
+              "badges": [
+                "data",
+                "class"
+              ],
+              "description": "",
+              "syntax": "data class RecPreprocessResult(\n    val tensorData: FloatArray,\n    val shape: LongArray\n)",
+              "params": [
+                {
+                  "name": "tensorData",
+                  "type": "FloatArray",
+                  "defaultValue": "",
+                  "description": ""
+                },
+                {
+                  "name": "shape",
+                  "type": "LongArray",
+                  "defaultValue": "",
+                  "description": ""
+                }
+              ],
+              "returnType": "RecPreprocessResult",
+              "returns": ""
+            },
+            {
+              "entryKind": "type",
+              "name": "RecPreprocessor",
+              "qualifiedName": "RecPreprocessor",
+              "enclosingType": "",
+              "badges": [
+                "object"
+              ],
+              "description": "",
+              "syntax": "object RecPreprocessor",
+              "params": [],
+              "returnType": "RecPreprocessor",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "preprocessBatch",
+              "qualifiedName": "RecPreprocessor.preprocessBatch",
+              "enclosingType": "RecPreprocessor",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Computes preprocess batch.",
+              "syntax": "fun preprocessBatch(crops: List<Mat>): RecPreprocessResult",
+              "params": [
+                {
+                  "name": "crops",
+                  "type": "List<Mat>",
+                  "defaultValue": "",
+                  "description": "Collection of crops values to process."
+                }
+              ],
+              "returnType": "RecPreprocessResult",
+              "returns": "The resulting `RecPreprocessResult` for preprocess batch."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ppocr-sdk/util/",
+      "title": "ppocr-sdk/util/",
+      "subtitle": "Bitmap decoding, OpenCV Mat conversion, geometry math, and YAML helpers",
+      "files": [
+        {
+          "fileName": "BitmapUtils.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/util/BitmapUtils.kt",
+          "packageName": "ppocr-sdk/util/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "BitmapUtils",
+              "qualifiedName": "BitmapUtils",
+              "enclosingType": "",
+              "badges": [
+                "object"
+              ],
+              "description": "",
+              "syntax": "object BitmapUtils",
+              "params": [],
+              "returnType": "BitmapUtils",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "imdecodeBGR",
+              "qualifiedName": "BitmapUtils.imdecodeBGR",
+              "enclosingType": "BitmapUtils",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Computes imdecode BGR.",
+              "syntax": "fun imdecodeBGR(imageBytes: ByteArray): Mat",
+              "params": [
+                {
+                  "name": "imageBytes",
+                  "type": "ByteArray",
+                  "defaultValue": "",
+                  "description": "Encoded image file bytes, such as JPEG or PNG."
+                }
+              ],
+              "returnType": "Mat",
+              "returns": "The resulting `Mat` for imdecode BGR."
+            },
+            {
+              "entryKind": "function",
+              "name": "bitmapToBGRMat",
+              "qualifiedName": "BitmapUtils.bitmapToBGRMat",
+              "enclosingType": "BitmapUtils",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Computes bitmap to BGR mat.",
+              "syntax": "fun bitmapToBGRMat(bitmap: Bitmap): Mat",
+              "params": [
+                {
+                  "name": "bitmap",
+                  "type": "Bitmap",
+                  "defaultValue": "",
+                  "description": "Bitmap to convert, read as RGBA pixels."
+                }
+              ],
+              "returnType": "Mat",
+              "returns": "The resulting `Mat` for bitmap to BGR mat."
+            },
+            {
+              "entryKind": "function",
+              "name": "bitmapToRGBMat",
+              "qualifiedName": "BitmapUtils.bitmapToRGBMat",
+              "enclosingType": "BitmapUtils",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Computes bitmap to RGB mat.",
+              "syntax": "fun bitmapToRGBMat(bitmap: Bitmap): Mat",
+              "params": [
+                {
+                  "name": "bitmap",
+                  "type": "Bitmap",
+                  "defaultValue": "",
+                  "description": "Bitmap to convert, read as RGBA pixels."
+                }
+              ],
+              "returnType": "Mat",
+              "returns": "The resulting `Mat` for bitmap to RGB mat."
+            },
+            {
+              "entryKind": "function",
+              "name": "bgrMatToBitmap",
+              "qualifiedName": "BitmapUtils.bgrMatToBitmap",
+              "enclosingType": "BitmapUtils",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Computes BGR mat to bitmap.",
+              "syntax": "fun bgrMatToBitmap(mat: Mat): Bitmap",
+              "params": [
+                {
+                  "name": "mat",
+                  "type": "Mat",
+                  "defaultValue": "",
+                  "description": "Mat supplied to [bgrMatToBitmap]."
+                }
+              ],
+              "returnType": "Bitmap",
+              "returns": "The resulting `Bitmap` for BGR mat to bitmap."
+            }
+          ]
+        },
+        {
+          "fileName": "ImageUtils.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/util/ImageUtils.kt",
+          "packageName": "ppocr-sdk/util/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "ImageUtils",
+              "qualifiedName": "ImageUtils",
+              "enclosingType": "",
+              "badges": [
+                "object"
+              ],
+              "description": "",
+              "syntax": "object ImageUtils",
+              "params": [],
+              "returnType": "ImageUtils",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "resizeToMultipleOf32",
+              "qualifiedName": "ImageUtils.resizeToMultipleOf32",
+              "enclosingType": "ImageUtils",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Resizes to multiple of 32.",
+              "syntax": "fun resizeToMultipleOf32(\n    src: Mat,\n    limitSideLen: Int,\n    limitType: String,\n    maxSideLimit: Int\n): Mat",
+              "params": [
+                {
+                  "name": "src",
+                  "type": "Mat",
+                  "defaultValue": "",
+                  "description": "Src supplied to [resizeToMultipleOf32]."
+                },
+                {
+                  "name": "limitSideLen",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": "Limit side len supplied to [resizeToMultipleOf32]."
+                },
+                {
+                  "name": "limitType",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Limit type supplied to [resizeToMultipleOf32]."
+                },
+                {
+                  "name": "maxSideLimit",
+                  "type": "Int",
+                  "defaultValue": "",
+                  "description": "Maximum side limit supplied to [resizeToMultipleOf32]."
+                }
+              ],
+              "returnType": "Mat",
+              "returns": "The resulting `Mat` for resize to multiple of 32."
+            }
+          ]
+        },
+        {
+          "fileName": "MathUtils.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/util/MathUtils.kt",
+          "packageName": "ppocr-sdk/util/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "MathUtils",
+              "qualifiedName": "MathUtils",
+              "enclosingType": "",
+              "badges": [
+                "object"
+              ],
+              "description": "",
+              "syntax": "object MathUtils",
+              "params": [],
+              "returnType": "MathUtils",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "roundHalfToEven",
+              "qualifiedName": "MathUtils.roundHalfToEven",
+              "enclosingType": "MathUtils",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Computes round half to even.",
+              "syntax": "fun roundHalfToEven(value: Double): Int",
+              "params": [
+                {
+                  "name": "value",
+                  "type": "Double",
+                  "defaultValue": "",
+                  "description": "Number to round."
+                }
+              ],
+              "returnType": "Int",
+              "returns": "The computed round half to even numeric value."
+            }
+          ]
+        },
+        {
+          "fileName": "OpenCVUtils.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/util/OpenCVUtils.kt",
+          "packageName": "ppocr-sdk/util/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "OpenCVUtils",
+              "qualifiedName": "OpenCVUtils",
+              "enclosingType": "",
+              "badges": [
+                "object"
+              ],
+              "description": "",
+              "syntax": "object OpenCVUtils",
+              "params": [],
+              "returnType": "OpenCVUtils",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "init",
+              "qualifiedName": "OpenCVUtils.init",
+              "enclosingType": "OpenCVUtils",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Loads the native OpenCV library packaged with the app.",
+              "syntax": "fun init(): Boolean",
+              "params": [],
+              "returnType": "Boolean",
+              "returns": "Whether OpenCV initialized successfully."
+            }
+          ]
+        },
+        {
+          "fileName": "YamlUtils.kt",
+          "path": "ppocr-sdk/src/main/java/com/paddle/ocr/util/YamlUtils.kt",
+          "packageName": "ppocr-sdk/util/",
+          "summary": "Copyright (c) 2026 PaddlePaddle Authors. All Rights Reserved.",
+          "types": [
+            {
+              "entryKind": "type",
+              "name": "YamlUtils",
+              "qualifiedName": "YamlUtils",
+              "enclosingType": "",
+              "badges": [
+                "object"
+              ],
+              "description": "",
+              "syntax": "object YamlUtils",
+              "params": [],
+              "returnType": "YamlUtils",
+              "returns": ""
+            }
+          ],
+          "functions": [
+            {
+              "entryKind": "function",
+              "name": "leadingSpaces",
+              "qualifiedName": "YamlUtils.leadingSpaces",
+              "enclosingType": "YamlUtils",
+              "badges": [
+                "fun"
+              ],
+              "isComposable": false,
+              "isSuspend": false,
+              "description": "Computes leading spaces.",
+              "syntax": "fun leadingSpaces(line: String): Int",
+              "params": [
+                {
+                  "name": "line",
+                  "type": "String",
+                  "defaultValue": "",
+                  "description": "Line supplied to [leadingSpaces]."
+                }
+              ],
+              "returnType": "Int",
+              "returns": "The computed leading spaces numeric value."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

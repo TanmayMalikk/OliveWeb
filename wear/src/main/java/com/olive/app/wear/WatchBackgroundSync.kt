@@ -20,15 +20,15 @@ class WatchPhoneListener : WearableListenerService() {
     /**
      * Processes data layer events synced between the paired phone and watch.
      *
-     * @param events Data event buffer delivered by the wearable data layer.
+     * @param events Data layer events received from the paired phone.
      */
     override fun onDataChanged(events: DataEventBuffer) = apply(applicationContext, events)
     companion object {
         /**
          * Applies the watch phone listener.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param events Data event buffer delivered by the wearable data layer.
+         * @param context Context used to store updates and publish the watch state.
+         * @param events Data layer events to scan for session and daily updates.
          */
         fun apply(context: Context, events: DataEventBuffer) {
             var changed = false
@@ -63,11 +63,19 @@ class WatchPassiveFitnessService : PassiveListenerService() {
     }
 }
 
+internal fun watchHeartRatePermission(): String =
+    if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEART_RATE"
+    else Manifest.permission.BODY_SENSORS
+
+internal fun watchBackgroundHealthPermission(): String =
+    if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
+    else "android.permission.BODY_SENSORS_BACKGROUND"
+
 internal object WatchPassiveRegistration {
     /**
      * Schedules the watch passive registration.
      *
-     * @param context Android context used to access system services, resources, or storage.
+     * @param context Context used to enqueue the passive registration work.
      */
     fun schedule(context: Context) {
         WorkManager.getInstance(context).enqueueUniqueWork("watch-passive-registration", ExistingWorkPolicy.REPLACE,
@@ -77,24 +85,18 @@ internal object WatchPassiveRegistration {
 
 class WatchPassiveRegistrationWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     /**
-     * Executes the scheduled WorkManager background task and returns the resulting work status.
+     * Registers the passive step and heart-rate listeners that the permissions allow.
      *
-     * @return WorkManager [Result] indicating success, retry, or failure.
+     * @return Success after registration or a permission refusal, retry on other errors.
      */
     override fun doWork(): Result = try {
         val client = HealthServices.getClient(applicationContext).passiveMonitoringClient
         val supported = client.getCapabilitiesAsync().get().supportedDataTypesPassiveMonitoring
         val types = mutableSetOf<DataType<*, *>>()
-        /**
-         * Computes allowed.
-         *
-         * @param value Input value to store, parse, or format.
-         * @return The resulting allowed.
-         */
         fun allowed(value: String) = ContextCompat.checkSelfPermission(applicationContext, value) == PackageManager.PERMISSION_GRANTED
         if (allowed(Manifest.permission.ACTIVITY_RECOGNITION) && DataType.STEPS_DAILY in supported) types += DataType.STEPS_DAILY
-        val heart = if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEART_RATE" else Manifest.permission.BODY_SENSORS
-        val background = if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" else "android.permission.BODY_SENSORS_BACKGROUND"
+        val heart = watchHeartRatePermission()
+        val background = watchBackgroundHealthPermission()
         if (allowed(heart) && (Build.VERSION.SDK_INT < 33 || allowed(background)) && DataType.HEART_RATE_BPM in supported) types += DataType.HEART_RATE_BPM
         if (types.isNotEmpty()) client.setPassiveListenerServiceAsync(WatchPassiveFitnessService::class.java,
             PassiveListenerConfig.builder().setDataTypes(types).build()).get()
@@ -105,10 +107,10 @@ class WatchPassiveRegistrationWorker(context: Context, params: WorkerParameters)
 
 class WatchFitnessBootReceiver : BroadcastReceiver() {
     /**
-     * Handles the receive event.
+     * Reschedules passive registration after boot or app update.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param intent Android intent containing the action and optional extras for this component.
+     * @param context Context used to enqueue the passive registration work.
+     * @param intent Broadcast that started the receiver, such as boot completed or package replaced.
      */
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED)

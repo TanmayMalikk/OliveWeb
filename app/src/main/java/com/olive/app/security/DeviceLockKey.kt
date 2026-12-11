@@ -1,4 +1,4 @@
-// All signed-in roles: stores the key tied to the device lock.
+// Stores the key tied to the device lock.
 package com.olive.app.security
 
 import android.os.Build
@@ -28,14 +28,12 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
-// A separate authentication-bound key guards device-lock entry. Cover storage stays usable while locked.
+// A separate authentication-bound key guards device lock entry. Cover storage stays usable while locked.
 internal class DeviceLockKey(private val namespace: String) {
     /**
-     * Device lock key: Prepares the feature data.
+     * Device lock key. Prepares the feature data.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param saved Optional saved supplied to [prepare].
-     * @return The resulting [DeviceLockChallenge] instance.
+     * @param uid Account UID that scopes the device lock key alias.
      */
     fun prepare(uid: String, saved: JSONObject?): DeviceLockChallenge {
         val keyId = saved?.getString("keyId") ?: UUID.randomUUID().toString()
@@ -77,12 +75,10 @@ internal class DeviceLockKey(private val namespace: String) {
 
     /**
      * Builds the Android Keystore settings used on older Android versions.
-     *
-     * @param spec Spec supplied to [configureLegacyAuthentication].
      */
     @Suppress("DEPRECATION")
     private fun configureLegacyAuthentication(spec: KeyGenParameterSpec.Builder) {
-        // Android 9/10 require this API; setUserAuthenticationParameters starts at Android 11.
+        // Android 9/10 require this API. SetUserAuthenticationParameters starts at Android 11.
         spec.setUserAuthenticationValidityDurationSeconds(10)
     }
 }
@@ -105,14 +101,14 @@ class DeviceLockChallenge internal constructor(
 ) : DeviceAuthenticationChallenge {
     private var committed = false
     /**
-     * Reports whether this phone finished creating its device-lock key.
+     * Reports whether this phone finished creating its device lock key.
      */
     internal fun markEnrolled() {
         committed = true
     }
 
     /**
-     * Clears the short-lived device-lock key after private authentication ends.
+     * Clears the short lived device lock key after private authentication ends.
      */
     internal fun close() {
         // Remove an unfinished key when enrollment is cancelled.
@@ -132,14 +128,10 @@ class DeviceLockChallenge internal constructor(
     private var credentialCipher: Cipher? = null
     /**
      * Creates the legacy cipher that protects app security.
-     *
-     * @return The resulting [Cipher] for legacy cipher.
      */
     override fun legacyCipher(): Cipher = newCipher().also { credentialCipher = it }
     /**
      * Creates the cipher that wraps or unwraps the account key after device authentication.
-     *
-     * @return The resulting [Cipher] for new cipher.
      */
     private fun newCipher(): Cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
         if (saved == null) init(Cipher.ENCRYPT_MODE, key)
@@ -153,8 +145,7 @@ class DeviceLockChallenge internal constructor(
     /**
      * Ends the authentication request once and sends its final result.
      *
-     * @param cipher Cipher supplied to [finish].
-     * @return JSON object representing finish.
+     * @return Saved key record when enrolling, or null when unlocking.
      */
     internal fun finish(cipher: Cipher): JSONObject? {
         check(cipher === (promptCipher ?: credentialCipher))
@@ -174,7 +165,7 @@ class DeviceLockChallenge internal constructor(
     }
 }
 
-// All signed-in roles: encrypts and decrypts private app values.
+// Encrypts and decrypts private app values.
 
 object EncryptionUtils {
     private const val ALGORITHM = "AES"
@@ -186,8 +177,6 @@ object EncryptionUtils {
     /**
      * Generates a secure symmetric key.
      * Used for encrypting notes or generating the Group Chat Room Key.
-     *
-     * @return The resulting [SecretKey] for generate symmetric key.
      */
     fun generateSymmetricKey(): SecretKey {
         val keyGenerator = KeyGenerator.getInstance(ALGORITHM)
@@ -199,9 +188,7 @@ object EncryptionUtils {
      * Encrypts a plaintext string and returns a Base64 encoded string.
      * Safe to store directly in Firestore NoSQL documents.
      *
-     * @param plaintext Plaintext supplied to [encryptText].
-     * @param key Lookup key or cryptographic key.
-     * @return The resulting encrypt text string.
+     * @param key AES key used to encrypt the text.
      */
     fun encryptText(plaintext: String, key: SecretKey): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -221,9 +208,7 @@ object EncryptionUtils {
     /**
      * Decrypts a Base64 encoded string back into readable plaintext.
      *
-     * @param encryptedBase64 Encrypted base 64 supplied to [decryptText].
-     * @param key Lookup key or cryptographic key.
-     * @return The resulting decrypt text string.
+     * @param key AES key used to decrypt the text.
      */
     fun decryptText(encryptedBase64: String, key: SecretKey): String {
         val combined = JavaBase64.getDecoder().decode(encryptedBase64)
@@ -244,12 +229,10 @@ object EncryptionUtils {
     /**
      * Encrypts binary data with AES-GCM.
      *
-     * The returned payload contains the random IV followed by the authenticated ciphertext:
+     * The returned payload contains the random IV followed by the authenticated ciphertext
      * [12-byte IV][ciphertext and 16-byte authentication tag].
      *
-     * @param plaintext Raw plaintext byte array.
-     * @param secretKey Secret key supplied to [encryptBytes].
-     * @return The resulting [ByteArray] for encrypt bytes.
+     * @param plaintext Plaintext bytes to encrypt.
      */
     fun encryptBytes(plaintext: ByteArray, secretKey: SecretKey): ByteArray {
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -265,9 +248,7 @@ object EncryptionUtils {
     /**
      * Decrypts and authenticates a payload produced by [encryptBytes].
      *
-     * @param encryptedPayload Raw encrypted payload byte array.
-     * @param secretKey Secret key supplied to [decryptBytes].
-     * @return The resulting [ByteArray] for decrypt bytes.
+     * @param encryptedPayload Payload produced by encryptBytes, including its IV.
      */
     fun decryptBytes(encryptedPayload: ByteArray, secretKey: SecretKey): ByteArray {
         val minimumPayloadLength = IV_LENGTH + TAG_LENGTH / Byte.SIZE_BITS
@@ -286,18 +267,14 @@ object EncryptionUtils {
      * Helper functions to convert the raw AES key into a string
      * so it can be securely wrapped/stored later.
      *
-     * @param key Lookup key or cryptographic key.
-     * @return The resulting encode key to string string.
+     * @param key Key whose raw bytes are encoded.
      */
     fun encodeKeyToString(key: SecretKey): String {
         return JavaBase64.getEncoder().encodeToString(key.encoded)
     }
 
     /**
-     * Encryption utils: Converts string to key.
-     *
-     * @param base64Key Base 64 key supplied to [decodeStringToKey].
-     * @return The resulting [SecretKey] for decode string to key.
+     * Encryption utils. Converts string to key.
      */
     fun decodeStringToKey(base64Key: String): SecretKey {
         val decoded = JavaBase64.getDecoder().decode(base64Key)
@@ -305,20 +282,20 @@ object EncryptionUtils {
     }
 }
 
-// All signed-in roles: keeps private app data encrypted on the device.
+// Keeps private app data encrypted on the device.
 
 /** Small JSON persistence contract that keeps cache/index tests independent from Android Keystore. */
 interface JsonVault {
     /**
      * Reads the JSON vault.
      *
-     * @return JSON object representing read.
+     * @return Decrypted vault contents.
      */
     fun read(): JSONObject
     /**
      * Updates the JSON vault.
      *
-     * @param change Action or callback executed for change.
+     * @param change Block that edits the decrypted JSON root before it is saved.
      */
     fun update(change: (JSONObject) -> Unit)
     /**
@@ -327,7 +304,7 @@ interface JsonVault {
     fun clear()
 }
 
-// The phone's private stash: one atomic AES-encrypted file backed by Android Keystore.
+// The phone's private stash, one atomic AES-encrypted file backed by Android Keystore.
 class EncryptedVault(context: Context, mode: String) : JsonVault {
     private val file = AtomicFile(File(context.noBackupFilesDir, "olive-$mode.vault"))
     private val stagingFile = File(file.baseFile.path + ".new")
@@ -356,8 +333,6 @@ class EncryptedVault(context: Context, mode: String) : JsonVault {
 
     /**
      * Gets the phone-only key that locks and unlocks this private file.
-     *
-     * @return The resulting [SecretKey] instance.
      */
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -379,14 +354,14 @@ class EncryptedVault(context: Context, mode: String) : JsonVault {
     /**
      * Decrypts and reads the complete private file.
      *
-     * @return JSON object representing read.
+     * @return Decrypted vault contents.
      */
     override fun read(): JSONObject = synchronized(fileLock) { readUnlocked() }
     /**
      * Reads and parses the encrypted vault file while the caller holds the shared file lock.
-     * Reuses in-memory decrypted JSON if the underlying file on disk has not changed.
+     * Reuses in memory decrypted JSON if the underlying file on disk has not changed.
      *
-     * @return JSON object representing read unlocked.
+     * @return Decrypted vault contents from disk or the memory cache.
      */
     private fun readUnlocked(): JSONObject {
         val currentMod = if (file.baseFile.exists()) file.baseFile.lastModified() else -1L
@@ -417,7 +392,7 @@ class EncryptedVault(context: Context, mode: String) : JsonVault {
     /**
      * Changes the private data, encrypts it again, and replaces the file safely.
      *
-     * @param change Action or callback executed for change.
+     * @param change Block that edits the decrypted JSON root before it is saved.
      */
     override fun update(change: (JSONObject) -> Unit) = synchronized(fileLock) {
         val root = readUnlocked()
@@ -470,7 +445,7 @@ class EncryptedVault(context: Context, mode: String) : JsonVault {
         }
 
         /**
-         * Purges all in-memory decrypted vault caches across the app on Quick Exit or app backgrounding.
+         * Purges all in memory decrypted vault caches across the app on Quick Exit or app backgrounding.
          */
         fun purgeAll() {
             val iterator = activeInstances.iterator()
@@ -491,20 +466,20 @@ class EncryptedVault(context: Context, mode: String) : JsonVault {
  * Returns an existing JSON section or adds an empty one when it is missing.
  *
  * @receiver The JSON object containing the stored fields.
- * @param name Field, key, or display name.
- * @return JSON object representing child.
+ * @param name Name of the JSON section to get or create.
+ * @return Existing or newly added child object.
  */
 fun JSONObject.child(name: String): JSONObject =
     optJSONObject(name) ?: JSONObject().also { put(name, it) }
 
-// Users and approved viewers: encrypts media files before upload and decrypts them after download.
+// Users and approved viewers, encrypts media files before upload and decrypts them after download.
 
 /**
  * Versioned streaming AES-256-GCM container for media stored outside Firestore.
  *
- * Binary layout: `magic(4) | version(1) | ivLength(1) | random IV(12) | ciphertext | GCM tag(16)`.
+ * Binary layout, `magic(4) | version(1) | ivLength(1) | random IV(12) | ciphertext | GCM tag(16)`.
  * The IV is generated independently for every encryption operation and is intentionally stored in
- * the clear; confidentiality comes from the secret key, while IV uniqueness protects GCM security.
+ * the clear. Confidentiality comes from the secret key, while IV uniqueness protects GCM security.
  * Authentication failure is reported by [Cipher.doFinal] during [decrypt].
  *
  * This object owns byte-format cryptography only. Key generation/wrapping belongs to
@@ -523,9 +498,6 @@ object MediaCipher {
 
     /**
      * Returns the exact container size without reading or allocating the plaintext.
-     *
-     * @param plainSize Plain size supplied to [encryptedSize].
-     * @return The computed encrypted size numeric value.
      */
     fun encryptedSize(plainSize:Long):Long {
         require(plainSize>=0)
@@ -536,10 +508,10 @@ object MediaCipher {
      * Streams plaintext from [input] and writes one complete authenticated container to [output].
      * Neither the whole plaintext nor ciphertext is retained in memory.
      *
-     * @param input Input stream, matrix, or value to process.
-     * @param output Output stream or target receiving processed data.
-     * @param key Lookup key or cryptographic key.
-     * @param onProgress Callback invoked when progress changes or occurs.
+     * @param input Plaintext stream to encrypt.
+     * @param output Stream that receives the encrypted container.
+     * @param key Content key used for AES-GCM encryption.
+     * @param onProgress Called with the number of bytes processed so far.
      */
     fun encrypt(input:InputStream,output:OutputStream,key:SecretKey,onProgress:(Long)->Unit={}) {
         // GCM requires a unique unpredictable IV for every encryption under a key.
@@ -556,10 +528,10 @@ object MediaCipher {
      * Callers should write to a temporary file and publish it only after this method returns, because
      * GCM authenticates the final tag at the end of the stream.
      *
-     * @param input Input stream, matrix, or value to process.
-     * @param output Output stream or target receiving processed data.
-     * @param key Lookup key or cryptographic key.
-     * @param onProgress Callback invoked when progress changes or occurs.
+     * @param input Encrypted container stream to read.
+     * @param output Stream that receives the authenticated plaintext.
+     * @param key Content key used for AES-GCM decryption.
+     * @param onProgress Called with the number of bytes processed so far.
      */
     fun decrypt(input:InputStream,output:OutputStream,key:SecretKey,onProgress:(Long)->Unit={}) {
         val source=DataInputStream(input)
@@ -577,17 +549,16 @@ object MediaCipher {
     /**
      * Shared bounded-memory transform used in both encryption and decryption directions.
      *
-     * @param input Input stream, matrix, or value to process.
-     * @param output Output stream or target receiving processed data.
-     * @param cipher Cipher supplied to [transform].
-     * @param onProgress Callback invoked when progress changes or occurs.
+     * @param input Source stream read in fixed-size chunks.
+     * @param output Stream that receives the transformed bytes.
+     * @param onProgress Called with the number of bytes processed so far.
      */
     private fun transform(input:InputStream,output:OutputStream,cipher:Cipher,onProgress:(Long)->Unit) {
         val buffer=ByteArray(BUFFERSIZE)
         var processed=0L
         // Turn an unexpected transform failure into a readable message.
         try {
-            // Media cipher: Keeps transform active while true.
+            // Media cipher. Keeps transform active while true.
             while(true) {
                 val count=input.read(buffer)
                 if(count<0) break
@@ -608,7 +579,7 @@ object MediaCipher {
  * @param runtimePermission True while a system runtime permission dialog is open.
  * @param externalFilePicker True while the system file or media picker is open.
  * @param callPermission True while a call-related permission prompt is open.
- * @param safeSystemActivity True while another approved safe-app system activity is open.
+ * @param safeSystemActivity True while another approved safe app system activity is open.
  * @return True if any trusted Android system handoff is currently in progress.
  */
 internal fun trustedSystemHandoffActive(

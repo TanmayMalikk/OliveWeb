@@ -1,4 +1,4 @@
-// News cover users: shows the daily digest cover.
+// Shows the daily digest cover.
 package com.olive.app.ui.covers.news
 
 import androidx.compose.animation.AnimatedContent
@@ -65,11 +65,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Daily Digest refreshes local/global headlines while bookmarks stay saved separately. UI sizing/color: the feed uses Cream bars, 20dp side padding, 14dp gaps, and the shared Olive typography/colors.
+ * Daily Digest refreshes local/global headlines while bookmarks stay saved separately. UI sizing/color, the feed uses Cream bars, 20dp side padding, 14dp gaps, and the shared Olive typography/colors.
  *
- * @param session Shared session view model owning application state and actions.
- * @param locationPermissionVersion Location permission version supplied to [NewsCover].
- * @param interactive Whether to apply interactive.
+ * @param session Session view model supplying digest state and actions.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -526,11 +524,10 @@ internal fun NewsCover(
 /**
  * News cover shows this news location dialog view so the user can view its details and use its actions.
  *
- * @param value Input value to store, parse, or format.
- * @param onValueChange Callback invoked when value change changes or occurs.
- * @param onDismiss Callback invoked when the dialog or sheet is dismissed.
- * @param onSave Callback invoked when save changes or occurs.
- * @param onUseDeviceLocation Callback invoked when use device location changes or occurs.
+ * @param onValueChange Called when the input value changes.
+ * @param onDismiss Runs when the location dialog is dismissed.
+ * @param onSave Runs when the user saves the new news location.
+ * @param onUseDeviceLocation Called when use device location is triggered.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

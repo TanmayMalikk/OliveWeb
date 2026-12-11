@@ -57,9 +57,9 @@ class PriorityReconciliationWorker(
     parameters: WorkerParameters,
 ) : CoroutineWorker(context, parameters) {
     /**
-     * Executes the scheduled WorkManager background task and returns the resulting work status.
+     * Runs the queued reconciliation and reports its result to WorkManager.
      *
-     * @return WorkManager [Result] indicating success, retry, or failure.
+     * @return Work result that tells WorkManager whether to finish, retry or fail.
      */
     override suspend fun doWork(): Result {
         if (!BuildConfig.FIREBASE_CONFIGURED) return Result.success()
@@ -110,10 +110,7 @@ class PriorityReconciliationWorker(
     /**
      * Revokes the priority reconciliation worker.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param checkpoints Checkpoints supplied to [revoke].
-     * @param auth Auth supplied to [revoke].
-     * @return The resulting [Result] instance.
+     * @param uid Account whose local data is revoked.
      */
     private fun revoke(
         uid: String,
@@ -130,8 +127,7 @@ class PriorityReconciliationWorker(
     /**
      * Purges revoked account.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param checkpoints Checkpoints supplied to [purgeRevokedAccount].
+     * @param uid Account whose local data is removed after revocation.
      */
     private fun purgeRevokedAccount(uid: String, checkpoints: SyncCheckpointDataSource) {
         MessageOutboxStore(applicationContext).purge(uid)
@@ -155,10 +151,8 @@ class PriorityReconciliationWorker(
         /**
          * Enqueues the priority reconciliation worker.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param uid Firebase UID of the target user account.
-         * @param revision Optional revision supplied to [enqueue].
-         * @param expedited Whether to apply expedited.
+         * @param context Context used to schedule the reconciliation work.
+         * @param uid Account to reconcile.
          */
         fun enqueue(
             context: Context,
@@ -197,8 +191,8 @@ class PriorityReconciliationWorker(
         /**
          * Cancels the priority reconciliation worker.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param uid Firebase UID of the target user account.
+         * @param context Context used to cancel the queued reconciliation work.
+         * @param uid Account whose queued reconciliation is cancelled.
          */
         fun cancel(context: Context, uid: String) {
             scheduledRevisions.remove(uid)
@@ -208,7 +202,7 @@ class PriorityReconciliationWorker(
     }
 }
 
-// Signed-in accounts: persists account-scoped reconciliation checkpoints in Keystore-protected storage.
+// Persists account scoped reconciliation checkpoints in Keystore-protected storage.
 internal class SyncCheckpointStore(
     private val vault: JsonVault,
 ) : SyncCheckpointDataSource {
@@ -217,8 +211,7 @@ internal class SyncCheckpointStore(
     /**
      * Reads the sync checkpoint store.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [SyncCheckpoint] instance.
+     * @param uid Account whose sync checkpoint is read.
      */
     override fun read(uid: String): SyncCheckpoint {
         require(validUid(uid))
@@ -244,8 +237,7 @@ internal class SyncCheckpointStore(
     /**
      * Writes the sync checkpoint store.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param checkpoint Checkpoint supplied to [write].
+     * @param uid Account whose sync checkpoint is written.
      */
     override fun write(uid: String, checkpoint: SyncCheckpoint) {
         require(validUid(uid))
@@ -264,7 +256,7 @@ internal class SyncCheckpointStore(
     /**
      * Purges the sync checkpoint store.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose sync checkpoint is removed.
      */
     override fun purge(uid: String) {
         require(validUid(uid))
@@ -275,15 +267,13 @@ internal class SyncCheckpointStore(
      * Reads a required JSON long and rejects negative values.
      *
      * @receiver The JSON object containing the stored fields.
-     * @param name Field, key, or display name.
-     * @return The computed non negative numeric value.
+     * @param name Key of the non-negative numeric field.
      */
     private fun JSONObject.nonNegative(name: String): Long = getLong(name).also { require(it >= 0) }
     /**
      * Validates user ID.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting valid user ID.
+     * @param uid Account UID checked for a non-blank value of at most 128 characters.
      */
     private fun validUid(uid: String) = uid.isNotBlank() && uid.length <= 128
 
@@ -306,38 +296,36 @@ internal open class UidEventBus(extraBufferCapacity: Int) {
     /**
      * Publishes a user ID event to active collectors.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose sync revision is published.
      */
     fun publish(uid: String) {
         mutableEvents.tryEmit(uid)
     }
 }
 
-// Signed-in accounts: lets active screens reload encrypted local results without adding backend listeners.
+// Lets active screens reload encrypted local results without adding backend listeners.
 internal object SyncCompletionEvents : UidEventBus(8)
 
-// Signed-in accounts: closes an active private session after authoritative account revocation.
+// Closes an active private session after authoritative account revocation.
 internal object AccountRevocationEvents : UidEventBus(1)
 
 internal interface SyncCheckpointDataSource {
     /**
      * Reads the sync checkpoint data source.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [SyncCheckpoint] instance.
+     * @param uid Account whose sync checkpoint is read.
      */
     fun read(uid: String): SyncCheckpoint
     /**
      * Writes the sync checkpoint data source.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param checkpoint Checkpoint supplied to [write].
+     * @param uid Account whose sync checkpoint is written.
      */
     fun write(uid: String, checkpoint: SyncCheckpoint)
     /**
      * Purges the sync checkpoint data source.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose sync checkpoint is removed.
      */
     fun purge(uid: String)
 }
@@ -351,7 +339,7 @@ internal fun interface PriorityDomainReconciler {
     /**
      * Reconciles the priority domain reconciler.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account to reconcile with the server revisions.
      */
     suspend fun reconcile(uid: String)
 }
@@ -366,9 +354,8 @@ internal class PriorityReconciliationRunner(
     /**
      * Reconciles the priority reconciliation runner.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param target Target destination or output object to write to.
-     * @return The resulting [ReconciliationOutcome] instance.
+     * @param uid Account to reconcile. Reconciliation stops if it is no longer active.
+     * @param target Server revisions that the local data should match.
      */
     suspend fun reconcile(uid: String, target: SyncRevisions): ReconciliationOutcome {
         if (activeUid() != uid) return ReconciliationOutcome.STALE_ACCOUNT
@@ -401,14 +388,14 @@ internal class PriorityReconciliationRunner(
     }
 }
 
-// Signed-in accounts: validates the authoritative Firebase account before other protected data is refreshed.
+// Validates the authoritative Firebase account before other protected data is refreshed.
 internal class AccountAccessReconciler(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
 ) : PriorityDomainReconciler {
     /**
      * Reconciles the account access reconciler.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account that must match the signed-in user.
      */
     override suspend fun reconcile(uid: String) {
         val user = auth.currentUser ?: error("Authentication is unavailable")
@@ -417,7 +404,7 @@ internal class AccountAccessReconciler(
     }
 }
 
-// Chat participants: refreshes the encrypted conversation index and purges revoked room access.
+// Chat participants, refreshes the encrypted conversation index and purges revoked room access.
 internal class ConversationAccessReconciler(
     context: Context,
     private val repository: MessagingRepository = MessagingRepository(),
@@ -427,7 +414,7 @@ internal class ConversationAccessReconciler(
     /**
      * Reconciles the conversation access reconciler.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose sync data is reconciled.
      */
     override suspend fun reconcile(uid: String) {
         val conversations = repository.listConversations(uid)
@@ -436,7 +423,7 @@ internal class ConversationAccessReconciler(
     }
 }
 
-// Authorized media viewers: refreshes metadata and purges revoked local ciphertext.
+// Authorized media viewers, refreshes metadata and purges revoked local ciphertext.
 internal class DocumentAccessReconciler(
     context: Context,
 ) : PriorityDomainReconciler {
@@ -445,7 +432,7 @@ internal class DocumentAccessReconciler(
     /**
      * Reconciles the document access reconciler.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose sync data is reconciled.
      */
     override suspend fun reconcile(uid: String) {
         val snapshot = SafetyDocumentRepository(media = MediaRepository()).listFor(uid)
@@ -457,7 +444,7 @@ internal class DocumentAccessReconciler(
     }
 }
 
-// Safety-plan roles: refreshes authorized plans into the existing encrypted plan store.
+// Safety plan roles, refreshes authorized plans into the existing encrypted plan store.
 internal class SafetyPlanReconciler(
     context: Context,
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
@@ -469,7 +456,7 @@ internal class SafetyPlanReconciler(
     /**
      * Reconciles the safety plan reconciler.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose sync data is reconciled.
      */
     override suspend fun reconcile(uid: String) {
         val user = auth.currentUser ?: error("Authentication is unavailable")
@@ -507,7 +494,7 @@ internal class PrioritySyncCoordinator(
     /**
      * Starts priority sync coordinator.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose priority reconciliation is started.
      */
     fun start(uid: String) {
         val repository = repository ?: return
@@ -539,7 +526,7 @@ internal class PrioritySyncCoordinator(
     /**
      * Requests the priority sync coordinator.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account for which a reconciliation is requested.
      */
     fun request(uid: String) {
         if (activeUid == uid) PriorityReconciliationWorker.enqueue(application, uid)
@@ -556,15 +543,14 @@ internal class PrioritySyncCoordinator(
     }
 }
 
-// Signed-in accounts: reads the server-owned, payload-free reconciliation marker.
+// Reads the server owned, payload free reconciliation marker.
 internal class SyncInvalidationRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
 ) {
     /**
      * Returns the sync invalidation repository.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting [SyncRevisions], or `null` if unavailable.
+     * @param uid Account whose server sync revisions are fetched.
      */
     suspend fun get(uid: String): SyncRevisions? {
         val snapshot = firestore.collection(COLLECTION).document(uid).get(Source.SERVER).await()
@@ -576,10 +562,10 @@ internal class SyncInvalidationRepository(
     /**
      * Starts observing the sync invalidation repository.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @param onError Callback invoked when an error occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param uid Account whose sync revisions are observed.
+     * @param onUpdate Called with the latest sync revisions whenever they change.
+     * @param onError Called with the exception when the listener fails.
+     * @return Registration handle that stops the listener when closed.
      */
     fun observe(
         uid: String,
@@ -603,14 +589,13 @@ internal class SyncInvalidationRepository(
     private companion object { const val COLLECTION = "syncInvalidations" }
 }
 
-// Signed-in accounts: validates content-free push events before any work is scheduled.
+// Validates content-free push events before any work is scheduled.
 internal data class SyncInvalidation(val revision: Long, val urgent: Boolean)
 
 /**
  * Synchronizes invalidation from.
  *
- * @param data Key-value mapping of data entries.
- * @return The resulting [SyncInvalidation], or `null` if unavailable.
+ * @param data Data payload of the sync invalidation message.
  */
 internal fun syncInvalidationFrom(data: Map<String, String>): SyncInvalidation? {
     if (data.keys != setOf("type", "revision", "urgent") || data["type"] != "sync_invalidation") return null
@@ -619,7 +604,7 @@ internal fun syncInvalidationFrom(data: Map<String, String>): SyncInvalidation? 
     return SyncInvalidation(revision, urgent)
 }
 
-// Signed-in accounts: describes content-free server revisions that require local reconciliation.
+// Describes content-free server revisions that require local reconciliation.
 internal enum class SyncDomain { ACCOUNT, SAFETY, MEDIA, CONVERSATION }
 
 internal data class SyncRevisions(
@@ -636,9 +621,6 @@ internal data class SyncRevisions(
 
     /**
      * Reads the applied revision for the requested sync domain.
-     *
-     * @param domain Domain supplied to [value].
-     * @return The computed value numeric value.
      */
     fun value(domain: SyncDomain): Long = when (domain) {
         SyncDomain.ACCOUNT -> account
@@ -649,10 +631,6 @@ internal data class SyncRevisions(
 
     /**
      * Copies the revision state with an updated value for the requested sync domain.
-     *
-     * @param domain Domain supplied to [withApplied].
-     * @param value Input value to store, parse, or format.
-     * @return The resulting [SyncRevisions] for with applied.
      */
     fun withApplied(domain: SyncDomain, value: Long): SyncRevisions = when (domain) {
         SyncDomain.ACCOUNT -> copy(account = value)
@@ -665,9 +643,8 @@ internal data class SyncRevisions(
 /**
  * Synchronizes revisions from.
  *
- * @param uid Firebase UID of the target user account.
- * @param data Key-value mapping of data entries.
- * @return The resulting [SyncRevisions], or `null` if unavailable.
+ * @param uid Account whose revision document is parsed.
+ * @param data Firestore document data holding the revision fields.
  */
 internal fun syncRevisionsFrom(uid: String, data: Map<String, Any?>?): SyncRevisions? {
     data ?: return null
@@ -675,8 +652,7 @@ internal fun syncRevisionsFrom(uid: String, data: Map<String, Any?>?): SyncRevis
     /**
      * Reads a nonnegative revision from a numeric field in the remote record.
      *
-     * @param name Field, key, or display name.
-     * @return The resulting revision.
+     * @param name Key of the revision field to read.
      */
     fun revision(name: String) = (data[name] as? Number)?.toLong()?.takeIf { it >= 0 }
     return SyncRevisions(

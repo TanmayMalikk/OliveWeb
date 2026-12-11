@@ -1,4 +1,4 @@
-// Users and support staff: opens shared images, videos, and documents in the app.
+// Opens shared images, videos, and documents in the app.
 package com.olive.app.ui.users.user.documents
 
 import com.olive.app.ui.shared.OliveIconButton as IconButton
@@ -69,10 +69,10 @@ import kotlin.math.abs
 
 
 /**
- * Opens an in-app image, video, PDF, or text viewer for a safety document.
+ * Opens an in app image, video, PDF, or text viewer for a safety document.
  *
- * @param document Safety document metadata record.
- * @param file Local file to read, hash, process, or write.
+ * @param document Document being displayed.
+ * @param file Decrypted local copy of the document to display.
  * @param onBack Callback invoked when the user navigates back.
  */
 @Composable
@@ -106,7 +106,7 @@ internal fun SafetyDocumentViewer(document: SafetyDocument, file: File, onBack: 
             }
         }
         HorizontalDivider()
-        // Opens the correct in-app viewer for an image, video, PDF, or text document.
+        // Opens the correct in app viewer for an image, video, PDF, or text document.
         when {
             pickerMediaKind(document.mimeType) == MediaKind.AUDIO -> UnsupportedViewer()
             document.mimeType.startsWith("image/") -> ImageViewer(file, document.name)
@@ -131,8 +131,8 @@ internal fun SafetyDocumentViewer(document: SafetyDocument, file: File, onBack: 
 /**
  * Fits an image inside the document viewer with zoom controls.
  *
- * @param file Local file to read, hash, process, or write.
- * @param name Field, key, or display name.
+ * @param file Decrypted image file to display.
+ * @param name Display name of the image.
  */
 @Composable
 private fun ImageViewer(file: File, name: String) {
@@ -210,7 +210,7 @@ private fun ImageViewer(file: File, name: String) {
 /**
  * Plays a saved safety video inside the app.
  *
- * @param file Local file to read, hash, process, or write.
+ * @param file Decrypted video file to play.
  */
 @Composable
 private fun VideoViewer(file: File) {
@@ -273,7 +273,7 @@ private data class PdfPage(val bitmap: Bitmap, val count: Int, val index: Int)
 /**
  * Renders a saved PDF one page at a time inside the app.
  *
- * @param file Local file to read, hash, process, or write.
+ * @param file Decrypted PDF file to display.
  */
 @Composable
 private fun PdfViewer(file: File) {
@@ -345,7 +345,7 @@ private fun PdfViewer(file: File) {
                                 }
                             }
                         } while (event.changes.any { it.pressed })
-                        // One page per completed horizontal swipe; zoomed gestures remain pans.
+                        // One page per completed horizontal swipe. Zoomed gestures remain pans.
                         if (!cancelled && swipeEligible && abs(dragX) >= swipeThreshold && abs(dragX) > abs(dragY) * 1.5f) {
                             page = (page + if (dragX < 0f) 1 else -1).coerceIn(0, result.count - 1)
                         }
@@ -388,11 +388,10 @@ private fun PdfViewer(file: File) {
 }
 
 /**
- * Renders one bounded PDF page into a bitmap for the in-app document viewer.
+ * Renders one bounded PDF page into a bitmap for the in app document viewer.
  *
- * @param file Local file to read, hash, process, or write.
- * @param index Zero-based item index.
- * @return The resulting [PdfPage] for render PDF page.
+ * @param file Decrypted PDF file to render from.
+ * @param index Zero based item index.
  */
 private fun renderPdfPage(file: File, index: Int): PdfPage {
     ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
@@ -413,8 +412,7 @@ return PdfPage(bitmap, renderer.pageCount, safeIndex)
 /**
  * User safety document viewer shows this text viewer view so the user can view its details and use its actions.
  *
- * @param file Local file to read, hash, process, or write.
- * @param docx Whether to apply docx.
+ * @param file Decrypted text or DOCX file to display.
  */
 @Composable
 private fun TextViewer(file: File, docx: Boolean) {
@@ -452,11 +450,10 @@ private fun TextViewer(file: File, docx: Boolean) {
 /**
  * Gives every saved-media viewer the same visible zoom buttons and current zoom level.
  *
- * @param scale Scale supplied to [ZoomControls].
- * @param onZoomOut Callback invoked when zoom out changes or occurs.
- * @param onReset Callback invoked when reset changes or occurs.
- * @param onZoomIn Callback invoked when zoom in changes or occurs.
- * @param onRotate Callback invoked when rotate changes or occurs.
+ * @param onZoomOut Called to zoom the content out.
+ * @param onReset Called to reset the zoom level.
+ * @param onZoomIn Called to zoom the content in.
+ * @param onRotate Called to rotate the content.
  * @param modifier Compose modifier applied to the root layout.
  */
 @Composable
@@ -508,8 +505,7 @@ private fun ZoomControls(
 /**
  * Uses the photo's EXIF orientation so camera images are upright before the viewer adds user rotation.
  *
- * @param file Local file to read, hash, process, or write.
- * @return The resulting [Bitmap], or `null` if unavailable.
+ * @param file Decrypted image file with its EXIF metadata.
  */
 private fun decodeImageWithExif(file: File): Bitmap? {
     val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return null
@@ -545,8 +541,7 @@ private fun decodeImageWithExif(file: File): Bitmap? {
 /**
  * Extracts readable paragraph text from the main XML file inside a DOCX archive.
  *
- * @param file Local file to read, hash, process, or write.
- * @return The resulting read docx string.
+ * @param file Decrypted DOCX file to read.
  */
 private fun readDocx(file: File): String {
     ZipFile(file).use { zip ->

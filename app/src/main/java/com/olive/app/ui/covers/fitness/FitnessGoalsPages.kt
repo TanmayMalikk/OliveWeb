@@ -1,4 +1,4 @@
-// Fitness cover users: configures activity and nutrition goals directly or through a guided questionnaire.
+// Configures activity and nutrition goals directly or through a guided questionnaire.
 package com.olive.app.ui.covers.fitness
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -83,11 +83,10 @@ import kotlin.math.roundToInt
 /**
  * Fitness cover shows this fitness goals page view so the user can view and edit goals manually or launch the questionnaire.
  *
- * @param profile Account profile details.
- * @param enabled Whether this feature or control is currently enabled.
- * @param padding Padding supplied to [FitnessGoalsPage].
- * @param onSave Callback invoked when save changes or occurs.
- * @param onOpenQuestionnaire Callback invoked to start or re-run the guided goal setup questionnaire.
+ * @param profile Profile whose goals and body metrics prefill the form.
+ * @param enabled Whether the goal fields accept input.
+ * @param onSave Receives the edited goals when the user saves them.
+ * @param onOpenQuestionnaire Callback invoked to start or rerun the guided goal setup questionnaire.
  */
 @Composable
 internal fun FitnessGoalsPage(
@@ -452,7 +451,7 @@ internal fun FitnessGoalQuestionnairePage(
  * @param weightError The validation error for the weight field, if any.
  * @param metabolicBasis The selected equation basis for estimating energy needs.
  * @param onBasisSelect Receives the selected basis for the calorie estimate.
- * @param enabled Whether the control or feature is enabled.
+ * @param enabled Whether the body detail fields accept input.
  * @param shakeTrigger The counter whose change starts the field's error animation.
  */
 @Composable
@@ -612,7 +611,7 @@ private fun RecommendationReviewStep(recommendation: FitnessGoalRecommendation) 
 /**
  * Displays a single label-and-value row in the goal recommendation summary.
  *
- * @param label The label displayed for the control.
+ * @param label Caption shown on the left side of the row.
  * @param value The formatted result to display beside the metric label.
  */
 @Composable
@@ -630,12 +629,12 @@ private fun ReviewMetricRow(label: String, value: String) {
 /**
  * Renders a selectable card option with title, description, and check indicator.
  *
- * @param title The heading displayed for the section or item.
+ * @param title Heading text of the option card.
  * @param description Supporting text displayed with the option.
- * @param selected Whether this item is currently selected.
- * @param enabled Whether the control or feature is enabled.
- * @param tag The support ticket category identifier.
- * @param onClick Runs when the user activates the control.
+ * @param selected Whether this option is the current choice.
+ * @param enabled Whether the option can be selected.
+ * @param tag Test tag applied to the option card.
+ * @param onClick Runs when the user selects the option card.
  */
 @Composable
 private fun QuestionnaireOptionCard(
@@ -689,7 +688,7 @@ private fun QuestionnaireOptionCard(
  * Returns the title and description string resources for a primary fitness [goal].
  *
  * @param goal The selected primary fitness goal.
- * @return The title and description string resource IDs, in that order.
+ * @return Resource IDs for the goal title and description, in that order.
  */
 private fun primaryGoalStrings(goal: FitnessPrimaryGoal): Pair<Int, Int> = when (goal) {
     FitnessPrimaryGoal.LOSE_WEIGHT ->
@@ -706,7 +705,7 @@ private fun primaryGoalStrings(goal: FitnessPrimaryGoal): Pair<Int, Int> = when 
  * Returns the title and description string resources for an activity [level].
  *
  * @param level The selected activity level.
- * @return The title and description string resource IDs, in that order.
+ * @return Resource IDs for the activity level title and description, in that order.
  */
 private fun activityLevelStrings(level: FitnessActivityLevel): Pair<Int, Int> = when (level) {
     FitnessActivityLevel.SEDENTARY ->
@@ -723,7 +722,7 @@ private fun activityLevelStrings(level: FitnessActivityLevel): Pair<Int, Int> = 
  * Returns the title and description string resources for a nutrition [style].
  *
  * @param style The selected nutrition style.
- * @return The title and description string resource IDs, in that order.
+ * @return Resource IDs for the nutrition style title and description, in that order.
  */
 private fun nutritionStyleStrings(style: FitnessNutritionStyle): Pair<Int, Int> = when (style) {
     FitnessNutritionStyle.BALANCED ->
@@ -737,10 +736,9 @@ private fun nutritionStyleStrings(style: FitnessNutritionStyle): Pair<Int, Int> 
 /**
  * Draws a numeric goal field for the fitness cover.
  *
- * @param value Input value to store, parse, or format.
- * @param onChange Callback invoked when the value or observed state changes.
- * @param label Accessible label or display caption.
- * @param enabled Whether this feature or control is currently enabled.
+ * @param onChange Receives the new text whenever the field value changes.
+ * @param label Caption identifying the field.
+ * @param enabled Whether the field accepts input.
  * @param isError Whether validation flagged this value as invalid.
  * @param supportingText Optional helper or error caption shown beneath the field.
  * @param modifier Compose modifier applied to the field.

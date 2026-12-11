@@ -1,4 +1,4 @@
-// All safe-app roles: collects profile details during account setup.
+// All safe app roles, collects profile details during account setup.
 package com.olive.app.ui.users.shared.onboarding
 
 import com.olive.app.ui.shared.systemLocale
@@ -46,15 +46,14 @@ import com.olive.app.ui.shared.AddressFields
 import com.olive.app.ui.shared.LocalizedIcon as Icon
 import java.util.UUID
 
-// USER and SAFE CONTACT: shared profile questions live here.
+// USER and SAFE CONTACT, shared profile questions live here.
 private data class AffectedPersonDraft(val name: String = "", val age: String = "")
 
 /**
  * Renders the affected people fields composable.
  *
- * @param value Input value to store, parse, or format.
- * @param enabled Whether this feature or control is currently enabled.
- * @param onChange Callback invoked when the value or observed state changes.
+ * @param enabled Whether the affected people fields accept input.
+ * @param onChange Receives the combined affected people text after each change.
  */
 @Composable
 private fun AffectedPeopleFields(value: String, enabled: Boolean, onChange: (String) -> Unit) {
@@ -68,8 +67,6 @@ private fun AffectedPeopleFields(value: String, enabled: Boolean, onChange: (Str
     }
     /**
      * Updates the affected person draft.
-     *
-     * @param rows Collection of rows values to process.
      */
     fun update(rows: List<AffectedPersonDraft>) {
         val saved = rows.filter { it.name.isNotBlank() }.joinToString("\n") {
@@ -106,11 +103,11 @@ private fun AffectedPeopleFields(value: String, enabled: Boolean, onChange: (Str
  * @param email Current email value entered by the user.
  * @param consent Whether the user agreed to email communications.
  * @param enabled Whether edits are currently permitted.
- * @param showErrors Whether field-level validation errors are currently visible.
+ * @param showErrors Whether field level validation errors are currently visible.
  * @param requireConsentWhenEntered Whether non-blank email requires checked consent.
  * @param emailTag Test tag for the email field.
  * @param consentTag Test tag for the consent row.
- * @param shakeTrigger Monotonic counter to re-trigger shake feedback on repeated failed attempts.
+ * @param shakeTrigger Monotonic counter to retrigger shake feedback on repeated failed attempts.
  * @param onEmailChange Callback invoked when email text changes.
  * @param onConsentChange Callback invoked when consent checkbox toggles.
  * @param onFocusEmail Callback invoked when email field gains focus.
@@ -185,7 +182,7 @@ internal fun EmailConsentSection(
 }
 
 /**
- * USER ONLY: abuse details, situation, trigger, optional safe contact, and cover-app choice are inside !safeContact blocks. UI sizing/text: section titles use Material title sizes, helper text uses bodySmall, and all fields use the shared responsive form width.
+ * USER ONLY, abuse details, situation, trigger, optional safe contact, and cover-app choice are inside !safeContact blocks. UI sizing/text, section titles use Material title sizes, helper text uses bodySmall, and all fields use the shared responsive form width.
  *
  * @param session Shared session view model owning application state and actions.
  */
@@ -253,8 +250,6 @@ internal fun ProfileSetup(session: SessionViewModel) {
     else listOf(true) + localCompletion + listOf(true, true)
     /**
      * Gives account storage the collected contacts it needs.
-     *
-     * @return The resulting collected contacts.
      */
     fun collectedContacts() =
         (contacts.toList() + if (contactName.isNotBlank() && contactDetails.isNotBlank())
@@ -586,8 +581,7 @@ internal class ProfileSetupValidation(
     /**
      * Validate the step index, independently of the translated heading displayed on that page.
      *
-     * @param page Page supplied to [isPageValid].
-     * @return `true` if is page valid, or `false` otherwise.
+     * @return True when is page valid.
      */
     fun isPageValid(page: Int) = when (page) {
         0 -> personalValid

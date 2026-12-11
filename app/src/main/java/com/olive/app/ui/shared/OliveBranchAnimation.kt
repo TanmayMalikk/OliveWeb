@@ -83,10 +83,9 @@ import kotlin.math.sin
  * Keeps the next screen covered while the branch grows, then reveals it as the olive falls.
  * The drawing itself is still handled by the supplied stateless animation below.
  *
- * @param backgroundColor Background color supplied to [PinSafeOliveTransition].
- * @param modifier Compose modifier applied to the root layout.
- * @param durationMs Duration or timestamp for duration, in milliseconds.
- * @param onAnimationEnd Callback invoked when animation end changes or occurs.
+ * @param modifier Modifier applied to the animation container.
+ * @param durationMs Length of the branch animation, in milliseconds.
+ * @param onAnimationEnd Called when animation end is triggered.
  */
 @Composable
 internal fun PinSafeOliveTransition(
@@ -121,9 +120,6 @@ internal fun PinSafeOliveTransition(
 
 /**
  * The old screen stays covered until the olive starts falling, then clears by the landing point.
- *
- * @param progress Progress supplied to [pinSafeBackgroundAlpha].
- * @return The computed PIN safe background alpha numeric value.
  */
 internal fun pinSafeBackgroundAlpha(progress: Float): Float = when {
     progress <= 0.52f -> 1f
@@ -135,9 +131,8 @@ internal fun pinSafeBackgroundAlpha(progress: Float): Float = when {
  * Stateless animation canvas driven by an external progress float (0f..1f).
  * Ideal for manual scrubbing, transition coordinators, or Gesture/Scroll drivers.
  *
- * @param progress Progress supplied to [OliveBranchAnimationContent].
- * @param modifier Compose modifier applied to the root layout.
- * @param onOliveDropPosition Callback invoked when olive drop position changes or occurs.
+ * @param modifier Modifier applied to the animation canvas.
+ * @param onOliveDropPosition Called when olive drop position is triggered.
  */
 @Composable
 internal fun OliveBranchAnimationContent(
@@ -331,12 +326,7 @@ internal fun OliveBranchAnimationContent(
  * Draws an olive leaf with silvery-green gradient and central vein
  *
  * @receiver The Compose drawing scope and its coordinate system.
- * @param center Center supplied to [drawOliveLeaf].
- * @param angle Angle supplied to [drawOliveLeaf].
- * @param scale Scale supplied to [drawOliveLeaf].
- * @param length Length supplied to [drawOliveLeaf].
- * @param width Target or source width in pixels or layout units.
- * @param alpha Alpha supplied to [drawOliveLeaf].
+ * @param width Width of the leaf to draw, in pixels.
  */
 private fun DrawScope.drawOliveLeaf(
     center: Offset,
@@ -394,10 +384,6 @@ private fun DrawScope.drawOliveLeaf(
  * Draws a plump botanical olive with 3D radial shading and specular gloss
  *
  * @receiver The Compose drawing scope and its coordinate system.
- * @param center Center supplied to [drawOliveFruit].
- * @param radius Radius supplied to [drawOliveFruit].
- * @param rotationDegrees Rotation degrees supplied to [drawOliveFruit].
- * @param alpha Alpha supplied to [drawOliveFruit].
  */
 private fun DrawScope.drawOliveFruit(
     center: Offset,
@@ -434,7 +420,7 @@ private fun DrawScope.drawOliveFruit(
     }
 }
 
-// All app roles: chooses translated text for Android screens.
+// Chooses translated text for Android screens.
 
 // Capture native resources during composition so event callbacks can format translated messages too.
 internal class ResourceText(private val resolve: (Int, Array<out Any?>) -> String) {
@@ -445,9 +431,7 @@ internal class ResourceText(private val resolve: (Int, Array<out Any?>) -> Strin
     /**
      * Lets screens request translated text by calling this object like a function.
      *
-     * @param id ID supplied to [invoke].
      * @param arguments Variable number of arguments arguments.
-     * @return The resulting invoke string.
      */
     operator fun invoke(@StringRes id: Int, vararg arguments: Any?): String =
         resolve(id, arguments)
@@ -455,8 +439,6 @@ internal class ResourceText(private val resolve: (Int, Array<out Any?>) -> Strin
 
 /**
  * Returns a helper that reads translated Android text inside Compose.
- *
- * @return The resulting [ResourceText] for remember resource text.
  */
 @Composable
 internal fun rememberResourceText(): ResourceText {
@@ -464,7 +446,7 @@ internal fun rememberResourceText(): ResourceText {
     return remember(resources) { ResourceText(resources) }
 }
 
-// Pure text helpers carry a message ID; the UI resolves it using Android's current locale.
+// Pure text helpers carry a message ID. The UI resolves it using Android's current locale.
 internal class ResourceFailure(@StringRes val textId: Int, vararg val arguments: Any?) :
     IllegalArgumentException()
 
@@ -472,9 +454,7 @@ internal class ResourceFailure(@StringRes val textId: Int, vararg val arguments:
  * Returns translated fallback text when an operation fails.
  *
  * @receiver The resource resolver used to produce localized error text.
- * @param error Throwable or error message describing a failure.
- * @param fallback Fallback supplied to [failure].
- * @return The resulting failure string.
+ * @param error Error to localize, using its resource text when it has one.
  */
 internal fun ResourceText.failure(error: Throwable, @StringRes fallback: Int): String =
     if (error is ResourceFailure) this(error.textId, *error.arguments) else this(fallback)
@@ -483,8 +463,7 @@ internal fun ResourceText.failure(error: Throwable, @StringRes fallback: Int): S
  * Returns the translated title for an account role.
  *
  * @receiver The account role to describe.
- * @param text Text string to display, parse, or send.
- * @return The resulting localized title.
+ * @param text Resolver that turns the title resource into localized text.
  */
 internal fun AccountRole.localizedTitle(text: ResourceText) = text(
     // Chooses the translated title for the active screen or cover.
@@ -500,8 +479,7 @@ internal fun AccountRole.localizedTitle(text: ResourceText) = text(
  * Returns the translated description for an account role.
  *
  * @receiver The account role to describe.
- * @param text Text string to display, parse, or send.
- * @return The resulting localized description.
+ * @param text Resolver that turns the description resource into localized text.
  */
 internal fun AccountRole.localizedDescription(text: ResourceText) = text(
     // Chooses the translated description for the active cover.
@@ -517,8 +495,7 @@ internal fun AccountRole.localizedDescription(text: ResourceText) = text(
  * Returns the translated title for a cover app.
  *
  * @receiver The cover app option to describe.
- * @param text Text string to display, parse, or send.
- * @return The resulting localized title.
+ * @param text Resolver that turns the title resource into localized text.
  */
 internal fun CoverType.localizedTitle(text: ResourceText) = text(
     // Chooses the translated title for the active screen or cover.
@@ -599,11 +576,6 @@ internal class OliveAnimationView @JvmOverloads constructor(
 
     /**
      * Rebuilds the branch path when the animation view changes size.
-     *
-     * @param w W supplied to [onSizeChanged].
-     * @param h H supplied to [onSizeChanged].
-     * @param oldw Oldw supplied to [onSizeChanged].
-     * @param oldh Oldh supplied to [onSizeChanged].
      */
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
@@ -619,8 +591,6 @@ internal class OliveAnimationView @JvmOverloads constructor(
 
     /**
      * Draws the growing branch, leaves, falling olive, and ripple for this frame.
-     *
-     * @param canvas Canvas supplied to [onDraw].
      */
     override fun onDraw(canvas: AndroidCanvas) {
         super.onDraw(canvas)
@@ -636,7 +606,7 @@ internal class OliveAnimationView @JvmOverloads constructor(
         }
         val ripple = if (progress < 0.86f) 0f else ((progress - 0.86f) / 0.14f).coerceIn(0f, 1f)
 
-        // Alphas: fade away as animation progresses
+        // Alphas, fade away as animation progresses
         val branchAlpha = if (progress < 0.50f) 1f else (1f - (progress - 0.50f) / 0.26f).coerceIn(0f, 1f)
         val oliveAlpha = if (progress < 0.58f) 1f else (1f - (progress - 0.58f) / 0.28f).coerceIn(0f, 1f)
 
@@ -728,11 +698,6 @@ internal class OliveAnimationView @JvmOverloads constructor(
 
     /**
      * Draws one growing leaf on the animated olive branch.
-     *
-     * @param canvas Canvas supplied to [drawLeaf].
-     * @param x X supplied to [drawLeaf].
-     * @param y Y supplied to [drawLeaf].
-     * @param scale Scale supplied to [drawLeaf].
      */
     private fun drawLeaf(canvas: AndroidCanvas, x: Float, y: Float, scale: Float) {
         leafPath.reset()
@@ -846,7 +811,7 @@ internal fun Modifier.walkthroughTarget(id: String): Modifier = composed {
 }
 
 /**
- * Renders an in-window Material3-styled bottom sheet inside the app root so [WalkthroughCoachmarkOverlay]
+ * Renders an in window Material3-styled bottom sheet inside the app root so [WalkthroughCoachmarkOverlay]
  * sits strictly on top, remains interactive, and measures exact root coordinates.
  *
  * @param sheetTargetId Walkthrough target ID bound to the sheet surface.
@@ -910,7 +875,7 @@ internal fun WalkthroughInWindowBottomSheet(
 }
 
 /**
- * Renders an in-window Material3-styled dialog inside the app root so [WalkthroughCoachmarkOverlay]
+ * Renders an in window Material3-styled dialog inside the app root so [WalkthroughCoachmarkOverlay]
  * renders strictly above it without separate-window focus or z-order occlusion.
  *
  * @param dialogTargetId Walkthrough target ID bound to the dialog card.

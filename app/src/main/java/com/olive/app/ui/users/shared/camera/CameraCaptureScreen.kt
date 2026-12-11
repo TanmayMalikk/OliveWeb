@@ -1,4 +1,4 @@
-// All safe-app roles: captures photos, video, and OCR documents.
+// All safe app roles, captures photos, video, and OCR documents.
 package com.olive.app.ui.users.shared.camera
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -63,8 +63,8 @@ internal data class CapturedMedia(
 /**
  * Marks a document scan for review when OCR confidence is below 75 percent.
  *
- * @param result Result payload delivered to the callback.
- * @return `true` if is low OCR confidence, or `false` otherwise.
+ * @param result OCR result to check for low confidence.
+ * @return True when is low OCR confidence.
  */
 internal fun isLowOcrConfidence(result: OcrResult) =
     !result.success || !result.confidence.isFinite() || result.confidence !in .75f..1f
@@ -73,7 +73,6 @@ internal fun isLowOcrConfidence(result: OcrResult) =
  * Embedded camera whose temporary media stays inside the app cache until it reaches safe storage.
  *
  * @param session Shared session view model owning application state and actions.
- * @param viewModel View model supplied to [CameraScreen].
  */
 @Composable
 internal fun CameraScreen(session: SessionViewModel, viewModel: CameraViewModel = viewModel()) {
@@ -101,8 +100,7 @@ internal fun CameraScreen(session: SessionViewModel, viewModel: CameraViewModel 
             /**
              * Handles the scale event.
              *
-             * @param detector Detector supplied to [onScale].
-             * @return `true` if on scale, or `false` otherwise.
+             * @return True when on scale.
              */
             override fun onScale(detector: ScaleGestureDetector): Boolean {
                 viewModel.zoomBy(detector.scaleFactor)
@@ -119,20 +117,13 @@ internal fun CameraScreen(session: SessionViewModel, viewModel: CameraViewModel 
 
     /**
      * Stores the new camera result so the preview can show it.
-     *
-     * @param extension Extension supplied to [newCapture].
-     * @return The resulting new capture.
      */
     fun newCapture(extension: String) = File(captureFolder, "${UUID.randomUUID()}.$extension")
     /**
      * Accepts the captured photo, video, or document and returns its file.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param mime Mime supplied to [accept].
-     * @param name Field, key, or display name.
-     * @param kind Kind supplied to [accept].
-     * @param ocrResult Optional OCR result supplied to [accept].
-     * @param previewFile Optional preview file supplied to [accept].
+     * @param file Captured photo, video, or document file to accept.
+     * @param name Display name stored with the media item.
      */
     fun accept(
         file: File,
@@ -224,7 +215,7 @@ internal fun CameraScreen(session: SessionViewModel, viewModel: CameraViewModel 
                 AndroidView(
                     factory = {
                         preview.apply {
-                            //TODO: add accessibility functionality to this event.
+                            //TODO, add accessibility functionality to this event.
                             //currently there is no way for a user on talkback to navigate this event
                             // and no way for them to zoom in or out.
                             setOnTouchListener { _, event ->
@@ -400,9 +391,8 @@ internal fun CameraScreen(session: SessionViewModel, viewModel: CameraViewModel 
 /**
  * Keeps the three capture modes equal in size so their labels do not collide on smaller phones.
  *
- * @param mode Mode supplied to [CameraModeSelector].
  * @param enabled Whether this feature or control is currently enabled.
- * @param onModeSelected Callback invoked when mode selected changes or occurs.
+ * @param onModeSelected Called when mode selected is triggered.
  * @param modifier Compose modifier applied to the root layout.
  */
 @Composable
@@ -443,13 +433,11 @@ private fun CameraModeSelector(
 }
 
 /**
- * Shows one camera mode as a full-width text button with a clear selected state.
+ * Shows one camera mode as a full width text button with a clear selected state.
  *
  * @receiver The row layout scope that contains the control.
  * @param label Accessible label or display caption.
- * @param selected Whether to apply selected.
  * @param enabled Whether this feature or control is currently enabled.
- * @param tag Tag supplied to [CameraModeButton].
  * @param onClick Callback invoked when the control is activated.
  */
 @Composable
@@ -508,10 +496,6 @@ private fun CameraPermissionPrompt(request: () -> Unit, back: () -> Unit) {
 /**
  * Draws the shutter button and gives TalkBack its action label.
  *
- * @param mode Mode supplied to [CameraShutter].
- * @param recording Whether to apply recording.
- * @param busy Whether to apply busy.
- * @param ready Whether to apply ready.
  * @param modifier Compose modifier applied to the root layout.
  * @param onClick Callback invoked when the control is activated.
  */
@@ -555,11 +539,8 @@ private fun CameraShutter(
 /**
  * Previews the captured file before the user saves or retakes it.
  *
- * @param media Media supplied to [CameraReview].
- * @param controllerLoading Whether to apply controller loading.
- * @param uploadError Optional upload error supplied to [CameraReview].
- * @param onRetake Callback invoked when retake changes or occurs.
- * @param onSave Callback invoked when save changes or occurs.
+ * @param onRetake Called when retake is triggered.
+ * @param onSave Called when changes are saved.
  */
 @Composable
 internal fun CameraReview(

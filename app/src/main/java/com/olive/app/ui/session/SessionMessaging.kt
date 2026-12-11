@@ -1,4 +1,4 @@
-// Signed-in users: loads and sends chat messages.
+// Loads and sends chat messages.
 package com.olive.app.ui.session
 
 import kotlin.time.Duration.Companion.milliseconds
@@ -85,7 +85,7 @@ internal class SessionMessaging(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Starts friend and chat listeners for the signed-in account.
+     * Starts friend and chat listeners for the signed in account.
      *
      * @param showFeedback Whether to show feedback.
      */
@@ -102,7 +102,7 @@ internal class SessionMessaging(private val runtime: SessionRuntime) {
                 }
                 rowsOwner = device.uid
                 val indexGeneration = listenerGeneration
-                // A saved local account can outlive Firebase's login; reconnect it before touching private friend data.
+                // A saved local account can outlive Firebase's login. Reconnect it before touching private friend data.
                 val expectedUsername = InputPolicy.username(coverUsername)
                 if (accounts.authenticatedUid() != device.uid || accounts.authenticatedUsername() != expectedUsername) {
                     messagingNeedsReconnect = true
@@ -126,7 +126,7 @@ internal class SessionMessaging(private val runtime: SessionRuntime) {
                 /**
                  * Checks whether current listener.
                  *
-                 * @return `true` if is current listener, or `false` otherwise.
+                 * @return True when is current listener.
                  */
                 fun isCurrentListener() = indexGeneration == listenerGeneration && epoch == token &&
                     enrollment?.uid == device.uid && accounts.authenticatedUid() == device.uid
@@ -210,8 +210,8 @@ internal class SessionMessaging(private val runtime: SessionRuntime) {
     /**
      * Rebuilds messaging listeners after the account or network connection changes.
      *
-     * @param password Account password string.
-     * @param onConnected Callback invoked when connected changes or occurs.
+     * @param password Password used to reconnect messaging.
+     * @param onConnected Runs after messaging reconnects.
      */
     fun reconnectMessaging(password: String, onConnected: () -> Unit = {}) {
         with(runtime) {
@@ -252,8 +252,8 @@ internal class SessionMessaging(private val runtime: SessionRuntime) {
     /**
      * Watches all conversations, including tickets for accounts without friends.
      *
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param isCurrent Function used to transform or provide is current.
+     * @param ownerUid UID of the account that owns the conversation list.
+     * @param isCurrent Returns whether this listener is still the current one.
      */
     private fun observeConversations(ownerUid: String, isCurrent: () -> Boolean) {
         with(runtime) {
@@ -323,8 +323,8 @@ internal class SessionMessaging(private val runtime: SessionRuntime) {
     /**
      * Runs one messaging change and shows a readable Firebase error if it fails.
      *
-     * @param failure Exception or failure reason encountered during execution.
-     * @param block Callback or suspending lambda executed within this scope.
+     * @param failure Exception that caused the change to fail.
+     * @param block Suspending change to run.
      */
     fun runMessagingAction(
         failure: String,
@@ -373,8 +373,6 @@ internal class SessionMessaging(private val runtime: SessionRuntime) {
 
     /**
      * Removes friend and conversation listeners when messaging is no longer needed.
-     *
-     * @param clearRows Whether to apply clear rows.
      */
     fun stopMessaging(clearRows: Boolean = true) {
         listenerGeneration++
@@ -405,7 +403,7 @@ internal class SessionMessaging(private val runtime: SessionRuntime) {
     /**
      * Registers messaging identity for session messaging.
      *
-     * @param identity Authenticated account identity containing UID and username.
+     * @param identity Signed-in account identity to register for messaging.
      */
     suspend fun registerMessagingIdentity(identity: AccountIdentity) {
         with(runtime) {
@@ -436,15 +434,14 @@ internal class SessionMessaging(private val runtime: SessionRuntime) {
     }
 }
 
-// All account roles: checks credentials, loads the account, and opens the next screen.
+// Checks credentials, loads the account, and opens the next screen.
 
 internal class SessionAccountSignIn(private val runtime: SessionRuntime) {
     /**
-     * Session account sign in: Authenticates the account.
+     * Session account sign in. Authenticates the account.
      *
-     * @param username Account username.
-     * @param password Account password string.
-     * @param create Whether to apply create.
+     * @param username Username entered for sign in.
+     * @param password Password entered for sign in.
      */
     fun authenticate(username: String, password: String, create: Boolean) {
         if (!canStart()) return
@@ -513,9 +510,9 @@ internal class SessionAccountSignIn(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Stops a second sign-in request while the first request is still running.
+     * Stops a second sign in request while the first request is still running.
      *
-     * @return `true` if can start, or `false` otherwise.
+     * @return True when can start.
      */
     private fun canStart(): Boolean {
         val state = runtime.state
@@ -526,10 +523,9 @@ internal class SessionAccountSignIn(private val runtime: SessionRuntime) {
     /**
      * Check the form before sending credentials to the account repository.
      *
-     * @param username Account username.
-     * @param password Account password string.
-     * @param create Whether to apply create.
-     * @return `true` if credentials are valid, or `false` otherwise.
+     * @param username Username entered in the sign in form.
+     * @param password Password entered in the sign in form.
+     * @return True when the form passes validation.
      */
     private fun credentialsAreValid(username: String, password: String, create: Boolean): Boolean {
         val state = runtime.state
@@ -563,12 +559,10 @@ internal class SessionAccountSignIn(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Keep the old sign-in error messages while letting unexpected failures reach the operation handler.
+     * Keep the old sign in error messages while letting unexpected failures reach the operation handler.
      *
-     * @param failure Exception or failure reason encountered during execution.
-     * @param create Whether to apply create.
-     * @param sessionVersion Session version supplied to [showCredentialFailure].
-     * @return `true` if show credential failure, or `false` otherwise.
+     * @param failure Exception from the sign in attempt.
+     * @return True when the failure should be shown as a credential error.
      */
     private fun showCredentialFailure(failure: Exception, create: Boolean, sessionVersion: Long): Boolean {
         val details = failure.message.orEmpty()
@@ -586,7 +580,7 @@ internal class SessionAccountSignIn(private val runtime: SessionRuntime) {
         if (!usernameUnavailable && !incorrectLogin && !(create && failure is FirebaseFunctionsException)) {
             return false
         }
-        // Ignore a sign-in result after the session has been cancelled or replaced.
+        // Ignore a sign in result after the session has been cancelled or replaced.
         if (runtime.epoch == sessionVersion) {
             runtime.state.credentialFieldError = if (usernameUnavailable) {
                 CredentialFieldError.UsernameTaken
@@ -608,10 +602,9 @@ internal class SessionAccountSignIn(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Loads the signed-in profile before choosing the next screen.
+     * Loads the signed in profile before choosing the next screen.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @return The resulting [UserProfile], or `null` if unavailable.
+     * @param identity Signed-in account identity whose profile is loaded.
      */
     private suspend fun loadProfile(identity: AccountIdentity): UserProfile? {
         val remote = runtime.accounts.profile(identity)
@@ -623,9 +616,8 @@ internal class SessionAccountSignIn(private val runtime: SessionRuntime) {
     /**
      * Reject organization accounts that were never provisioned and accounts opened under the wrong role.
      *
-     * @param profile Account profile details, or null when not provided.
-     * @param create Whether to apply create.
-     * @return `true` if validate account role, or `false` otherwise.
+     * @param profile Profile to validate, or null when none was loaded.
+     * @return True when the account role is valid for this sign in.
      */
     private fun validateAccountRole(profile: UserProfile?, create: Boolean): Boolean {
         val chosenRole = runtime.state.accountRole
@@ -653,10 +645,10 @@ internal class SessionAccountSignIn(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Opens setup, the cover, or the role portal after sign-in succeeds.
+     * Opens setup, the cover, or the role portal after sign in succeeds.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details, or null when not provided.
+     * @param identity Signed-in account identity to route.
+     * @param profile Profile used to choose the next screen, or null when none was loaded.
      */
     private suspend fun openNextScreen(identity: AccountIdentity, profile: UserProfile?) {
         if (profile != null && profile.role == AccountRole.SAFE_CONTACT &&
@@ -684,10 +676,10 @@ internal class SessionAccountSignIn(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Safe contacts enter the safe app; staff and admins enter their separate portal.
+     * Safe contacts enter the safe app. Staff and admins enter their separate portal.
      *
-     * @param identity Authenticated account identity containing UID and username.
-     * @param profile Account profile details.
+     * @param identity Signed-in account identity to route.
+     * @param profile Profile that determines the destination screen.
      */
     private suspend fun openReturningNonUser(identity: AccountIdentity, profile: UserProfile) {
         val enrolled = withContext(Dispatchers.IO) { runtime.store.enrollWithoutPin(identity, profile) }

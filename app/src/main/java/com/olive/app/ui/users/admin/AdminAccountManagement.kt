@@ -1,4 +1,4 @@
-// Admins: shows account records and controls for admins.
+// Shows account records and controls for admins.
 package com.olive.app.ui.users.admin
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -45,8 +45,8 @@ import com.olive.app.ui.users.shared.navigation.*
  *
  * @param session Shared session view model owning application state and actions.
  * @param onBack Callback invoked when the user navigates back.
- * @param onCreate Callback invoked when create changes or occurs.
- * @param onDelete Callback invoked when delete changes or occurs.
+ * @param onCreate Called when the user starts creating a new account.
+ * @param onDelete Called with the account the user asks to delete.
  */
 @Composable
 internal fun AdminAccounts(
@@ -173,9 +173,8 @@ internal fun AdminAccounts(
  * Admin account management groups accounts by role so a large organization list stays easy to scan.
  *
  * @param role Account role determining workspace permissions.
- * @param accountCount Account count supplied to [AccountRoleHeader].
  * @param expanded Whether the expandable section is currently open.
- * @param onExpandedChange Callback invoked when expanded change changes or occurs.
+ * @param onExpandedChange Called when expanded change is triggered.
  */
 @Composable
 private fun AccountRoleHeader(
@@ -203,9 +202,7 @@ private fun AccountRoleHeader(
     }
 }
 /**
- * Shows user, trusted-contact, staff, and admin totals as accessible cards.
- *
- * @param counts Counts supplied to [AccountCountGrid].
+ * Shows user, trusted contact, staff, and admin totals as accessible cards.
  */
 @Composable
 internal fun AccountCountGrid(counts: AccountCounts) {
@@ -242,10 +239,9 @@ internal fun AccountCountGrid(counts: AccountCounts) {
 /**
  * Shows one managed account and the actions allowed for it.
  *
- * @param account Account supplied to [AccountRow].
  * @param enabled Whether this feature or control is currently enabled.
- * @param onNote Callback invoked when note changes or occurs.
- * @param onDelete Callback invoked when delete changes or occurs.
+ * @param onNote Called when note is triggered.
+ * @param onDelete Called with this account when the user asks to delete it.
  */
 @Composable
 private fun AccountRow(

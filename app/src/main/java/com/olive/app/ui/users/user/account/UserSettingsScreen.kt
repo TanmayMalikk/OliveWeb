@@ -85,7 +85,7 @@ import kotlin.math.roundToInt
  * Saves profile and situation edits from the user settings screen.
  *
  * @param session Shared session view model owning application state and actions.
- * @param profile Account profile details.
+ * @param profile Profile whose details are edited.
  */
 @Composable
 internal fun SettingsEditor(session: SessionViewModel, profile: UserProfile) {
@@ -180,7 +180,7 @@ internal fun SettingsEditor(session: SessionViewModel, profile: UserProfile) {
                     when (activeTab) {
                         SettingsCategory.Profile -> {
                             if (userRole) SettingsSection(uiText(R.string.settings_category_cover_entry), targetId = "settings_card_cover_entry") {
-                            // Change the visible app and launcher icon here; add new covers to CoverType and CoverLauncher.
+                            // Change the visible app and launcher icon here. Add new covers to CoverType and CoverLauncher.
                             CoverPicker(
                                 session.coverType,
                                 !session.busy && !session.runtime.settings.coverChangeInProgress,
@@ -210,7 +210,7 @@ internal fun SettingsEditor(session: SessionViewModel, profile: UserProfile) {
                                     fullName = it.take(120)
                                     showProfileErrors = false
                                 }
-                            // User accounts can edit cover and private-entry settings here.
+                            // User accounts can edit cover and private entry settings here.
                             if (userRole) {
                                 Field(
                                     uiText(R.string.names_of_people_experiencing_abuse_optional),
@@ -564,9 +564,9 @@ internal fun SettingsHeading(modifier: Modifier = Modifier) {
 /**
  * Composes the settings section UI element.
  *
- * @param title Primary display title text.
+ * @param title Heading text for the section.
  * @param content Composable content lambda rendered inside this container.
- * @param targetId The ID of the account or item selected for tracking.
+ * @param targetId Walkthrough target ID for the section body, or null to skip.
  * @param headerTargetId The ID used to associate the header with its walkthrough target.
  */
 @Composable
@@ -612,9 +612,6 @@ private fun IdleTimeoutSetting(session: SessionViewModel) {
     val title = uiText(R.string.idle_lock_setting)
     /**
      * Computes duration.
-     *
-     * @param seconds Seconds supplied to [duration].
-     * @return The resulting duration string.
      */
     fun duration(seconds: Int): String =
         if (seconds % 60 == 0) uiText(R.string.idle_lock_minutes, seconds / 60)
@@ -654,11 +651,10 @@ private fun IdleTimeoutSetting(session: SessionViewModel) {
 }
 
 /**
- * UI sizing/text: cover choices fill the form width and use Material button text so longer translated names can wrap.
+ * UI sizing/text, cover choices fill the form width and use Material button text so longer translated names can wrap.
  *
- * @param selected Selected supplied to [CoverPicker].
- * @param enabled Whether this feature or control is currently enabled.
- * @param onSelect Callback invoked when select changes or occurs.
+ * @param enabled Whether the cover options can be selected.
+ * @param onSelect Called with the cover type the user selects.
  */
 @Composable
 internal fun CoverPicker(selected: CoverType, enabled: Boolean, onSelect: (CoverType) -> Unit) {
@@ -712,7 +708,7 @@ internal fun CoverPicker(selected: CoverType, enabled: Boolean, onSelect: (Cover
 /**
  * Composes the screen capture setting UI element.
  *
- * @param uid Firebase UID of the target user account, or null when not provided.
+ * @param uid Firebase UID whose screen capture preference is edited, or null when no account is signed in.
  */
 @Composable
 internal fun ScreenCaptureSetting(uid: String?) {
@@ -733,7 +729,7 @@ internal fun ScreenCaptureSetting(uid: String?) {
 // The profile screen displays saved information without mixing it with form editing.
 
 /**
- * Prompts the signed-in user for their backup recovery password when encrypted access
+ * Prompts the signed in user for their backup recovery password when encrypted access
  * must be unlocked via OPAQUE on a new or cleared device.
  *
  * @param session Active session ViewModel holding any pending unlock request.

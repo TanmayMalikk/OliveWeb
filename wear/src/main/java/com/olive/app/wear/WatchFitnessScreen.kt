@@ -55,7 +55,7 @@ internal enum class WatchPage(val label: String) {
 /**
  * Builds the light olive fitness theme used throughout the watch app.
  *
- * @param state Current state instance to read or render.
+ * @param state Fitness state shown by the watch app.
  */
 @Composable
 internal fun OliveWatchFitnessApp(state: WatchFitnessState) {
@@ -98,7 +98,7 @@ internal fun OliveWatchFitnessApp(state: WatchFitnessState) {
 /**
  * Shows the selected watch summary while keeping navigation usable on a round display.
  *
- * @param state Current state instance to read or render.
+ * @param state Fitness state used to render the page content.
  */
 @Composable
 private fun WatchDashboard(state: WatchFitnessState) {

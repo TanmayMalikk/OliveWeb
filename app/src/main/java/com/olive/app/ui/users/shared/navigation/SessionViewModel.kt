@@ -39,7 +39,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-// Android lifecycle adapter. Feature controllers own workflows; screens observe read-only state.
+// Android lifecycle adapter. Feature controllers own workflows. Screens observe read only state.
 internal class SessionViewModel @JvmOverloads constructor(
     application: Application,
     dataSourcesOverride: com.olive.app.ui.session.SessionDataSources? = null,
@@ -102,9 +102,8 @@ internal class SessionViewModel @JvmOverloads constructor(
     /**
      * Sends voice message.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param metadata Metadata supplied to [sendVoiceMessage].
-     * @return `true` if send voice message, or `false` otherwise.
+     * @param file Recorded voice message file to send.
+     * @return True when send voice message.
      */
     fun sendVoiceMessage(file: java.io.File, metadata: String): Boolean =
         media?.let { runtime.secureSharing.sendVoice(file, metadata, it) } ?: false
@@ -123,7 +122,7 @@ internal class SessionViewModel @JvmOverloads constructor(
     val busy get() = runtime.state.busy
     val deviceLockRequest get() = runtime.state.deviceLockRequest
     val passwordRecoveryUnlockRequest get() = runtime.state.passwordRecoveryUnlockRequest
-    // Signed-in account, privacy, and activity state.
+    // Signed in account, privacy, and activity state.
     val message get() = runtime.state.message
     val inputErrorVersion get() = runtime.state.inputErrorVersion
     val profile get() = runtime.state.profile
@@ -137,7 +136,7 @@ internal class SessionViewModel @JvmOverloads constructor(
     val loadingHistory get() = coverAccountId?.let { it == runtime.history.loadingUid } == true
     val historyLoadFailed get() = coverAccountId?.let { it == runtime.history.failedUid } == true
     val viewedSharedEntry get() = runtime.state.viewedSharedEntry
-    /** Ensures real-time observation of incoming and outgoing shared private entries is active. */
+    /** Ensures real time observation of incoming and outgoing shared private entries is active. */
     fun ensureSharedEntriesObservation() = runtime.secureSharing.observeSharedEntries()
     /**
      * Shares a private entry with selected [friends] and invokes [onComplete] afterward.
@@ -175,8 +174,6 @@ internal class SessionViewModel @JvmOverloads constructor(
     val adminStaffError get() = runtime.adminPreloader.staffError
     /**
      * Ensures admin accounts.
-     *
-     * @return The resulting ensure admin accounts.
      */
     fun ensureAdminAccounts() = runtime.adminPreloader.accounts()
     /**
@@ -245,8 +242,6 @@ internal class SessionViewModel @JvmOverloads constructor(
 
     /**
      * Finishes safe system activity.
-     *
-     * @param launchId Launch ID supplied to [finishSafeSystemActivity].
      */
     internal fun finishSafeSystemActivity(launchId: Int = safeSystemLaunchId) {
         if (launchId == safeSystemLaunchId) safeSystemActivityOpen = false
@@ -254,8 +249,6 @@ internal class SessionViewModel @JvmOverloads constructor(
 
     /**
      * Computes safe system activity result.
-     *
-     * @param view View supplied to [safeSystemActivityResult].
      */
     internal fun safeSystemActivityResult(view: android.view.View) {
         val launchId = safeSystemLaunchId
@@ -273,7 +266,7 @@ internal class SessionViewModel @JvmOverloads constructor(
         }, 250L)
     }
 
-    /** Carries checklist-specific tags across navigation into the full-screen camera. */
+    /** Carries checklist-specific tags across navigation into the full screen camera. */
     internal var pendingCameraUploadTags: Set<String> = emptySet()
 
     init {
@@ -316,16 +309,16 @@ internal class SessionViewModel @JvmOverloads constructor(
     }
 
     /**
-     * Shares the user's current live-location session with a chat.
+     * Shares the user's current live location session with a chat.
      *
      * @param durationMillis Duration or timestamp for duration, in milliseconds.
-     * @param requestPermission Function used to transform or provide request permission.
+     * @param requestPermission Suspending function that asks for location permission and returns whether it was granted.
      */
     fun shareLiveLocationInChat(durationMillis: Long, requestPermission: suspend () -> Boolean) =
         runtime.secureSharing.shareLiveLocation(durationMillis, locationMap, requestPermission)
 
     /**
-     * Saves updated safety-plan questionnaire answers to the encrypted profile.
+     * Saves updated safety plan questionnaire answers to the encrypted profile.
      *
      * @param intake Completed questionnaire selections supplied by the user.
      */
@@ -336,9 +329,6 @@ internal class SessionViewModel @JvmOverloads constructor(
 
     /**
      * Computes quick exit.
-     *
-     * @param expectedCallId Optional expected call ID supplied to [quickExit].
-     * @return The resulting [Job] for quick exit.
      */
     fun quickExit(expectedCallId: String? = null): Job {
         val hangup = calls.finish(coverAccountId.orEmpty(), expectedCallId)
@@ -348,7 +338,7 @@ internal class SessionViewModel @JvmOverloads constructor(
     }
 
     /**
-     * Responds to a screenshot or screen-recording event by closing active user calls and triggering capture protection.
+     * Responds to a screenshot or screen recording event by closing active user calls and triggering capture protection.
      *
      * @param kind Capture kind reported by the system callback (for example, screenshot or recording).
      */
@@ -393,7 +383,7 @@ internal class SessionViewModel @JvmOverloads constructor(
     }
 }
 
-// Users, safe contacts, staff, and admins: keeps message screen state and chat actions together.
+// Users, safe contacts, staff, and admins, keeps message screen state and chat actions together.
 
 internal class SessionMessages(private val runtime: SessionRuntime) {
     val state get() = runtime.state.messagingState
@@ -419,14 +409,11 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      * Checks whether unread.
      *
      * @param conversation Conversation metadata including participants and ticket status.
-     * @return `true` if is unread, or `false` otherwise.
+     * @return True when is unread.
      */
     fun isUnread(conversation: ChatConversation) = runtime.isConversationUnread(conversation)
     /**
      * Computes unread count for support tag.
-     *
-     * @param tag Tag supplied to [unreadCountForSupportTag].
-     * @return The resulting unread count for support tag.
      */
     fun unreadCountForSupportTag(tag: String) = runtime.state.conversations.count { conversation ->
         conversation.type == "SUPPORT" && conversation.supportTag == tag &&
@@ -435,9 +422,6 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
 
     /**
      * Computes unread count for chat tab.
-     *
-     * @param tickets Whether to apply tickets.
-     * @return The computed unread count for chat tab numeric value.
      */
     fun unreadCountForChatTab(tickets: Boolean): Int =
         runtime.state.conversations.count {
@@ -447,7 +431,7 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
     /**
      * Starts the friend and conversation listeners if messaging is not already running or starting.
      *
-     * @param showFeedback Whether to show immediate setup or sign-in messages.
+     * @param showFeedback Whether to show immediate setup or sign in messages.
      */
     fun ensureMessagingObservation(showFeedback: Boolean = false) =
         runtime.messaging.ensureMessagingObservation(showFeedback)
@@ -456,15 +440,15 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      * Reauthenticates the linked account and restarts messaging observation.
      *
      * @param password The current account password.
-     * @param onConnected Runs after sign-in succeeds if the same messaging session is still active.
+     * @param onConnected Runs after sign in succeeds if the same messaging session is still active.
      */
     fun reconnectMessaging(password: String, onConnected: () -> Unit = {}) =
         runtime.messaging.reconnectMessaging(password, onConnected)
 
     /**
-     * Gets a shareable invite for the signed-in account.
+     * Gets a shareable invite for the signed in account.
      *
-     * @param uid The expected UID of the signed-in account.
+     * @param uid The expected UID of the signed in account.
      * @param refresh Whether to replace an existing invite.
      * @return The invite code, share link, and expiration time.
      */
@@ -496,39 +480,30 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      * Searches the account directory for an exact username.
      *
      * @param query Search query string entered by the user.
-     * @return The resulting search users.
      */
     fun searchUsers(query: String) = runtime.friendActions.searchUsers(query)
     /**
      * Returns the current friend relationship with this account.
      *
      * @param uid Firebase UID of the target user account.
-     * @return The resulting [FriendRelationship] for relationship for.
      */
     fun relationshipFor(uid: String): FriendRelationship = runtime.friendActions.relationshipFor(uid)
     /**
      * Sends a friend request to the selected account.
-     *
-     * @param user User supplied to [sendFriendRequest].
      */
     fun sendFriendRequest(user: DirectoryUser) = runtime.friendActions.sendFriendRequest(user)
     /**
      * Accepts an incoming friend request.
-     *
-     * @param request Request supplied to [acceptFriendRequest].
      */
     fun acceptFriendRequest(request: FriendRequest) = runtime.friendActions.acceptFriendRequest(request)
     /**
      * Declines an incoming friend request.
-     *
-     * @param request Request supplied to [declineFriendRequest].
      */
     fun declineFriendRequest(request: FriendRequest) = runtime.friendActions.declineFriendRequest(request)
     /**
      * Returns true when the outgoing friend request may still be cancelled.
      *
-     * @param request Request supplied to [cancelFriendRequest].
-     * @return `true` if cancel friend request, or `false` otherwise.
+     * @return True when cancel friend request.
      */
     fun cancelFriendRequest(request: FriendRequest) = runtime.friendActions.cancelFriendRequest(request)
     /**
@@ -549,10 +524,8 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
     /**
      * Starts observing membership events.
      *
-     * @param id ID supplied to [observeMembershipEvents].
      * @param actorUid Firebase UID of the account performing the action, or null when not provided.
-     * @param onUpdate Callback invoked when updated data is available.
-     * @return The resulting observe membership events.
+     * @param onUpdate Called with the latest membership events for the conversation.
      */
     internal fun observeMembershipEvents(
         id: String, actorUid: String? = null, onUpdate: (List<ChatMembershipEvent>) -> Unit,
@@ -560,9 +533,6 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
 
     /**
      * Finds requested conversation.
-     *
-     * @param id ID supplied to [findRequestedConversation].
-     * @return The resulting [ChatConversation], or `null` if unavailable.
      */
     suspend fun findRequestedConversation(id: String): ChatConversation? {
         if (id.isBlank()) return null
@@ -587,7 +557,6 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      * Archives or restores the selected conversation for this account.
      *
      * @param conversation Conversation metadata including participants and ticket status.
-     * @param archived Whether to apply archived.
      * @param onSaved Runs when the device has saved the change.
      */
     fun setConversationArchived(
@@ -599,9 +568,9 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
     /**
      * Saves a private note about this friend or supported user.
      *
-     * @param target Target destination or output object to write to.
-     * @param text Text string to display, parse, or send.
-     * @param onSaved Callback invoked when saved changes or occurs.
+     * @param target Directory user whose private contact note is saved.
+     * @param text Private note text to save for the contact.
+     * @param onSaved Called when saved is triggered.
      */
     fun savePrivateContactNote(target: DirectoryUser, text: String, onSaved: () -> Unit = {}) =
         runtime.conversationActions.savePrivateNote(target, text, onSaved)
@@ -609,39 +578,31 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
     /**
      * Encrypts and sends the typed message to the current conversation.
      *
-     * @param text Text string to display, parse, or send.
-     * @param onSent Callback invoked when sent changes or occurs.
+     * @param text Message text to send.
+     * @param onSent Called when sent is triggered.
      */
     fun sendMessage(text: String, onSent: () -> Unit = {}) =
         runtime.conversationActions.sendMessage(text, onSent)
 
     /**
      * Retries the failed encrypted queue head without bypassing message order.
-     *
-     * @param chat Chat supplied to [retryMessage].
      */
     fun retryMessage(chat: ChatMessage) = runtime.conversationActions.retryMessage(chat)
     /**
      * Discards failed message.
-     *
-     * @param chat Chat supplied to [discardFailedMessage].
      */
     fun discardFailedMessage(chat: ChatMessage) = runtime.conversationActions.discardFailedMessage(chat)
     /**
-     * Un-sends a message when the signed-in account is allowed to remove it.
-     *
-     * @param chat Chat supplied to [unsendMessage].
+     * Un-sends a message when the signed in account is allowed to remove it.
      */
     fun unsendMessage(chat: ChatMessage) = runtime.conversationActions.unsendMessage(chat)
     /**
-     * Dismisses the quick-exit tip shown inside a chat.
+     * Dismisses the quick exit tip shown inside a chat.
      */
     fun dismissChatQuickExitHint() = runtime.conversationActions.dismissChatQuickExitHint()
 
     /**
      * Encrypts a private note and shares it with the current chat.
-     *
-     * @param entry Entry supplied to [sharePrivateEntryInChat].
      */
     fun sharePrivateEntryInChat(entry: PrivateEntry) = runtime.secureSharing.share(entry)
     /**
@@ -651,14 +612,13 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      */
     fun shareSafetyDocumentInChat(document: SafetyDocument) = runtime.secureSharing.share(document)
     /**
-     * Shares the safety plan and starts a separate plan-consult ticket.
+     * Shares the safety plan and starts a separate plan consult ticket.
      */
     fun shareSafetyPlanInChat() = runtime.secureSharing.shareSafetyPlan()
     /**
      * Opens a private note that was shared in this conversation.
      *
      * @param entryId Unique identifier of the private entry or note.
-     * @return The resulting open shared private entry.
      */
     fun openSharedPrivateEntry(entryId: String) = runtime.secureSharing.open(entryId)
     /**
@@ -676,21 +636,19 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      * Adds an accepted contact to this encrypted conversation without starting a new chat.
      *
      * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param participantUid Participant user ID supplied to [addConversationParticipant].
      * @param onAdded Runs once the contact has been added.
      */
     fun addConversationParticipant(conversationId: String, participantUid: String, onAdded: () -> Unit = {}) =
         runtime.staffSupport.addParticipant(conversationId, participantUid, onAdded)
     /**
-     * Removes another member when the signed-in account owns this group chat.
+     * Removes another member when the signed in account owns this group chat.
      *
      * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param participantUid Participant user ID supplied to [removeConversationParticipant].
      */
     fun removeConversationParticipant(conversationId: String, participantUid: String) =
         runtime.staffSupport.removeParticipant(conversationId, participantUid)
     /**
-     * Leaves the given group conversation on behalf of the signed-in account.
+     * Leaves the given group conversation on behalf of the signed in account.
      *
      * @param conversationId Unique identifier of the group conversation.
      * @param onLeft Callback invoked after the account leaves the conversation.
@@ -702,8 +660,7 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      * Starts a separate staff ticket with every person already in this personal chat.
      *
      * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param onCreated Callback invoked when created changes or occurs.
-     * @return The resulting request staff for conversation.
+     * @param onCreated Called when created is triggered.
      */
     fun requestStaffForConversation(conversationId: String, onCreated: (String) -> Unit) =
         runtime.staffSupport.requestStaffForConversation(conversationId, onCreated)
@@ -711,44 +668,31 @@ internal class SessionMessages(private val runtime: SessionRuntime) {
      * Closes the support ticket and archives it for every participant.
      *
      * @param conversationId Unique identifier of the conversation or support ticket.
-     * @param planCompleted Whether to apply plan completed.
-     * @param onClosed Callback invoked when closed changes or occurs.
+     * @param onClosed Called when closed is triggered.
      */
     fun closeSupportChat(conversationId: String, planCompleted: Boolean = false, onClosed: () -> Unit = {}) =
         runtime.staffSupport.close(conversationId, planCompleted, onClosed)
 }
 
-// Signed-in accounts and admins: connects profile, cover settings, and account management screens.
+// Signed in accounts and admins, connects profile, cover settings, and account management screens.
 
 internal interface SessionAccountManagementActions {
     val runtime: SessionRuntime
 
     /**
      * Saves the staff or admin details entered during account setup.
-     *
-     * @param fullName Full name supplied to [saveOrganizationProfile].
-     * @param dob Date of birth supplied to [saveOrganizationProfile].
-     * @param email Email supplied to [saveOrganizationProfile].
-     * @param phone Phone supplied to [saveOrganizationProfile].
      */
     fun saveOrganizationProfile(fullName: String, dob: String, email: String, phone: String) =
         runtime.organization.saveOrganizationProfile(fullName, dob, email, phone)
 
     /**
-     * Updates the signed-in staff or admin profile after setup.
-     *
-     * @param fullName Full name supplied to [updateOrganizationProfile].
-     * @param dob Date of birth supplied to [updateOrganizationProfile].
-     * @param email Email supplied to [updateOrganizationProfile].
-     * @param phone Phone supplied to [updateOrganizationProfile].
+     * Updates the signed in staff or admin profile after setup.
      */
     fun updateOrganizationProfile(fullName: String, dob: String, email: String, phone: String) =
         runtime.organization.updateOrganizationProfile(fullName, dob, email, phone)
 
     /**
      * Reloads the account list shown in the admin portal.
-     *
-     * @return The resulting refresh admin accounts.
      */
     fun refreshAdminAccounts() = runtime.organization.refreshAdminAccounts()
     /**
@@ -757,27 +701,16 @@ internal interface SessionAccountManagementActions {
     fun refreshAdminStaff() = runtime.organization.refreshAdminStaff()
     /**
      * Creates a staff or admin account from the admin form.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting create managed account.
      */
     fun createManagedAccount(value: AdminAccountDraft) = runtime.organization.createManagedAccount(value)
     /**
      * Deletes a staff or admin account selected in the admin portal.
-     *
-     * @param value Input value to store, parse, or format.
      */
     fun deleteManagedAccount(value: AdminAccountSummary) = runtime.organization.deleteManagedAccount(value)
 
     /**
      * Saves the user profile and situation details from Safe App settings.
      *
-     * @param fullName Full name supplied to [saveSettings].
-     * @param affected Affected supplied to [saveSettings].
-     * @param abuserName Abuser name supplied to [saveSettings].
-     * @param dob Date of birth supplied to [saveSettings].
-     * @param situation Situation supplied to [saveSettings].
-     * @param address Address supplied to [saveSettings].
      * @param email The contact email address entered by the user.
      * @param emailCommunicationConsent Whether the user allows communications at the saved email address.
      */
@@ -794,10 +727,6 @@ internal interface SessionAccountManagementActions {
 
     /**
      * Saves the public profile details used by the selected cover app.
-     *
-     * @param fullName Full name supplied to [saveCoverSettings].
-     * @param dob Date of birth supplied to [saveCoverSettings].
-     * @param address Address supplied to [saveCoverSettings].
      */
     fun saveCoverSettings(
         fullName: String,
@@ -807,44 +736,33 @@ internal interface SessionAccountManagementActions {
 
     /**
      * Changes which cover app opens before the private Safe App.
-     *
-     * @param type Type supplied to [changeCover].
      */
     fun changeCover(type: CoverType) = runtime.settings.changeCover(type)
     /**
      * Changes the hidden phrase that opens private entry from a cover app.
      *
-     * @param trigger Trigger supplied to [changeTrigger].
-     * @param pin User-entered PIN string.
+     * @param pin PIN entered to confirm the trigger change.
      */
     fun changeTrigger(trigger: String, pin: String) = runtime.settings.changeTrigger(trigger, pin)
     /**
      * Saves the trusted contacts entered during setup or in settings.
-     *
-     * @param value Input value to store, parse, or format.
      */
     fun saveContacts(value: List<SafeContact>) = runtime.settings.saveContacts(value)
     /**
      * Sends local setting changes to the account and downloads newer changes.
-     *
-     * @return The resulting sync.
      */
     fun sync() = runtime.settings.sync()
     /**
-     * Restarts account notification listeners after the signed-in account changes.
+     * Restarts account notification listeners after the signed in account changes.
      */
     fun syncLocalNotificationHandler() = runtime.messaging.syncLocalNotificationHandler()
     /**
      * Checks the current password before replacing it with the new password.
-     *
-     * @param currentPassword Current password supplied to [changePassword].
-     * @param newPassword New password supplied to [changePassword].
-     * @param confirmation Confirmation supplied to [changePassword].
      */
     fun changePassword(currentPassword: String, newPassword: String, confirmation: String) =
         runtime.settings.changePassword(currentPassword, newPassword, confirmation)
     /**
-     * Refreshes whether OPAQUE password recovery is enrolled for the signed-in account.
+     * Refreshes whether OPAQUE password recovery is enrolled for the signed in account.
      */
     fun refreshPasswordRecovery() = runtime.passwordRecovery.refreshPasswordRecovery()
     /**
@@ -873,20 +791,14 @@ internal interface SessionCoverNotesActivityActions {
     fun noteInteraction() = runtime.privacy.noteInteraction()
     /**
      * Returns the idle timeout seconds.
-     *
-     * @return The computed idle timeout seconds numeric value.
      */
     fun idleTimeoutSeconds(): Int = runtime.privacy.idleTimeoutSeconds()
     /**
      * Sets idle timeout seconds.
-     *
-     * @param seconds Seconds supplied to [setIdleTimeoutSeconds].
      */
     fun setIdleTimeoutSeconds(seconds: Int) = runtime.privacy.setIdleTimeoutSeconds(seconds)
     /**
      * Records that Android detected a screenshot or screen recording.
-     *
-     * @param kind Kind supplied to [captureDetected].
      */
     fun captureDetected(kind: String) = runtime.privacy.captureDetected(kind)
     /**
@@ -895,18 +807,12 @@ internal interface SessionCoverNotesActivityActions {
     fun recordingStopped() = runtime.privacy.recordingStopped()
     /**
      * Adds a settings change to the user's private activity history.
-     *
-     * @param area Area supplied to [recordSettingsInteraction].
-     * @param action Action supplied to [recordSettingsInteraction].
      */
     fun recordSettingsInteraction(area: String, action: String) =
         runtime.history.recordSettingsInteraction(area, action)
 
     /**
      * Adds or removes an article from the news cover's bookmarks.
-     *
-     * @param article Article supplied to [toggleNewsBookmark].
-     * @return The resulting toggle news bookmark.
      */
     fun toggleNewsBookmark(article: NewsArticle) =
         setNewsBookmark(article, runtime.state.savedNews.none { it.link == article.link })
@@ -921,9 +827,7 @@ internal interface SessionCoverNotesActivityActions {
         runtime.covers.setNewsBookmark(article, bookmarked)
 
     /**
-     * Opens one category in the private activity-history screen.
-     *
-     * @param value Input value to store, parse, or format.
+     * Opens one category in the private activity history screen.
      */
     fun showActivityCategory(value: ActivityCategory) = runtime.history.showActivityCategory(value)
     /**
@@ -938,16 +842,8 @@ internal interface SessionCoverNotesActivityActions {
     /**
      * Creates a private note or updates the note with the matching ID.
      *
-     * @param id Optional ID supplied to [savePrivateEntry].
-     * @param kind Kind supplied to [savePrivateEntry].
      * @param title Primary display title text.
      * @param body Body text content.
-     * @param incidentDate Incident date supplied to [savePrivateEntry].
-     * @param incidentTime Incident time supplied to [savePrivateEntry].
-     * @param incidentLocation Incident location supplied to [savePrivateEntry].
-     * @param incidentLatitude Optional incident latitude supplied to [savePrivateEntry].
-     * @param incidentLongitude Optional incident longitude supplied to [savePrivateEntry].
-     * @param attachmentIds Collection of attachment IDs values to process.
      * @param newEntryId The identifier assigned to the new private entry.
      */
     fun savePrivateEntry(
@@ -963,32 +859,24 @@ internal interface SessionCoverNotesActivityActions {
 
     /**
      * Pins or unpins a private note so important notes stay easy to find.
-     *
-     * @param id ID supplied to [togglePrivateEntryPin].
-     * @return The resulting toggle private entry PIN.
      */
     fun togglePrivateEntryPin(id: String) = runtime.notes.togglePrivateEntryPin(id)
     /**
      * Moves a private note into the note trash.
      *
-     * @param id ID supplied to [trashPrivateEntry].
      * @param onTrashed Runs after the entry has been moved to trash.
      */
     fun trashPrivateEntry(id: String, onTrashed: (() -> Unit)? = null) = runtime.notes.trashPrivateEntry(id, onTrashed)
     /**
      * Restores a private note from the note trash.
-     *
-     * @param id ID supplied to [restorePrivateEntry].
      */
     fun restorePrivateEntry(id: String) = runtime.notes.restorePrivateEntry(id)
 }
 
-// Opens and closes the app's root screens and safe-app pages.
+// Opens and closes the app's root screens and safe app pages.
 internal class SessionScreenNavigation(private val runtime: SessionRuntime) {
     /**
-     * Gives navigation screens the same quick-exit action from the current session.
-     *
-     * @return The resulting quick exit.
+     * Gives navigation screens the same quick exit action from the current session.
      */
     fun quickExit() = runtime.navigation.quickExit()
     /**
@@ -1001,20 +889,16 @@ internal class SessionScreenNavigation(private val runtime: SessionRuntime) {
     fun back() = runtime.navigation.back()
     /**
      * Opens the requested Safe App page from shared navigation.
-     *
-     * @param page Page supplied to [openSafePage].
      */
     fun openSafePage(page: SafePage) = runtime.navigation.navigate(page)
 }
 
 /**
- * Calls are private-account features. Direct and personal group chats can call; support chats cannot.
+ * Calls are private-account features. Direct and personal group chats can call. Support chats cannot.
  *
  * @param role Account role determining workspace permissions.
  * @param conversation Conversation metadata including participants and ticket status.
- * @param currentUid Current user ID supplied to [canCallFromConversation].
- * @param featureAvailable Whether to apply feature available.
- * @return `true` if can call from conversation, or `false` otherwise.
+ * @return True when can call from conversation.
  */
 internal fun canCallFromConversation(
     role: AccountRole,
@@ -1032,7 +916,7 @@ internal fun canCallFromConversation(
  * Checks whether the caller can use VoIP.
  *
  * @param role Account role determining workspace permissions.
- * @return `true` if can use VoIP, or `false` otherwise.
+ * @return True when can use VoIP.
  */
 internal fun canUseVoip(role: AccountRole): Boolean =
     role in setOf(AccountRole.USER, AccountRole.SAFE_CONTACT)
@@ -1040,18 +924,17 @@ internal fun canUseVoip(role: AccountRole): Boolean =
 /**
  * Determines whether the app should show call overlay.
  *
- * @param screen Screen supplied to [shouldShowCallOverlay].
  * @param role Account role determining workspace permissions.
- * @return `true` if should show call overlay, or `false` otherwise.
+ * @return True when the app should show call overlay.
  */
 internal fun shouldShowCallOverlay(screen: SessionScreen, role: AccountRole): Boolean =
     screen == SessionScreen.Safe && role in setOf(AccountRole.USER, AccountRole.SAFE_CONTACT)
 
 /**
- * A failed call with no room attached is shown inside its eligible chat instead of covering every safe-app page.
+ * A failed call with no room attached is shown inside its eligible chat instead of covering every safe app page.
  *
  * @param state Current state instance to read or render.
- * @return `true` if should show active call, or `false` otherwise.
+ * @return True when the app should show active call.
  */
 internal fun shouldShowActiveCall(state: VoipSessionState): Boolean = when (state) {
     is VoipSessionState.Connecting,
@@ -1063,11 +946,6 @@ internal fun shouldShowActiveCall(state: VoipSessionState): Boolean = when (stat
 
 /**
  * Resolves incoming caller.
- *
- * @param invitation Invitation supplied to [resolveIncomingCaller].
- * @param conversations Collection of conversations values to process.
- * @param currentUid Current user ID supplied to [resolveIncomingCaller].
- * @return The resulting [VoipInvitation], or `null` if unavailable.
  */
 internal fun resolveIncomingCaller(
     invitation: VoipInvitation,
@@ -1188,14 +1066,14 @@ internal class EncryptedAccessRecoveryController(
         }
     }
 
-    /** Hides only the current candidate set; a later access change may prompt again. */
+    /** Hides only the current candidate set. A later access change may prompt again. */
     fun dismiss() {
         dismissedSignature = evaluatedSignature
         state = state.copy(promptVisible = false)
     }
 
     /**
-     * Uses one foreground account-keyset unlock to restore all current candidates.
+     * Uses one foreground account keyset unlock to restore all current candidates.
      *
      * Successful media and chat wrappers are retained independently so one corrupt item cannot
      * discard the other successful recoveries.

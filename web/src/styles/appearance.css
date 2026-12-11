@@ -207,32 +207,6 @@
   outline: 3px solid #d4eac6;
   outline-offset: 3px;
 }
-.theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 2.5rem;
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--control-outline);
-  border-radius: 999px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-  flex-shrink: 0;
-  white-space: nowrap;
-  box-shadow: var(--shadow-xs);
-  transition:
-    background 0.16s var(--ease-out),
-    color 0.16s var(--ease-out),
-    border-color 0.16s var(--ease-out),
-    transform 0.16s var(--ease-out);
-}
-.theme-toggle:hover {
-  background: var(--soft);
-  transform: translateY(-1px);
-}
 [data-settings-header="true"] {
   position: relative;
   overflow: visible;
@@ -330,15 +304,6 @@
     animation: none;
   }
 }
-:root[data-theme="dark"] .theme-toggle {
-  background: #27282a;
-  color: #ecedee;
-  border-color: #adb1b8;
-}
-:root[data-theme="dark"] .theme-toggle:hover {
-  background: #303133;
-  color: #b4d5a1;
-}
 .access-header-actions {
   display: flex;
   align-items: center;
@@ -350,13 +315,6 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
-}
-@media (max-width: 48rem), (max-height: 46rem) {
-  .cover-top-bar .theme-toggle {
-    min-height: 2.2rem;
-    padding: 0.25rem 0.7rem;
-    font-size: 0.78rem;
-  }
 }
 
 /* Form boundaries and placeholder text convey information, unlike decorative dividers. */

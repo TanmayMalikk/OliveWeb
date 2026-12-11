@@ -1,4 +1,4 @@
-// All safe-app roles: shows friends, direct messages, and staff support chats.
+// All safe app roles, shows friends, direct messages, and staff support chats.
 package com.olive.app.ui.users.shared.messaging
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -47,9 +47,7 @@ import com.olive.app.ui.users.shared.navigation.SessionViewModel
  * Completed tickets stay archived unless this account manually restores them to the regular list.
  *
  * @param conversation Conversation metadata including participants and ticket status.
- * @param archivedIds Collection of archived IDs values to process.
- * @param restoredClosedIds Collection of restored closed IDs values to process.
- * @return `true` if is conversation archived, or `false` otherwise.
+ * @return True when is conversation archived.
  */
 internal fun isConversationArchived(
     conversation: ChatConversation,
@@ -62,7 +60,6 @@ internal fun isConversationArchived(
  * Staff sort every assigned ticket type, while admins work only with escalated tickets.
  *
  * @param role Account role determining workspace permissions.
- * @return List of resulting visible support tags items.
  */
 internal fun visibleSupportTags(role: AccountRole): List<String> = when (role) {
     AccountRole.ADMIN -> listOf(SUPPORT_TAG_NEEDS_ADMIN)
@@ -75,11 +72,10 @@ internal fun visibleSupportTags(role: AccountRole): List<String> = when (role) {
 }
 
 /**
- * Friends and DMs share this adaptive screen: one pane on phones and a sidebar plus chat on wider devices. UI sizing: messaging switches to two panes at 720dp; the sidebar is 340dp wide and the list scrolls past the floating controls.
+ * Friends and DMs share this adaptive screen, one pane on phones and a sidebar plus chat on wider devices. UI sizing, messaging switches to two panes at 720dp. The sidebar is 340dp wide and the list scrolls past the floating controls.
  *
  * @param session Shared session view model owning application state and actions.
- * @param exit Action or callback executed for exit.
- * @param initialSupportFilter Optional initial support filter supplied to [MessagesScreen].
+ * @param exit Called to leave the messages screen.
  */
 @Composable
 internal fun MessagesScreen(
@@ -189,7 +185,6 @@ internal fun MessagesScreen(
  * Composes the chat tab label UI element.
  *
  * @param label Accessible label or display caption.
- * @param count Count supplied to [ChatTabLabel].
  */
 @Composable
 private fun ChatTabLabel(label: String, count: Int) {
@@ -203,24 +198,19 @@ private fun ChatTabLabel(label: String, count: Int) {
  * Chooses whether Back returns to the dashboard or closes the organization portal.
  *
  * @param session Shared session view model owning application state and actions.
- * @param exit Action or callback executed for exit.
- * @return The resulting portal exit.
+ * @param exit Callback to run when leaving the portal, or null when none is supplied.
  */
 private fun portalExit(session: SessionViewModel, exit: (() -> Unit)?) =
     if (session.screen == SessionScreen.Portal) exit else null
 
 /**
- * UI sizing/color: the sidebar uses 20dp side padding, 10dp list gaps, soft status-card colors, and Material title styles.
+ * UI sizing/color, the sidebar uses 20dp side padding, 10dp list gaps, soft status-card colors, and Material title styles.
  *
  * @param session Shared session view model owning application state and actions.
- * @param currentUid Current user ID supplied to [MessagingSidebar].
- * @param exit Action or callback executed for exit.
- * @param showingArchived Whether to apply showing archived.
- * @param onShowingArchivedChange Callback invoked when showing archived change changes or occurs.
- * @param supportFilter Support filter supplied to [MessagingSidebar].
- * @param ticketChats Whether to apply ticket chats.
- * @param onChatTabChange Callback invoked when chat tab change changes or occurs.
- * @param onSupportFilterChange Callback invoked when support filter change changes or occurs.
+ * @param exit Called to leave the messaging area.
+ * @param onShowingArchivedChange Called when showing archived change is triggered.
+ * @param onChatTabChange Called when chat tab change is triggered.
+ * @param onSupportFilterChange Called when support filter change is triggered.
  * @param modifier Compose modifier applied to the root layout.
  * @param listState The scroll state of the displayed list.
  */
@@ -525,12 +515,9 @@ private fun MessagingSidebar(
  * Shared safe app friends and messages screen shows this conversation row view so the user can view its details and use its actions.
  *
  * @param conversation Conversation metadata including participants and ticket status.
- * @param currentUid Current user ID supplied to [ConversationRow].
- * @param viewerRole Viewer role supplied to [ConversationRow].
  * @param modifier Compose modifier applied to the root layout.
- * @param unread Whether to apply unread.
- * @param onOpen Callback invoked when open changes or occurs.
- * @param onActions Callback invoked when actions changes or occurs.
+ * @param onOpen Called when the user opens this conversation.
+ * @param onActions Called when actions is triggered.
  */
 @Composable
 private fun ConversationRow(
@@ -596,7 +583,6 @@ private fun ConversationRow(
 /**
  * Formats the support tag label shown by secure messaging.
  *
- * @param tag Tag supplied to [supportTagLabel].
  * @return The localized label for the support ticket category.
  */
 @Composable
@@ -608,16 +594,13 @@ private fun supportTagLabel(tag: String) = stringResource(
     }
 )
 
-// All safe-app roles: shows private notes linked to friends or assigned users.
+// All safe app roles, shows private notes linked to friends or assigned users.
 
 /**
  * Lists the friends or supported users who may have a private contact note.
  *
  * @receiver The conversation from which to derive the stored or displayed data.
- * @param currentUid Current user ID supplied to [privateNoteTargets].
  * @param role Account role determining workspace permissions.
- * @param friendUids Collection of friend uids values to process.
- * @return List of resulting private note targets items.
  */
 internal fun ChatConversation.privateNoteTargets(
     currentUid: String,
@@ -640,13 +623,9 @@ internal fun ChatConversation.privateNoteTargets(
  * Shows archive and private-note actions for the selected conversation.
  *
  * @param conversation Conversation metadata including participants and ticket status.
- * @param archived Whether to apply archived.
- * @param closed Whether to apply closed.
- * @param currentUid Current user ID supplied to [ConversationActionsDialog].
  * @param role Account role determining workspace permissions.
- * @param friendUids Collection of friend uids values to process.
- * @param onArchive Callback invoked when archive changes or occurs.
- * @param onNotes Callback invoked when notes changes or occurs.
+ * @param onArchive Called when archive is triggered.
+ * @param onNotes Called when notes is triggered.
  * @param onDismiss Callback invoked when the dialog or sheet is dismissed.
  */
 @Composable
@@ -701,7 +680,6 @@ internal fun ConversationActionsDialog(
  * Shows the private note dialog for a selected contact.
  *
  * @param session Shared session view model owning application state and actions.
- * @param targets Collection of targets values to process.
  * @param onDismiss Callback invoked when the dialog or sheet is dismissed.
  */
 @Composable

@@ -1,4 +1,4 @@
-// Safe-app users: shows the user’s private notes.
+// Shows the user’s private notes.
 package com.olive.app.ui.users.user.notes
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -62,28 +62,21 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Validates incident date.
- *
- * @param value Input value to store, parse, or format.
- * @return The resulting valid incident date.
  */
 private fun validIncidentDate(value: String) =
     value.isBlank() || com.olive.app.data.account.parseIncidentDate(value) != null
 
 /**
  * Validates incident time.
- *
- * @param value Input value to store, parse, or format.
- * @param saved Optional saved supplied to [validIncidentTime].
- * @return The resulting valid incident time.
  */
 private fun validIncidentTime(value: String, saved: String?) =
     value.isBlank() || value == saved || (value.trim().matches(Regex("[0-9]{2}:[0-9]{2}")) &&
         runCatching { LocalTime.parse(value.trim()) }.isSuccess)
 
 /**
- * Notes stay behind the PIN, with a searchable Keep-style board and a full-screen editor. UI sizing/color: note editing uses 24dp sides, a 300dp minimum body field, yellow pinned icons, and an adaptive 160dp grid.
+ * Notes stay behind the PIN, with a searchable Keep style board and a full screen editor. UI sizing/color, note editing uses 24dp sides, a 300dp minimum body field, yellow pinned icons, and an adaptive 160dp grid.
  *
- * @param session Shared session view model owning application state and actions.
+ * @param session Session view model that supplies the notes actions and documents.
  */
 @Composable
 internal fun PrivateNotes(session: SessionViewModel) {
@@ -140,8 +133,6 @@ internal fun PrivateNotes(session: SessionViewModel) {
 
     /**
      * Opens a new or existing private note in the editor.
-     *
-     * @param entry Optional entry supplied to [openEditor].
      */
     fun openEditor(entry: PrivateEntry?) {
         session.clearPrivateEntryStatus()
@@ -720,9 +711,6 @@ internal fun PrivateNotes(session: SessionViewModel) {
 
 /**
  * Selects the label resource for the note or incident filter.
- *
- * @param kind Optional kind supplied to [noteBoardKindLabel].
- * @return The computed note board kind label numeric value.
  */
 private fun noteBoardKindLabel(kind: PrivateEntryKind?): Int = when (kind) {
     PrivateEntryKind.Note -> R.string.notes_board_notes
@@ -733,10 +721,8 @@ private fun noteBoardKindLabel(kind: PrivateEntryKind?): Int = when (kind) {
 /**
  * Renders the note board controls composable.
  *
- * @param kind Optional kind supplied to [NoteBoardControls].
- * @param newestFirst Whether to apply newest first.
- * @param onKindChange Callback invoked when kind change changes or occurs.
- * @param onOrderChange Callback invoked when order change changes or occurs.
+ * @param onKindChange Called when kind change is triggered.
+ * @param onOrderChange Called when order change is triggered.
  */
 @Composable
 private fun NoteBoardControls(

@@ -68,7 +68,7 @@ internal class WatchFitnessRepository(private val context: Context, private val 
         if (allowed(Manifest.permission.ACTIVITY_RECOGNITION)) sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)?.let {
             sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
         }
-        if (allowed(if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEART_RATE" else Manifest.permission.BODY_SENSORS))
+        if (allowed(watchHeartRatePermission()))
             measure.registerMeasureCallback(DataType.HEART_RATE_BPM, heart)
         WatchPassiveRegistration.schedule(context)
         onStateChanged(WatchFitnessData.snapshot(context))
@@ -86,7 +86,7 @@ internal class WatchFitnessRepository(private val context: Context, private val 
     /**
      * Handles updated sensor readings from the wearable or device hardware.
      *
-     * @param event Sensor, UI, or lifecycle event being processed.
+     * @param event Sensor event whose first value is the cumulative step count.
      */
     override fun onSensorChanged(event: SensorEvent) {
         val timestamp = System.currentTimeMillis() - SystemClock.elapsedRealtime() + event.timestamp / 1_000_000
@@ -105,7 +105,7 @@ internal class WatchFitnessRepository(private val context: Context, private val 
     /**
      * Processes data layer events synced between the paired phone and watch.
      *
-     * @param events Data event buffer delivered by the wearable data layer.
+     * @param events Data layer events received from the paired phone.
      */
     override fun onDataChanged(events: DataEventBuffer) { WatchPhoneListener.apply(context, events) }
     /**

@@ -1,7 +1,6 @@
-// Web visitors: defines site routes, response headers, and the news API.
+// Web visitors: defines site routes, response headers, and API endpoints.
 import express from "express";
 import { contentSecurityPolicy, publicPageNonce } from "./pageSecurity.mjs";
-import { news, article } from "./newsProxy.mjs";
 import siteConfig from "../site.config.json" with { type: "json" };
 
 const ANDROID_STORAGE_PREFIX =
@@ -182,29 +181,6 @@ export function createServerApp({ development = false } = {}) {
         .status(429)
         .json({ error: "Please wait before refreshing again." });
     next();
-  });
-  app.get("/api/news", async (req, res) => {
-    try {
-      res.json(
-        await news(
-          String(req.query.q ?? "Canada"),
-          req.query.scope === "world" ? "world" : "local",
-        ),
-      );
-    } catch {
-      res.status(502).json({
-        error: "The news feed is temporarily unavailable. Please try again.",
-      });
-    }
-  });
-  app.get("/api/articles/:id", async (req, res) => {
-    if (!/^[a-f0-9]{24}$/.test(req.params.id))
-      return res.status(400).json({ error: "Invalid article." });
-    try {
-      res.json(await article(req.params.id));
-    } catch (error) {
-      res.status(422).json({ error: error.message });
-    }
   });
   // Incident notes use this route for address suggestions without exposing the Geoapify key to browsers.
   app.get("/api/locations", async (req, res) => {

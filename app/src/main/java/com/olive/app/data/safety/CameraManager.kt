@@ -1,4 +1,4 @@
-// Safe-app users and support staff: captures photos and documents for safe-app uploads.
+// Safe app users and support staff, captures photos and documents for safe app uploads.
 package com.olive.app.data.safety
 
 import android.Manifest
@@ -21,7 +21,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** CameraX adapter that writes only to app-private files supplied by the caller. */
+/** CameraX adapter that writes only to app private files supplied by the caller. */
 class CameraManager(private val context: Context) {
     private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var provider: ProcessCameraProvider? = null
@@ -32,10 +32,6 @@ class CameraManager(private val context: Context) {
 
     /**
      * Connects CameraX to the selected lens and the Safe App preview.
-     *
-     * @param lifecycleOwner Lifecycle owner supplied to [bindCamera].
-     * @param previewView Preview view supplied to [bindCamera].
-     * @param frontFacing Whether to apply front facing.
      */
     suspend fun bindCamera(
         lifecycleOwner: LifecycleOwner,
@@ -79,9 +75,6 @@ class CameraManager(private val context: Context) {
 
     /**
      * Changes the live preview zoom and keeps the requested value inside the camera's supported range.
-     *
-     * @param multiplier Multiplier supplied to [changeZoom].
-     * @return The computed change zoom numeric value.
      */
     fun changeZoom(multiplier: Float): Float {
         val activeCamera = checkNotNull(boundCamera) { "Camera not ready" }
@@ -99,8 +92,7 @@ class CameraManager(private val context: Context) {
     /**
      * Takes a photo and saves it to the private capture file.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @return The resulting [File] for capture photo.
+     * @param file Destination file that receives the captured photo.
      */
     suspend fun capturePhoto(file: File): File = suspendCancellableCoroutine { continuation ->
         val capture = imageCapture
@@ -115,7 +107,7 @@ class CameraManager(private val context: Context) {
                 /**
                  * Runs the image saved callback when the safety plan finishes that step.
                  *
-                 * @param result Result payload delivered to the callback.
+                 * @param result Capture output that holds the saved file.
                  */
                 override fun onImageSaved(result: ImageCapture.OutputFileResults) {
                     if (continuation.isActive) continuation.resume(file)
@@ -124,7 +116,7 @@ class CameraManager(private val context: Context) {
                 /**
                  * Reports camera errors so the capture screen can explain what went wrong.
                  *
-                 * @param error Throwable or error message describing a failure.
+                 * @param error Capture error that caused the failure.
                  */
                 override fun onError(error: ImageCaptureException) {
                     file.delete()
@@ -137,10 +129,10 @@ class CameraManager(private val context: Context) {
     /**
      * Starts video recording and sends the saved file back to the Safe App.
      *
-     * @param file Local file to read, hash, process, or write.
+     * @param file Destination file that receives the recorded video.
      * @param includeAudio Whether to include audio.
-     * @param onStarted Callback invoked when started changes or occurs.
-     * @param onFinished Callback invoked when finished changes or occurs.
+     * @param onStarted Called when started is triggered.
+     * @param onFinished Called when finished is triggered.
      */
     fun startVideo(
         file: File,
@@ -178,7 +170,7 @@ class CameraManager(private val context: Context) {
     }
 
     /**
-     * Safety: Stops video.
+     * Safety. Stops video.
      */
     fun stopVideo() {
         recording?.stop()
@@ -206,7 +198,7 @@ class CameraManager(private val context: Context) {
     }
 
     /**
-     * Safety: Releases the resources used by the feature.
+     * Safety. Releases the resources used by the feature.
      */
     fun release() {
         unbind()
@@ -216,12 +208,6 @@ class CameraManager(private val context: Context) {
 
 /**
  * Calculates one camera zoom step without allowing invalid or unsupported values.
- *
- * @param current Current supplied to [nextCameraZoom].
- * @param minimum Minimum supplied to [nextCameraZoom].
- * @param maximum Maximum supplied to [nextCameraZoom].
- * @param multiplier Multiplier supplied to [nextCameraZoom].
- * @return The computed next camera zoom numeric value.
  */
 internal fun nextCameraZoom(
     current: Float,

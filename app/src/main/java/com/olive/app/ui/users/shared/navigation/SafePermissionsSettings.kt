@@ -116,9 +116,6 @@ private enum class PermissionStatus(val label: Int) {
 
 /**
  * Computes permission status.
- *
- * @param allowed Whether to apply allowed.
- * @return The resulting permission status.
  */
 private fun permissionStatus(allowed: Boolean) = if (allowed) PermissionStatus.Allowed else PermissionStatus.Denied
 
@@ -172,17 +169,11 @@ internal fun SafePermissionsSettings() {
     }
     /**
      * Computes granted.
-     *
-     * @param permission Permission supplied to [granted].
-     * @return The resulting granted.
      */
     fun granted(permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
     /**
      * Computes status.
-     *
-     * @param feature Feature supplied to [status].
-     * @return The resulting [PermissionStatus] instance.
      */
     fun status(feature: PermissionFeature): PermissionStatus = when (feature) {
         PermissionFeature.Notifications -> permissionStatus(NotificationManagerCompat.from(context).areNotificationsEnabled())
@@ -212,10 +203,6 @@ internal fun SafePermissionsSettings() {
     }
     /**
      * Computes permission action.
-     *
-     * @param feature Feature supplied to [permissionAction].
-     * @param status Status supplied to [permissionAction].
-     * @return The resulting [PermissionAction], or `null` if unavailable.
      */
     fun permissionAction(feature: PermissionFeature, status: PermissionStatus): PermissionAction? {
         if (feature == PermissionFeature.Notifications && status == PermissionStatus.Denied &&
@@ -295,10 +282,6 @@ internal fun SafePermissionsSettings() {
  * Composes the permission explanation UI element.
  *
  * @param title Primary display title text.
- * @param reason Reason supplied to [PermissionExplanation].
- * @param status Status supplied to [PermissionExplanation].
- * @param action Optional action supplied to [PermissionExplanation].
- * @param id Optional ID supplied to [PermissionExplanation].
  */
 @Composable
 private fun PermissionExplanation(
@@ -346,7 +329,6 @@ internal data class SafeSystemLaunchers(
  * Composes the remember safe system launchers UI element.
  *
  * @param session Shared session view model owning application state and actions.
- * @return The resulting [SafeSystemLaunchers] for remember safe system launchers.
  */
 @Composable
 internal fun rememberSafeSystemLaunchers(session: SessionViewModel): SafeSystemLaunchers {
@@ -377,7 +359,7 @@ internal fun rememberSafeSystemLaunchers(session: SessionViewModel): SafeSystemL
  *
  * @param session Shared session view model owning application state and actions.
  * @param launch Action or callback executed for launch.
- * @return `true` if launch with safe session, or `false` otherwise.
+ * @return True when launch with safe session.
  */
 private inline fun launchWithSafeSession(session: SessionViewModel, launch: () -> Unit): Boolean {
     val marker = session.beginSafeSystemActivity() ?: return false
@@ -480,7 +462,6 @@ internal fun SafeAppUpdateError() {
 /**
  * Gives every long form the same spacing, scrolling, and room above Quick exit.
  *
- * @param scrollResetKey Optional scroll reset key supplied to [FormColumn].
  * @param content Composable content lambda rendered inside this container.
  */
 @Composable
@@ -504,8 +485,6 @@ internal fun FormColumn(
  *
  * @param title Primary display title text.
  * @param subtitle Secondary descriptive text.
- * @param appName App name supplied to [Heading].
- * @param focusKey Optional focus key supplied to [Heading].
  */
 @Composable
 internal fun Heading(
@@ -582,18 +561,12 @@ internal fun Status(session: SessionViewModel, showMessage: Boolean = true) {
  * Builds a text field with consistent validation, password controls, and keyboard behavior.
  *
  * @param label Accessible label or display caption.
- * @param value Input value to store, parse, or format.
- * @param tag Tag supplied to [Field].
- * @param secret Whether to apply secret.
- * @param numeric Whether to apply numeric.
  * @param showSecretToggle Whether to show secret toggle.
- * @param multiline Whether to apply multiline.
  * @param enabled Whether this feature or control is currently enabled.
  * @param error Throwable or error message describing a failure, or null when not provided.
- * @param onFocus Callback invoked when focus changes or occurs.
- * @param newPassword Whether to apply new password.
- * @param shakeTrigger Monotonic counter to re-trigger shake feedback on repeated failed attempts.
- * @param onChange Callback invoked when the value or observed state changes.
+ * @param onFocus Called when the field gains focus.
+ * @param shakeTrigger Monotonic counter to retrigger shake feedback on repeated failed attempts.
+ * @param onChange Receives the new field value as the user types.
  */
 @Composable
 internal fun Field(
@@ -678,7 +651,7 @@ internal fun Field(
 
 /**
  * Displays the inactivity warning popup when the user is seconds away from locking, including
- * one-tap chips to extend the configured idle lock timeout without leaving the current screen.
+ * one tap chips to extend the configured idle lock timeout without leaving the current screen.
  *
  * @param seconds Remaining countdown seconds before automatic exit.
  * @param usesCover Whether exiting returns to a cover screen instead of closing Safe Space.

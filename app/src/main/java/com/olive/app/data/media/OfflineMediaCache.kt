@@ -45,7 +45,7 @@ enum class MediaAccessError {
 class MediaAccessException(val reason: MediaAccessError, cause: Throwable? = null) :
     Exception(reason.name, cause)
 
-/** App-private ciphertext cache with a Keystore-encrypted, account-scoped manifest. */
+/** App private ciphertext cache with a Keystore encrypted, account scoped manifest. */
 class OfflineMediaCache internal constructor(
     private val vault: JsonVault,
     private val root: File,
@@ -61,9 +61,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Computes availability.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param document Safety document metadata record.
-     * @return The resulting [OfflineMediaAvailability] instance.
+     * @param uid Account whose cached copy is checked.
+     * @param document Document whose cached copy is compared with its current metadata.
      */
     @Synchronized
     fun availability(uid: String, document: SafetyDocument): OfflineMediaAvailability {
@@ -92,9 +91,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Performs the expensive hash check only when bytes are about to be decrypted.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param document Safety document metadata record.
-     * @return The resulting [File], or `null` if unavailable.
+     * @param uid Account that owns the cached ciphertext.
+     * @param document Document whose ciphertext is verified before use.
      */
     @Synchronized
     fun verifiedCiphertext(uid: String, document: SafetyDocument): File? {
@@ -115,11 +113,10 @@ class OfflineMediaCache internal constructor(
     /**
      * Registers upload candidate.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documentId Unique identifier of the safety document.
-     * @param source Source input or object to read from.
-     * @param size Size or count limit for the operation.
-     * @param checksum Checksum supplied to [registerUploadCandidate].
+     * @param uid Account that registers the upload candidate.
+     * @param documentId Document that the encrypted upload belongs to.
+     * @param source App private file holding the encrypted upload.
+     * @param size Ciphertext size in bytes.
      */
     @Synchronized
     fun registerUploadCandidate(
@@ -145,9 +142,9 @@ class OfflineMediaCache internal constructor(
     /**
      * Promotes upload candidate.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param document Safety document metadata record.
-     * @return `true` if promote upload candidate, or `false` otherwise.
+     * @param uid Account whose upload candidate is promoted.
+     * @param document Document whose candidate ciphertext is promoted to a manual copy.
+     * @return True when promote upload candidate.
      */
     @Synchronized
     fun promoteUploadCandidate(uid: String, document: SafetyDocument): Boolean =
@@ -156,9 +153,9 @@ class OfflineMediaCache internal constructor(
     /**
      * Promotes upload candidate as recent.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param document Safety document metadata record.
-     * @return `true` if promote upload candidate as recent, or `false` otherwise.
+     * @param uid Account whose upload candidate is kept as a recent copy.
+     * @param document Document whose candidate ciphertext is kept as a recent copy.
+     * @return True when promote upload candidate as recent.
      */
     @Synchronized
     fun promoteUploadCandidateAsRecent(uid: String, document: SafetyDocument): Boolean {
@@ -171,10 +168,9 @@ class OfflineMediaCache internal constructor(
     /**
      * Promotes upload candidate.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param document Safety document metadata record.
-     * @param retention Retention supplied to [promoteUploadCandidate].
-     * @return `true` if promote upload candidate, or `false` otherwise.
+     * @param uid Account that owns the candidate record.
+     * @param document Document whose candidate record is promoted.
+     * @return True when promote upload candidate.
      */
     private fun promoteUploadCandidate(
         uid: String,
@@ -199,9 +195,9 @@ class OfflineMediaCache internal constructor(
     /**
      * Retains downloaded.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param document Safety document metadata record.
-     * @param source Source input or object to read from.
+     * @param uid Account that owns the downloaded copy.
+     * @param document Document the downloaded ciphertext belongs to.
+     * @param source Downloaded ciphertext file to keep.
      */
     @Synchronized
     fun retainDownloaded(uid: String, document: SafetyDocument, source: File) =
@@ -210,10 +206,10 @@ class OfflineMediaCache internal constructor(
     /**
      * Retains an authenticated online opening only when this account opted into recent caching.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param document Safety document metadata record.
-     * @param source Source input or object to read from.
-     * @return `true` if retain recent downloaded, or `false` otherwise.
+     * @param uid Account that opened the document online.
+     * @param document Document opened online.
+     * @param source Downloaded ciphertext file to keep as a recent copy.
+     * @return True when retain recent downloaded.
      */
     @Synchronized
     fun retainRecentDownloaded(uid: String, document: SafetyDocument, source: File): Boolean {
@@ -226,8 +222,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Promotes an evictable recent copy to an explicit user-selected offline copy.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documentId Unique identifier of the safety document.
+     * @param uid Account that owns the copy to pin.
+     * @param documentId Document to keep as a manually pinned offline copy.
      */
     @Synchronized
     fun pin(uid: String, documentId: String) {
@@ -240,8 +236,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Reads whether the account has enabled caching of recently opened media.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return `true` if recent caching enabled, or `false` otherwise.
+     * @param uid Account whose recent-caching preference is read.
+     * @return True when recent caching enabled.
      */
     @Synchronized
     fun recentCachingEnabled(uid: String): Boolean {
@@ -253,8 +249,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Disabling the preference removes only evictable recent copies, never manually pinned files.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param enabled Whether this feature or control is currently enabled.
+     * @param uid Account whose recent-caching preference is changed.
+     * @param enabled True to keep recently opened media cached.
      */
     @Synchronized
     fun setRecentCachingEnabled(uid: String, enabled: Boolean) {
@@ -266,8 +262,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Computes mark revalidated.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documentId Unique identifier of the safety document.
+     * @param uid Account whose document was revalidated.
+     * @param documentId Document whose access was just revalidated.
      */
     @Synchronized
     fun markRevalidated(uid: String, documentId: String) {
@@ -277,10 +273,9 @@ class OfflineMediaCache internal constructor(
     }
 
     /**
-     * Called only with a server-confirmed list; absent documents are treated as revoked.
+     * Called only with a server confirmed list. Absent documents are treated as revoked.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documents Collection of documents values to process.
+     * @param uid Account whose cached entries are reconciled against the server list.
      */
     @Synchronized
     fun reconcile(uid: String, documents: List<SafetyDocument>) {
@@ -299,8 +294,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Removes the offline media cache.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documentId Unique identifier of the safety document.
+     * @param uid Account that owns the cached copy.
+     * @param documentId Document whose cached copy is deleted.
      */
     @Synchronized
     fun remove(uid: String, documentId: String) {
@@ -312,9 +307,9 @@ class OfflineMediaCache internal constructor(
     }
 
     /**
-     * Purges only one account; another account's ciphertext is never touched.
+     * Purges only one account. Another account's ciphertext is never touched.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose cache and candidate files are deleted.
      */
     @Synchronized
     fun purge(uid: String) {
@@ -353,10 +348,9 @@ class OfflineMediaCache internal constructor(
     /**
      * Retains the offline media cache.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param document Safety document metadata record.
-     * @param source Source input or object to read from.
-     * @param requestedRetention Requested retention supplied to [retain].
+     * @param uid Account that owns the retained copy.
+     * @param document Document the retained ciphertext belongs to.
+     * @param source Ciphertext file to copy into the cache.
      */
     @SuppressLint("UsableSpace")
     private fun retain(
@@ -372,7 +366,7 @@ class OfflineMediaCache internal constructor(
             throw MediaAccessException(MediaAccessError.CORRUPT_CIPHERTEXT)
         }
         val directory = accountDirectory(uid).apply { mkdirs() }
-        //TODO: determine if the warning here is valid or not.
+        //TODO, determine if the warning here is valid or not.
         // The current method usable space is not recommended for this.
         // However the recommended functions are not defined inside the class.
         if (directory.usableSpace < document.ciphertextSize + MIN_FREE_SPACE_BYTES) {
@@ -415,8 +409,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Computes touch.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documentId Unique identifier of the safety document.
+     * @param uid Account that owns the cache entry.
+     * @param documentId Document whose last access time is updated.
      */
     private fun touch(uid: String, documentId: String) = vault.update { root ->
         root.optJSONObject(ACCOUNTS)?.optJSONObject(uid)?.optJSONObject(ENTRIES)
@@ -426,9 +420,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Computes entry.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documentId Unique identifier of the safety document.
-     * @return The resulting [CacheEntry], or `null` if unavailable.
+     * @param uid Account that owns the cache entry.
+     * @param documentId Document whose cache entry is looked up.
      */
     private fun entry(uid: String, documentId: String): CacheEntry? {
         requireIdentity(uid, documentId)
@@ -443,7 +436,7 @@ class OfflineMediaCache internal constructor(
     /**
      * Removes recent entries.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose recent copies are removed.
      */
     private fun removeRecentEntries(uid: String) {
         val rootJson = safeRoot()
@@ -463,9 +456,9 @@ class OfflineMediaCache internal constructor(
     }
 
     /**
-     * Enforces one deterministic per-account budget across all automatically retained ciphertext.
+     * Enforces one deterministic per account budget across all automatically retained ciphertext.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid Account whose automatic cache limit is enforced.
      */
     private fun enforceAutomaticLimit(uid: String) {
         val rootJson = safeRoot()
@@ -507,7 +500,7 @@ class OfflineMediaCache internal constructor(
     /**
      * Returns the safe root.
      *
-     * @return JSON object representing safe root.
+     * @return Serialized JSON object for safe root.
      */
     private fun safeRoot(): JSONObject = try { vault.read() } catch (_: Exception) {
         vault.clear()
@@ -518,9 +511,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Computes entries.
      *
-     * @param rootJson Root JSON supplied to [entries].
-     * @param uid Firebase UID of the target user account.
-     * @return JSON object representing entries.
+     * @param uid Account whose entry map is returned.
+     * @return Serialized JSON object for entries.
      */
     private fun entries(rootJson: JSONObject, uid: String): JSONObject =
         rootJson.child(ACCOUNTS).child(uid).child(ENTRIES)
@@ -528,9 +520,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Computes candidates.
      *
-     * @param rootJson Root JSON supplied to [candidates].
-     * @param uid Firebase UID of the target user account.
-     * @return `true` if candidates, or `false` otherwise.
+     * @param uid Account whose upload candidate map is returned.
+     * @return True when candidates.
      */
     private fun candidates(rootJson: JSONObject, uid: String): JSONObject =
         rootJson.child(ACCOUNTS).child(uid).child(CANDIDATES)
@@ -538,16 +529,13 @@ class OfflineMediaCache internal constructor(
     /**
      * Finds the account's cache directory using its hashed identifier.
      *
-     * @param uid Firebase UID of the target user account.
-     * @return The resulting account directory.
+     * @param uid Account whose private cache directory is returned.
      */
     private fun accountDirectory(uid: String) = File(root, opaqueName(uid))
     /**
      * Computes cached file.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param fileName File name supplied to [cachedFile].
-     * @return The resulting [File] for cached file.
+     * @param uid Account that owns the cached file.
      */
     private fun cachedFile(uid: String, fileName: String): File =
         File(accountDirectory(uid), fileName.takeIf { it.matches(CACHE_FILE) } ?: "invalid")
@@ -555,10 +543,9 @@ class OfflineMediaCache internal constructor(
     /**
      * Checks that a cache file exists and matches the expected size and SHA-256 digest.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param size Size or count limit for the operation.
-     * @param checksum Checksum supplied to [matches].
-     * @return `true` if matches, or `false` otherwise.
+     * @param file Cached or candidate file to check.
+     * @param size Expected ciphertext size in bytes.
+     * @return True when matches.
      */
     private fun matches(file: File, size: Long, checksum: String): Boolean =
         file.isFile && file.length() == size && checksum.matches(SHA_256) && sha256(file).equals(checksum, true)
@@ -582,17 +569,14 @@ class OfflineMediaCache internal constructor(
 
     /**
      * Hashes an identifier before using it as a cache name.
-     *
-     * @param value Input value to store, parse, or format.
-     * @return The resulting opaque name string.
      */
     private fun opaqueName(value: String): String = sha256Hex(value)
 
     /**
      * Checks whether app private candidate.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @return `true` if is app private candidate, or `false` otherwise.
+     * @param file File to check for app private storage.
+     * @return True when is app private candidate.
      */
     private fun isAppPrivateCandidate(file: File): Boolean = runCatching {
         file.canonicalFile.toPath().startsWith(checkNotNull(root.parentFile).canonicalFile.toPath()) &&
@@ -602,9 +586,9 @@ class OfflineMediaCache internal constructor(
     /**
      * Discards candidate.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documentId Unique identifier of the safety document.
-     * @param source Source input or object to read from.
+     * @param uid Account that owns the rejected candidate.
+     * @param documentId Document whose candidate is rejected.
+     * @param source Candidate file to delete.
      */
     private fun discardCandidate(uid: String, documentId: String, source: File) {
         if (isAppPrivateCandidate(source)) source.delete()
@@ -614,8 +598,8 @@ class OfflineMediaCache internal constructor(
     /**
      * Removes candidate record.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param documentId Unique identifier of the safety document.
+     * @param uid Account that owns the candidate record.
+     * @param documentId Document whose candidate record is removed.
      */
     private fun removeCandidateRecord(uid: String, documentId: String) = vault.update {
         it.optJSONObject(ACCOUNTS)?.optJSONObject(uid)?.optJSONObject(CANDIDATES)?.remove(documentId)
@@ -664,7 +648,7 @@ internal fun sha256Hex(value: String): String = com.olive.app.data.network.sha25
 /**
  * Validates that an account UID and optional document ID are non-blank and within bounds.
  *
- * @param uid Firebase UID of the target user account.
+ * @param uid Account identity to validate before a cache operation.
  * @param documentId Optional unique identifier of the referenced document, or null when omitted.
  */
 internal fun requireIdentity(uid: String, documentId: String? = null) {
@@ -672,33 +656,28 @@ internal fun requireIdentity(uid: String, documentId: String? = null) {
     documentId?.let { require(it.isNotBlank() && it.length <= 160) }
 }
 
-// Safe-app users: saves pending encrypted uploads across app restarts.
+// Saves pending encrypted uploads across app restarts.
 
 /**
- * Keystore-encrypted persistence adapter for restartable [MediaUploadJob] state.
+ * Keystore encrypted persistence adapter for restartable [MediaUploadJob] state.
  *
  * `MediaTransferController` creates jobs here before scheduling work. [MediaUploadWorker] then reads
  * and atomically rewrites the same records as parts complete. Only paths, encrypted metadata, wrapped
- * keys, and transfer bookkeeping live in the vault; bulk ciphertext remains in app-private files.
+ * keys, and transfer bookkeeping live in the vault. Bulk ciphertext remains in app private files.
  *
- * This class is the process-death boundary: neither Compose state nor a ViewModel is required for an
+ * This class is the process-death boundary, neither Compose state nor a ViewModel is required for an
  * upload to resume after Android recreates the application.
  */
 class MediaTransferStore(context:Context) {
     private val vault=EncryptedVault(context,"media-transfers")
 
     /**
-     * Reads one job by its client-generated idempotency key.
-     *
-     * @param id ID supplied to [get].
-     * @return The resulting [MediaUploadJob], or `null` if unavailable.
+     * Reads one job by its client generated idempotency key.
      */
     fun get(id:String):MediaUploadJob?=vault.read().optJSONObject(JOBS)?.optJSONObject(id)?.let(MediaUploadJob::fromJson)
 
     /**
      * Returns all durable jobs, including completed/failed records available for diagnostics.
-     *
-     * @return List of resulting all items.
      */
     fun all():List<MediaUploadJob> {
         val jobs=vault.read().optJSONObject(JOBS) ?: return emptyList()
@@ -707,17 +686,13 @@ class MediaTransferStore(context:Context) {
 
     /**
      * Inserts or replaces one complete job snapshot in a single encrypted-vault update.
-     *
-     * @param job Job supplied to [write].
      */
     fun write(job:MediaUploadJob) { vault.update { root -> jobs(root).put(job.id,job.toJson()) } }
 
     /**
      * Atomically derives and persists the next state from the current state.
      *
-     * @param id ID supplied to [update].
-     * @param change Function used to transform or provide change.
-     * @return The resulting [MediaUploadJob] instance.
+     * @param change Transformation that produces the next job state.
      */
     fun update(id:String,change:(MediaUploadJob)->MediaUploadJob):MediaUploadJob {
         var result:MediaUploadJob?=null
@@ -730,32 +705,26 @@ class MediaTransferStore(context:Context) {
     }
 
     /**
-     * Removes bookkeeping only; callers must separately decide whether ciphertext should be deleted.
-     *
-     * @param id ID supplied to [remove].
+     * Removes bookkeeping only. Callers must separately decide whether ciphertext should be deleted.
      */
     fun remove(id:String) { vault.update { it.optJSONObject(JOBS)?.remove(id) } }
 
     /**
      * Loads pending media-transfer jobs that belong to this account.
      *
-     * @param root Root JSON object or directory being read or updated.
-     * @return The resulting jobs.
+     * @param root Vault root that holds the upload job collection.
      */
     private fun jobs(root:JSONObject)=root.optJSONObject(JOBS) ?: JSONObject().also { root.put(JOBS,it) }
     private companion object { const val JOBS="jobs" }
 }
 
-// Approved viewers: checks encrypted download size and checksum before decryption.
+// Approved viewers, checks encrypted download size and checksum before decryption.
 
 /**
  * Streams ciphertext once while enforcing its immutable byte count and SHA-256 digest.
  *
- * @param input Input stream, matrix, or value to process.
- * @param output Output stream or target receiving processed data.
- * @param expectedSize Expected size supplied to [copyAndVerifyEncryptedDownload].
- * @param expectedSha256 Expected sha 256 supplied to [copyAndVerifyEncryptedDownload].
- * @return The computed copy and verify encrypted download numeric value.
+ * @param input Stream that supplies the encrypted download.
+ * @param output Stream that receives the verified ciphertext bytes.
  */
 internal suspend fun copyAndVerifyEncryptedDownload(
     input:InputStream,
@@ -770,7 +739,7 @@ internal suspend fun copyAndVerifyEncryptedDownload(
     var received=0L
     // Use the fallback when copy and verify encrypted download is unavailable.
     try {
-        // Media: Keeps copy and verify encrypted download active while true.
+        // Media. Keeps copy and verify encrypted download active while true.
         while(true) {
             currentCoroutineContext().ensureActive()
             val count= input.read(buffer)
@@ -794,7 +763,7 @@ internal suspend fun copyAndVerifyEncryptedDownload(
     received
 }
 
-// Approved viewers: serializes document opens so downloads cannot overwrite each other.
+// Approved viewers, serializes document opens so downloads cannot overwrite each other.
 
 /** Prevents two opens of the same document from racing over its decrypted output. */
 internal class DocumentDownloadGate {
@@ -803,10 +772,9 @@ internal class DocumentDownloadGate {
     /**
      * Serializes cache operations that target the same document.
      *
-     * @param documentId Unique identifier of the safety document.
-     * @param block Callback or suspending lambda executed within this scope.
+     * @param documentId Document whose cache operations are serialized by this lock.
+     * @param block Work to run while the document lock is held.
      * @param T The result type returned by the locked operation.
-     * @return The resulting [T] for with document lock.
      */
     suspend fun <T> withDocumentLock(documentId:String,block:suspend ()->T):T =
         locks.computeIfAbsent(documentId) { Mutex() }.withLock { block() }
@@ -823,7 +791,7 @@ data class PendingVoiceMessage(
     /**
      * Serializes this pending voice message into a JSON object.
      *
-     * @return JSON representation of this object.
+     * @return Pending voice message encoded as a JSON object.
      */
     internal fun toJson(): JSONObject = encodeToJsonObject()
 
@@ -831,8 +799,8 @@ data class PendingVoiceMessage(
         /**
          * Deserializes a pending voice message from the provided JSON representation.
          *
-         * @param value Input value to store, parse, or format.
-         * @return Parsed instance constructed from the JSON data.
+         * @param value JSON object produced by toJson.
+         * @return Pending voice message restored from its stored JSON form.
          */
         internal fun fromJson(value: JSONObject): PendingVoiceMessage {
             value.getString("conversationId")
@@ -858,8 +826,7 @@ enum class MediaKind { DOCUMENT, IMAGE, VIDEO, AUDIO, OTHER }
 /**
  * Classifies picker inputs without treating document photos as generic gallery images.
  *
- * @param mimeType MIME content type of the payload.
- * @return The resulting picker media kind.
+ * @param mimeType MIME type reported by the document picker.
  */
 internal fun pickerMediaKind(mimeType:String)=when {
     mimeType.substringBefore(';').trim().lowercase().startsWith("video/") -> MediaKind.VIDEO
@@ -871,8 +838,8 @@ internal fun pickerMediaKind(mimeType:String)=when {
  * Result of the advisory document-quality/OCR stage.
  *
  * OCR never decides whether bytes may be uploaded. [RETAKE_RECOMMENDED] pauses preparation so
- * the UI can recommend another capture; if the user declines, the caller retries with
- * [RETAKE_DECLINED]. This preserves user choice when the on-device model is unavailable or unsure.
+ * the UI can recommend another capture. If the user declines, the caller retries with
+ * [RETAKE_DECLINED]. This preserves user choice when the on device model is unavailable or unsure.
  */
 enum class OcrReview { NOT_APPLICABLE, NOT_RUN, PASSED, RETAKE_RECOMMENDED, RETAKE_DECLINED }
 
@@ -885,18 +852,18 @@ enum class MediaTransferStatus { QUEUED, CREATING_SESSION, UPLOADING, FINALIZING
 /**
  * Immutable hand-off from device-side preparation to the background uploader.
  *
- * Relationship summary for architecture tooling:
- * - created by `MediaTransferController` after preprocessing and encryption;
- * - embedded in [MediaUploadJob];
- * - read by [MediaUploadWorker];
- * - described to Firebase by [MediaRepository], while [filePath] itself stays on-device.
+ * Relationship summary for architecture tooling
+ * - created by `MediaTransferController` after preprocessing and encryption.
+ * - embedded in [MediaUploadJob].
+ * - read by [MediaUploadWorker].
+ * - described to Firebase by [MediaRepository], while [filePath] itself stays on device.
  *
- * @property filePath app-private path containing ciphertext in the [com.olive.app.security.MediaCipher] container format.
+ * @property filePath app private path containing ciphertext in the [com.olive.app.security.MediaCipher] container format.
  * @property ciphertextSize exact encrypted byte count used for upload validation and part planning.
  * @property ciphertextSha256 integrity checksum of the complete encrypted object.
  * @property encryptedMetadata AES-GCM encrypted JSON containing display name, MIME type, kind, and OCR result.
  * @property wrappedKeys per-user copies of the media AES key, wrapped with each allowed user's public key.
- * @property allowedUsers UIDs authorized to request a download ticket; must match [wrappedKeys] exactly.
+ * @property allowedUsers UIDs authorized to request a download ticket. Must match [wrappedKeys] exactly.
  * @property encryptionVersion format/key-contract version stored with the remote metadata.
  */
 data class PreparedEncryptedMedia(
@@ -921,11 +888,11 @@ data class PreparedEncryptedMedia(
  * A single-part upload deliberately restarts because the extra multipart control-plane requests cost
  * more than retransmitting a small object in the common case.
  *
- * @property id client-generated idempotency key shared by WorkManager and the Firebase upload session.
+ * @property id client generated idempotency key shared by WorkManager and the Firebase upload session.
  * @property source prepared ciphertext and encrypted metadata.
  * @property mediaId server-generated stable identifier for the final `files` document and R2 object.
- * @property objectKey opaque R2 key returned by Firebase; the client never constructs or changes it.
- * @property uploadId R2 multipart session identifier; blank for single PUT uploads.
+ * @property objectKey opaque R2 key returned by Firebase. The client never constructs or changes it.
+ * @property uploadId R2 multipart session identifier. Blank for single PUT uploads.
  * @property completedParts map of one-based part numbers to R2 ETags used during finalization/resume.
  */
 data class MediaUploadJob(
@@ -948,7 +915,7 @@ data class MediaUploadJob(
     /**
      * Serializes the entire resumable state for storage inside the Keystore-backed vault.
      *
-     * @return JSON representation of this object.
+     * @return Upload job encoded as JSON, including its resumable state.
      */
     fun toJson()=JSONObject().apply {
         put("id",id);put("ownerUid",ownerUid);put("filePath",source.filePath)
@@ -971,8 +938,7 @@ data class MediaUploadJob(
         /**
          * Rehydrates a job after process death, app restart, or WorkManager rescheduling.
          *
-         * @param value Input value to store, parse, or format.
-         * @return Parsed instance constructed from the JSON data.
+         * @return Upload job restored from its stored JSON form.
          */
         fun fromJson(value:JSONObject):MediaUploadJob {
             val wrapped=value.getJSONObject("wrappedKeys").let { json ->
@@ -1011,13 +977,13 @@ data class MediaUploadSession(
     val jobId:String,val mediaId:String,val objectKey:String,val mode:MediaUploadMode,
     val uploadId:String,val partSize:Long,
 )
-/** Short-lived capability for one direct ciphertext PUT to Cloudflare R2. */
+/** Short lived capability for one direct ciphertext PUT to Cloudflare R2. */
 data class MediaUploadTicket(val url:String,val headers:Map<String,String>,val expiresAt:Long,val partNumber:Int)
 
 /** Persisted proof that R2 accepted a multipart chunk. */
 data class MediaCompletedPart(val partNumber:Int,val etag:String)
 
-/** Short-lived capability for one authorized direct ciphertext GET from Cloudflare R2. */
+/** Short lived capability for one authorized direct ciphertext GET from Cloudflare R2. */
 data class MediaDownloadTicket(val mediaId:String,val url:String,val headers:Map<String,String>,val expiresAt:Long)
 
 /** Encrypted metadata returned after Firebase verifies and publishes an uploaded R2 object. */
@@ -1032,8 +998,8 @@ data class CloudMediaRecord(
 /**
  * UI-facing projection of preparation and WorkManager state.
  *
- * This is intentionally separate from [MediaTransferStatus]: the durable enum records recovery
- * state, while this sealed hierarchy carries progress and user-facing failure information.
+ * This is intentionally separate from [MediaTransferStatus], the durable enum records recovery
+ * state, while this sealed hierarchy carries progress and user facing failure information.
  */
 sealed interface MediaTransferState {
     data object Idle:MediaTransferState
@@ -1049,7 +1015,7 @@ sealed interface MediaTransferState {
  *
  * The persisted [MediaUploadJob] remains the source of truth. This projection deliberately contains
  * no AES/RSA key material and is never sent to Firebase, WorkManager input data, or Cloudflare. Its
- * display name and MIME type are recovered on-device from `encryptedMetadata`, which lets an upload
+ * display name and MIME type are recovered on device from `encryptedMetadata`, which lets an upload
  * remain understandable after process death without persisting plaintext metadata separately.
  */
 data class MediaUploadPresentation(

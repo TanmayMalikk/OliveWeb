@@ -1,4 +1,4 @@
-// News cover users: loads articles for the Daily Digest cover.
+// Loads articles for the Daily Digest cover.
 package com.olive.app.data.news
 
 import android.annotation.SuppressLint
@@ -61,9 +61,9 @@ data class NewsArticle(
     val wordCount: Int? = null
 ) {
     /**
-     * News: Converts this record into JSON.
+     * News. Converts this record into JSON.
      *
-     * @return JSON object representing to JSON.
+     * @return JSON object holding this story's cached fields.
      */
     fun toJson(): JSONObject = encodeToJsonObject()
 
@@ -71,8 +71,8 @@ data class NewsArticle(
         /**
          * Rebuilds one cached news story from its saved JSON fields.
          *
-         * @param json JSON object containing serialized fields.
-         * @return Parsed instance constructed from the JSON data.
+         * @param json Saved JSON object containing the cached story fields.
+         * @return Story rebuilt from the saved JSON fields.
          */
         fun fromJson(json: JSONObject): NewsArticle = json.decodeJsonObject()
     }
@@ -88,7 +88,6 @@ class GoogleNewsRepository(
      * Builds the Google News language and country query for the selected locale.
      *
      * @param languageTag The device's primary BCP 47 language tag.
-     * @return The resulting rss locale query string.
      */
     fun rssLocaleQuery(languageTag: String): String {
         val locale = Locale.forLanguageTag(languageTag)
@@ -106,11 +105,7 @@ class GoogleNewsRepository(
     /**
      * Loads the newest news articles from cache and available feeds.
      *
-     * @param language Language supplied to [latest].
-     * @param scope Scope supplied to [latest].
-     * @param place Place supplied to [latest].
-     * @param category Category chip; "All" keeps the default local search or world headlines.
-     * @return List of resulting latest items.
+     * @param category Category chip. "All" keeps the default local search or world headlines.
      */
     suspend fun latest(
         language: String,
@@ -154,7 +149,7 @@ class GoogleNewsRepository(
                     var link = ""
                     var source = ""
                     var published = ""
-                    // News: Keeps latest active while parser event type does not equal xml pull parser end document and articles size < 40.
+                    // News. Keeps latest active while parser event type does not equal xml pull parser end document and articles size < 40.
                     while (parser.eventType != XmlPullParser.END_DOCUMENT && articles.size < 40) {
                         // Keeps the newest valid news result when feeds return at different times.
                         when (parser.eventType) {
@@ -208,8 +203,6 @@ class GoogleNewsRepository(
  * Turn Google's timestamp into the phone's local time zone before showing it.
  *
  * @receiver The news article whose publication date is displayed.
- * @param language Language supplied to [localPublishedDate].
- * @return The resulting local published date string.
  */
 fun NewsArticle.localPublishedDate(language: String): String = runCatching {
     val locale = Locale.forLanguageTag(language)
@@ -221,8 +214,8 @@ fun NewsArticle.localPublishedDate(language: String): String = runCatching {
 /**
  * Allows only HTTPS article links in the news reader.
  *
- * @param url HTTPS URL to validate, fetch, or open.
- * @return `true` if is secure news URL, or `false` otherwise.
+ * @param url URL to check. Only well-formed HTTPS URLs pass.
+ * @return True when is secure news URL.
  */
 internal fun isSecureNewsUrl(url: String): Boolean = runCatching {
     val uri = URI(url)
@@ -241,15 +234,12 @@ internal data class NewsArticleMetadata(
     /**
      * Converts this article into JSON for the local news cache.
      *
-     * @return JSON object representing to JSON.
+     * @return JSON object holding this article's fields for the local cache.
      */
     fun toJson(): JSONObject = encodeToJsonObject()
 
     /**
      * Fills missing article fields with publisher metadata while preserving existing feed values.
-     *
-     * @param article Article supplied to [applyTo].
-     * @return The resulting [NewsArticle] for apply to.
      */
     fun applyTo(article: NewsArticle): NewsArticle = article.copy(
         publisherUrl = publisherUrl.ifBlank { article.publisherUrl },
@@ -263,8 +253,8 @@ internal data class NewsArticleMetadata(
         /**
          * Deserializes a news article metadata from the provided JSON representation.
          *
-         * @param value Input value to store, parse, or format.
-         * @return Parsed instance constructed from the JSON data.
+         * @param value Stored JSON object containing the article metadata fields.
+         * @return Metadata rebuilt from the stored JSON object.
          */
         fun fromJson(value: JSONObject): NewsArticleMetadata = value.decodeJsonObject()
     }
@@ -273,9 +263,7 @@ internal data class NewsArticleMetadata(
 /**
  * Publisher section data wins. These broad headline categories are only a fallback, never paywall evidence.
  *
- * @param title Primary display title text.
- * @param fallback Fallback supplied to [fallbackNewsTopic].
- * @return The resulting fallback news topic string.
+ * @param title Headline text searched for a topic keyword.
  */
 internal fun fallbackNewsTopic(title: String, fallback: String = "News"): String {
     val words = title.lowercase()
@@ -295,10 +283,7 @@ internal fun fallbackNewsTopic(title: String, fallback: String = "News"): String
 /**
  * Use a publisher-declared card-sized version of the same photo, preserving crop and photo identity.
  *
- * @param document Safety document metadata record.
- * @param original Original supplied to [responsiveArticleImage].
- * @param pageUrl Page URL supplied to [responsiveArticleImage].
- * @return The resulting responsive article image string.
+ * @param document Parsed publisher page used to find a card-sized image.
  */
 private fun responsiveArticleImage(
     document: Document,
@@ -310,8 +295,7 @@ private fun responsiveArticleImage(
     /**
      * Cleans publisher text so the article card shows a readable source name.
      *
-     * @param uri Content or file URI identifying the selected local item.
-     * @return List of resulting identity items.
+     * @param uri URI whose host, port, path and non-sizing query form the identity.
      */
     fun identity(uri: URI): List<Any?> = listOf(
         uri.host?.lowercase(), uri.port, uri.rawPath,
@@ -344,10 +328,6 @@ private fun responsiveArticleImage(
 
 /**
  * Reads news article metadata from saved text.
- *
- * @param html HTML supplied to [parseNewsArticleMetadata].
- * @param pageUrl Page URL supplied to [parseNewsArticleMetadata].
- * @return The resulting [NewsArticleMetadata] for parse news article metadata.
  */
 internal fun parseNewsArticleMetadata(html: String, pageUrl: String): NewsArticleMetadata {
     require(isSecureNewsUrl(pageUrl))
@@ -356,7 +336,6 @@ internal fun parseNewsArticleMetadata(html: String, pageUrl: String): NewsArticl
      * Combines the publisher and date shown under an article title.
      *
      * @param names Variable number of names arguments.
-     * @return The resulting meta string.
      */
     fun meta(vararg names: String): String = document.select("meta").firstOrNull { element ->
         names.any { name ->
@@ -368,9 +347,7 @@ internal fun parseNewsArticleMetadata(html: String, pageUrl: String): NewsArticl
     /**
      * Reads one article from the RSS or Atom feed node.
      *
-     * @param value Input value to store, parse, or format, or null when not provided.
-     * @param depth Depth supplied to [articleNode].
-     * @return JSON object representing article node.
+     * @return Serialized JSON object for article node.
      */
     fun articleNode(value: Any?, depth: Int = 0): JSONObject? {
         if (depth > 20) return null
@@ -405,9 +382,6 @@ internal fun parseNewsArticleMetadata(html: String, pageUrl: String): NewsArticl
 
     /**
      * Trims feed text and removes markup that should not appear in article cards.
-     *
-     * @param value Input value to store, parse, or format, or null when not provided.
-     * @return The resulting text string.
      */
     fun text(value: Any?): String = when (value) {
         is String -> value
@@ -422,9 +396,6 @@ internal fun parseNewsArticleMetadata(html: String, pageUrl: String): NewsArticl
 
     /**
      * Finds the best article image in supported feed tags or page metadata.
-     *
-     * @param value Input value to store, parse, or format, or null when not provided.
-     * @return The resulting image string.
      */
     fun image(value: Any?): String = when (value) {
         is String -> value
@@ -446,9 +417,8 @@ internal fun parseNewsArticleMetadata(html: String, pageUrl: String): NewsArticl
     }
 
     /**
-     * Reads a publisher's free-access value as a true, false, or missing result.
+     * Reads a publisher's free access value as a true, false, or missing result.
      *
-     * @param value Input value to store, parse, or format, or null when not provided.
      * @return `true` or `false` indicating free flag, or `null` if unknown.
      */
     fun freeFlag(value: Any?): Boolean? = when (value) {
@@ -460,10 +430,9 @@ internal fun parseNewsArticleMetadata(html: String, pageUrl: String): NewsArticl
     }
 
     /**
-     * Searches article metadata for any section marked as paid-only.
+     * Searches article metadata for any section marked as paid only.
      *
-     * @param value Input value to store, parse, or format, or null when not provided.
-     * @return `true` if paid part, or `false` otherwise.
+     * @return True if any section requires a paid subscription.
      */
     fun paidPart(value: Any?): Boolean = when (value) {
         is JSONObject -> freeFlag(value.opt("isAccessibleForFree")) == false
@@ -519,9 +488,8 @@ internal class NewsMetadataRepository(
     /**
      * Reads cached article details and rejects entries that are too old unless allowed.
      *
-     * @param link Web link or URL associated with the item.
+     * @param link Article link used as the cache lookup key.
      * @param allowStale Whether to allow stale.
-     * @return The resulting [NewsArticleMetadata], or `null` if unavailable.
      */
     fun cached(link: String, allowStale: Boolean = false): NewsArticleMetadata? = runCatching {
         val value = JSONObject(preferences.getString(sha256Hex(link), null) ?: return@runCatching null)
@@ -534,9 +502,6 @@ internal class NewsMetadataRepository(
 
     /**
      * Loads cached news stories saved on this phone.
-     *
-     * @param article Article supplied to [load].
-     * @return The resulting [NewsArticleMetadata] instance.
      */
     suspend fun load(article: NewsArticle): NewsArticleMetadata {
         cached(article.link)?.let { return it }
@@ -590,8 +555,7 @@ internal class NewsMetadataRepository(
     /**
      * Reads a clean publisher name from article metadata or its web address.
      *
-     * @param link Web link or URL associated with the item.
-     * @return The resulting resolve publisher string, or `null` when unavailable.
+     * @param link Article link whose address is used when metadata has no name.
      */
     private suspend fun resolvePublisher(link: String): String? {
         if (!isSecureNewsUrl(link)) return null
@@ -602,8 +566,7 @@ internal class NewsMetadataRepository(
     /**
      * Google News redirects require JavaScript. This resolver allows HTTPS navigation only and exposes no native bridge.
      *
-     * @param link Web link or URL associated with the item.
-     * @return The resulting resolve google publisher string, or `null` when unavailable.
+     * @param link Google News link whose publisher address is resolved.
      */
     @SuppressLint("SetJavaScriptEnabled")
     private suspend fun resolveGooglePublisher(link: String): String? {
@@ -625,9 +588,7 @@ internal class NewsMetadataRepository(
                                 /**
                                  * Keeps safe article links in the reader and blocks unsupported link types.
                                  *
-                                 * @param view View supplied to [shouldOverrideUrlLoading].
-                                 * @param request Request supplied to [shouldOverrideUrlLoading].
-                                 * @return `true` if should override URL loading, or `false` otherwise.
+                                 * @return True when the app should override URL loading.
                                  */
                                 override fun shouldOverrideUrlLoading(
                                     view: WebView,
@@ -646,8 +607,7 @@ internal class NewsMetadataRepository(
                                 /**
                                  * Saves the final publisher URL after the article page finishes loading.
                                  *
-                                 * @param view View supplied to [onPageFinished].
-                                 * @param url HTTPS URL to validate, fetch, or open.
+                                 * @param url Final page URL reached after the WebView finished loading.
                                  */
                                 override fun onPageFinished(view: WebView, url: String) {
                                     if (isSecureNewsUrl(url) && !isGoogleHost(URI(url).host) && continuation.isActive) continuation.resume(
@@ -672,9 +632,6 @@ internal class NewsMetadataRepository(
 
     /**
      * Loads article metadata from the publisher page when the feed is incomplete.
-     *
-     * @param initialUrl Initial URL supplied to [fetch].
-     * @return The resulting [NewsArticleMetadata], or `null` if unavailable.
      */
     private fun fetch(initialUrl: String): NewsArticleMetadata? {
         var current = initialUrl
@@ -711,7 +668,7 @@ internal class NewsMetadataRepository(
                         ) else response
                     decoded.use { stream ->
                         val buffer = ByteArray(8192)
-                        // News: Keeps fetch active while bytes size < 2 000 000.
+                        // News. Keeps fetch active while bytes size < 2 000 000.
                         while (bytes.size() < 2_000_000) {
                             val count =
                                 stream.read(buffer, 0, minOf(buffer.size, 2_000_000 - bytes.size()))
@@ -739,15 +696,14 @@ internal class NewsMetadataRepository(
         /**
          * Detects Google News links that need their publisher address resolved.
          *
-         * @param host Optional host supplied to [isGoogleHost].
-         * @return `true` if is google host, or `false` otherwise.
+         * @return True when is google host.
          */
         fun isGoogleHost(host: String?): Boolean =
             host?.lowercase()?.let { it == "google.com" || it.endsWith(".google.com") } ?: false
     }
 }
 
-// News cover users: stores news feed cache state.
+// Stores news feed cache state.
 
 data class CachedNewsFeed(val place: String, val articles: List<NewsArticle>)
 
@@ -757,10 +713,6 @@ class NewsFeedCacheStore(context: Context) {
 
     /**
      * Loads cached news stories saved on this phone.
-     *
-     * @param language Language supplied to [load].
-     * @param scope Scope supplied to [load].
-     * @return The resulting [CachedNewsFeed], or `null` if unavailable.
      */
     fun load(language: String, scope: NewsScope): CachedNewsFeed? = runCatching {
         val raw = preferences.getString(key(language, scope), null) ?: return@runCatching null
@@ -774,11 +726,6 @@ class NewsFeedCacheStore(context: Context) {
 
     /**
      * Saves the latest news response in the local feed cache.
-     *
-     * @param language Language supplied to [save].
-     * @param scope Scope supplied to [save].
-     * @param place Place supplied to [save].
-     * @param articles Collection of articles values to process.
      */
     fun save(language: String, scope: NewsScope, place: String, articles: List<NewsArticle>) {
         if (articles.isEmpty()) return
@@ -790,10 +737,6 @@ class NewsFeedCacheStore(context: Context) {
 
     /**
      * Creates the stable cache key used for this news request.
-     *
-     * @param language Language supplied to [key].
-     * @param scope Scope supplied to [key].
-     * @return The resulting key.
      */
     private fun key(language: String, scope: NewsScope) =
         "${language.lowercase()}_${scope.name.lowercase()}"
@@ -818,7 +761,7 @@ fun estimateReadingMinutes(title: String, summary: String, wordCount: Int? = nul
     if (wordCount != null && wordCount > 0) {
         return (wordCount / 200).coerceAtLeast(1)
     }
-    // Fallback when full publisher body text has not loaded yet:
+    // Fallback when full publisher body text has not loaded yet
     val words = "$title $summary".trim().split(Regex("\\s+")).count { it.isNotBlank() }
     val base = (words * 8 / 200).coerceAtLeast(1)
     val variation = kotlin.math.abs(title.hashCode()) % 3
@@ -897,7 +840,7 @@ fun curatedOfflineArticles(place: String): List<NewsArticle> {
 }
 
 /**
- * Manages local on-device reading history for the Daily Digest news cover.
+ * Manages local on device reading history for the Daily Digest news cover.
  *
  * @param context Android application or activity context.
  */

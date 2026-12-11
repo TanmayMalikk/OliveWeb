@@ -70,7 +70,7 @@ internal data class DocumentPreview(
  * remain recognizable while obscured across all supported Android API levels (API 28+).
  *
  * @param source Compact preview bitmap to blur.
- * @param radius Half-kernel width in pixels; larger values increase blur strength.
+ * @param radius Half-kernel width in pixels. Larger values increase blur strength.
  * @return A new blurred ARGB_8888 [Bitmap] matching the dimensions of [source].
  */
 internal fun blurBitmap(source: Bitmap, radius: Int): Bitmap {
@@ -413,7 +413,7 @@ private fun scaleBitmapDown(bitmap: Bitmap, maxDimension: Int): Bitmap {
 }
 
 /**
- * In-memory, account-scoped cache for compact blurred document previews.
+ * In memory, account scoped cache for compact blurred document previews.
  * Never persists plaintext thumbnails to disk and evicts all bitmaps when the session clears.
  */
 internal class DocumentPreviewCache(private val scope: CoroutineScope) {
@@ -426,7 +426,7 @@ internal class DocumentPreviewCache(private val scope: CoroutineScope) {
     private var generation = 0
 
     /**
-     * Builds the account-scoped in-memory cache key for [documentId].
+     * Builds the account scoped in memory cache key for [documentId].
      *
      * @param ownerUid Firebase UID of the viewer or account owner.
      * @param documentId Unique safety document identifier.
@@ -504,7 +504,7 @@ internal class DocumentPreviewCache(private val scope: CoroutineScope) {
     }
 
     /**
-     * Cancels active preview jobs and clears all in-memory blurred thumbnails for account switch or exit.
+     * Cancels active preview jobs and clears all in memory blurred thumbnails for account switch or exit.
      */
     fun clear() {
         generation++
@@ -518,7 +518,7 @@ internal class DocumentPreviewCache(private val scope: CoroutineScope) {
 }
 
 /**
- * Decrypts [source] ciphertext into a short-lived temporary file under [cacheDir] for preview rendering.
+ * Decrypts [source] ciphertext into a short lived temporary file under [cacheDir] for preview rendering.
  *
  * @param source Encrypted ciphertext [File] downloaded from storage or offline cache.
  * @param document Metadata supplying wrapped AES keys and encryption version.
@@ -551,8 +551,7 @@ internal fun decryptCiphertextForPreview(
 /**
  * Computes preparation failure resource.
  *
- * @param failure Exception or failure reason encountered during execution.
- * @param kind Kind supplied to [preparationFailureResource].
+ * @param failure Failure raised while preparing the preview.
  * @return The computed preparation failure resource number, or `null` if unavailable.
  */
 internal fun preparationFailureResource(failure: Throwable, kind: MediaKind): Int? =
@@ -564,10 +563,8 @@ internal fun preparationFailureResource(failure: Throwable, kind: MediaKind): In
 /**
  * Computes preparation failure message.
  *
- * @param context Android context used to access system services, resources, or storage.
- * @param failure Exception or failure reason encountered during execution.
- * @param kind Kind supplied to [preparationFailureMessage].
- * @return The resulting preparation failure message string.
+ * @param context Context used to resolve the localized failure text.
+ * @param failure Failure to describe, such as an out of memory error.
  */
 internal fun preparationFailureMessage(
     context: Context,
@@ -584,26 +581,21 @@ internal interface MediaTransferOperations {
     /**
      * Watches pending uploads for this account and reports progress to the screen.
      *
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param ownerUid Firebase UID of the account whose pending uploads are watched.
      */
     fun observeUploads(ownerUid: String)
 
     /**
      * Marks an uploaded encrypted file as published after the server accepts it.
-     *
-     * @param mediaIds Collection of media IDs values to process.
      */
     fun acknowledgePublished(mediaIds: Set<String>)
 
     /**
      * Adds document metadata to the user's encrypted document list.
      *
-     * @param uri Content or file URI identifying the selected local item.
-     * @param owner Owner supplied to [queueDocument].
-     * @param ocrReview OCR review supplied to [queueDocument].
-     * @param tags Collection of tags values to process.
-     * @param onQueued Callback invoked when queued changes or occurs.
-     * @param onFailure Callback invoked when failure changes or occurs.
+     * @param uri URI of the document the user picked.
+     * @param onQueued Called once the document is queued for upload.
+     * @param onFailure Called with the error when the document cannot be queued.
      */
     fun queueDocument(
         uri: Uri,
@@ -617,16 +609,11 @@ internal interface MediaTransferOperations {
     /**
      * Encrypts the selected file and queues its upload.
      *
-     * @param file Local file to read, hash, process, or write.
-     * @param name Field, key, or display name.
-     * @param mimeType MIME content type of the payload.
-     * @param owner Owner supplied to [queueFile].
-     * @param kind Kind supplied to [queueFile].
-     * @param ocrReview OCR review supplied to [queueFile].
-     * @param ocr Optional OCR supplied to [queueFile].
-     * @param tags Collection of tags values to process.
-     * @param onQueued Callback invoked when queued changes or occurs.
-     * @param onFailure Callback invoked when failure changes or occurs.
+     * @param file Plaintext file to encrypt and upload.
+     * @param name Display file name stored with the upload.
+     * @param mimeType MIME type of the file being encrypted.
+     * @param onQueued Called once the file is queued for upload.
+     * @param onFailure Called with the error when the file cannot be queued.
      * @param extraRecipients Optional additional recipients whose public keys also receive wrapped AES keys.
      */
     fun queueFile(
@@ -646,8 +633,8 @@ internal interface MediaTransferOperations {
     /**
      * Downloads, checks, and decrypts one allowed media file.
      *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
+     * @param document Document to download and decrypt.
+     * @param viewerUid Firebase UID of the account whose keys unwrap the file.
      * @return The opened [OpenedMedia] containing resolved document metadata and plaintext preview file.
      */
     suspend fun downloadFile(document: SafetyDocument, viewerUid: String): OpenedMedia
@@ -655,8 +642,8 @@ internal interface MediaTransferOperations {
     /**
      * Silently decrypts a temporary file for compact blurred previews using only local device keys.
      *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
+     * @param document Document to build a preview for.
+     * @param viewerUid Firebase UID of the account whose local device keys unwrap the file.
      * @return Temporary plaintext file owned by the caller, or `null` if unavailable offline/without prompt.
      */
     suspend fun downloadPreviewFile(document: SafetyDocument, viewerUid: String): File? = null
@@ -665,7 +652,7 @@ internal interface MediaTransferOperations {
      * Restores recoverable media metadata and device wrappers with one unlocked account keyset.
      *
      * @param documents Authorized encrypted media records visible to the account.
-     * @param viewerUid Active Firebase account identifier.
+     * @param viewerUid UID of the account being restored.
      * @param keyset Account private key unlocked for this foreground recovery operation.
      * @return Locally restored records, rejected IDs, and wrappers awaiting server synchronization.
      */
@@ -676,44 +663,40 @@ internal interface MediaTransferOperations {
     ): MediaAccessRecoveryResult
 
     /**
-     * Builds available offline.
+     * Keeps a decrypted offline copy of the document.
      *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
+     * @param document Document to keep available offline.
+     * @param viewerUid Firebase UID of the account requesting offline access.
      */
     suspend fun makeAvailableOffline(document: SafetyDocument, viewerUid: String)
 
     /**
-     * Removes offline copy.
+     * Deletes the cached offline copy of the document.
      *
-     * @param document Safety document metadata record.
-     * @param viewerUid Firebase UID of the viewing account.
+     * @param document Document whose offline copy is removed.
+     * @param viewerUid Firebase UID of the account that owns the cached copy.
      */
     suspend fun removeOfflineCopy(document: SafetyDocument, viewerUid: String)
 
     /**
      * Opens a local preview of a pending upload before the server confirms it.
      *
-     * @param jobId Unique identifier of the durable background job.
-     * @param viewerUid Firebase UID of the viewing account.
-     * @return The resulting pair of document and decrypted preview file, or `null`.
+     * @param jobId Identifier of the pending upload job to preview.
+     * @param viewerUid Firebase UID of the account that started the upload.
      */
     fun openPendingUpload(jobId: String, viewerUid: String): Pair<SafetyDocument, File>? = null
 
     /**
      * Speculatively prefetches remote ciphertext into the offline cache so opening is instant.
      *
-     * @param documents Collection of documents values to process.
-     * @param viewerUid Firebase UID of the viewing account.
+     * @param viewerUid Firebase UID of the account whose documents are prefetched.
      */
     suspend fun prefetchRecentCiphertext(documents: List<SafetyDocument>, viewerUid: String) {}
 
     /**
-     * Handles the document snapshot event.
+     * Applies the latest document list received from the server.
      *
-     * @param viewerUid Firebase UID of the viewing account.
-     * @param documents Collection of documents values to process.
-     * @param serverConfirmed Whether to apply server confirmed.
+     * @param viewerUid Firebase UID of the account that owns the snapshot.
      */
     fun onDocumentSnapshot(viewerUid: String, documents: List<SafetyDocument>, serverConfirmed: Boolean)
 

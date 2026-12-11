@@ -3,13 +3,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import ThemeToggle, {
+import {
   PULL_CHAIN_MAX_ANGLE_DEG,
-  PULL_CHAIN_MAX_PX,
   PULL_CHAIN_THRESHOLD_PX,
   ThemePullChain,
   applyAppearance,
-  dampedPullOffset,
   initializeAppearance,
   readAppearance,
   resolvePullChainVector,
@@ -28,7 +26,7 @@ it("toggles between light and dark mode independently and persists to localStora
   expect(readAppearance()).toBe("SYSTEM");
   expect(document.documentElement.dataset.theme).toBe("dark");
 
-  const view = render(<ThemeToggle />);
+  const view = render(<ThemePullChain />);
   const meta = document.createElement("meta");
   meta.name = "theme-color";
   meta.content = "#0f120f";
@@ -40,7 +38,7 @@ it("toggles between light and dark mode independently and persists to localStora
   expect(meta.getAttribute("content")).toBe("#f5f6ee");
 
   view.unmount();
-  render(<ThemeToggle />);
+  render(<ThemePullChain />);
   fireEvent.click(screen.getByRole("button", { name: "Switch to dark mode" }));
   expect(readAppearance()).toBe("DARK");
   expect(document.documentElement.dataset.theme).toBe("dark");
@@ -115,14 +113,7 @@ it("toggles theme when ThemePullChain is clicked or pulled in any direction past
   expect(chain.getAttribute("aria-pressed")).toBe("true");
 });
 
-it("computes damped pull offset and 2D all-direction vector with slack", () => {
-  expect(dampedPullOffset(-10)).toBe(0);
-  expect(dampedPullOffset(0)).toBe(0);
-  expect(dampedPullOffset(20)).toBe(20);
-  expect(dampedPullOffset(PULL_CHAIN_THRESHOLD_PX)).toBe(PULL_CHAIN_THRESHOLD_PX);
-  expect(dampedPullOffset(PULL_CHAIN_THRESHOLD_PX + 20)).toBeCloseTo(PULL_CHAIN_THRESHOLD_PX + 20 * 0.42);
-  expect(dampedPullOffset(400)).toBe(PULL_CHAIN_MAX_PX);
-
+it("computes 2D all-direction vector with slack", () => {
   const diagLeft = resolvePullChainVector(-60, 20);
   expect(diagLeft.triggered).toBe(true);
   expect(diagLeft.angleDeg).toBeGreaterThan(20);
@@ -169,7 +160,6 @@ it("wires ThemePullChain across all website page headers, removes old radios, an
 
   const css = readFileSync(resolve(process.cwd(), "src/styles/appearance.css"), "utf8");
   for (const selector of [
-    ".theme-toggle",
     ".theme-pull-chain",
     ".cover-top-bar",
     ".grove-intro",

@@ -1,4 +1,4 @@
-// All app roles: starts the Android UI and handles private-screen behavior.
+// Starts the Android UI and handles private-screen behavior.
 package com.olive.app
 
 import com.olive.app.ui.shared.observeAccessibilityInteractions
@@ -67,22 +67,20 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Prevents Android from showing private content in the recent-apps preview.
+ * Prevents Android from showing private content in the recent apps preview.
  *
- * @param protectionEnabled Whether to apply protection enabled.
- * @param sensitive Whether to apply sensitive.
- * @return `true` if should blank recent preview, or `false` otherwise.
+ * @return True when the app should blank recent preview.
  */
 internal fun shouldBlankRecentPreview(protectionEnabled: Boolean, sensitive: Boolean) =
     protectionEnabled && sensitive
 
 /**
- * Keeps FLAG_SECURE active whenever protected private UI, quick exit, or a recent-apps cover is displayed.
+ * Keeps FLAG_SECURE active whenever protected private UI, quick exit, or a recent apps cover is displayed.
  *
  * @param protectionEnabled Whether screen capture protection is enabled in user settings.
  * @param sensitive Whether sensitive private screens are currently visible.
  * @param closingForQuickExit Whether the activity is currently tearing down after a Quick Exit.
- * @param privacyCoverVisible Whether the recent-apps privacy overlay is currently displayed.
+ * @param privacyCoverVisible Whether the recent apps privacy overlay is currently displayed.
  * @return `true` if `FLAG_SECURE` should be applied to the activity window.
  */
 internal fun shouldApplySecureWindowFlag(
@@ -93,11 +91,11 @@ internal fun shouldApplySecureWindowFlag(
 ) = (protectionEnabled && (sensitive || privacyCoverVisible)) || closingForQuickExit
 
 /**
- * Registers system screen-capture callbacks only while the activity is started and protection is enabled.
+ * Registers system screen capture callbacks only while the activity is started and protection is enabled.
  *
  * @param activityStarted Whether the activity is currently in the started lifecycle state.
  * @param protectionEnabled Whether screen capture protection is enabled.
- * @return `true` if screenshot and screen-recording callbacks should be registered.
+ * @return `true` if screenshot and screen recording callbacks should be registered.
  */
 internal fun shouldRegisterScreenCaptureCallbacks(
     activityStarted: Boolean,
@@ -107,10 +105,8 @@ internal fun shouldRegisterScreenCaptureCallbacks(
 /**
  * Gives the task a discreet label and colour in Android recents.
  *
- * @param applied Optional applied supplied to [shouldApplyTaskIdentity].
- * @param type Type supplied to [shouldApplyTaskIdentity].
- * @param role Account role determining workspace permissions.
- * @return `true` if should apply task identity, or `false` otherwise.
+ * @param role Account role paired with the cover type for the task identity check.
+ * @return True when the app should apply task identity.
  */
 internal fun shouldApplyTaskIdentity(
     applied: Pair<CoverType, AccountRole>?,
@@ -119,7 +115,7 @@ internal fun shouldApplyTaskIdentity(
 ) =
     applied != (type to role)
 
-// Android launches this activity first; it hosts the Compose UI and protects private content.
+// Android launches this activity first. It hosts the Compose UI and protects private content.
 class OliveActivity : FragmentActivity() {
     // Create device authentication after Android has attached this activity to its app context.
     private val deviceLock by lazy(LazyThreadSafetyMode.NONE) {
@@ -137,8 +133,8 @@ class OliveActivity : FragmentActivity() {
         /**
          * Handles the receive event.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param intent Android intent containing the action and optional extras for this component.
+         * @param context Context that delivered the broadcast.
+         * @param intent Broadcast intent whose data path holds the call ID and whose action selects the call action.
          */
         override fun onReceive(context: Context, intent: Intent) {
             val callId = intent.data?.lastPathSegment ?: return
@@ -177,7 +173,7 @@ class OliveActivity : FragmentActivity() {
     /**
      * Starts the root Compose UI and restores the correct cover or account screen.
      *
-     * @param savedInstanceState Previously saved instance state bundle, or null on a fresh creation.
+     * @param savedInstanceState Saved state from a previous instance, or null on a fresh launch.
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -232,14 +228,14 @@ class OliveActivity : FragmentActivity() {
             }
             // Keep the current activity available to privacy and permission callbacks.
             LaunchedEffect(notificationAccountId, selectedCover, selectedRole) {
-                // Update the open task now; the Home-screen alias changes after the user leaves the app.
+                // Update the open task now. The Home-screen alias changes after the user leaves the app.
                 applyScreenCaptureProtection()
                 syncScreenCaptureCallbacks()
                 updateRecentAppIdentity(selectedCover, selectedRole)
                 if (notificationAccountId != null) permissions.afterOnboarding()
                 session.syncLocalNotificationHandler()
             }
-            // User accounts keep the admin-only location feed running after Android grants location access.
+            // User accounts keep the admin only location feed running after Android grants location access.
             LaunchedEffect(
                 notificationAccountId,
                 locationAccountName,
@@ -290,7 +286,7 @@ class OliveActivity : FragmentActivity() {
     /**
      * Updates the activity's intent and forwards incoming call details to the session.
      *
-     * @param intent Android intent containing the action and optional extras for this component.
+     * @param intent Intent that opened or re-targeted this activity.
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -301,7 +297,7 @@ class OliveActivity : FragmentActivity() {
     /**
      * Computes receive incoming call intent.
      *
-     * @param intent Android intent containing the action and optional extras for this component.
+     * @param intent Intent that may carry the incoming call ID and caller ID extras, or null.
      */
     private fun receiveIncomingCallIntent(intent: Intent?) {
         val callId = intent?.getStringExtra(OliveNotificationManager.EXTRA_INCOMING_CALL_ID).orEmpty()
@@ -315,7 +311,7 @@ class OliveActivity : FragmentActivity() {
     }
 
     /**
-     * Leaving the foreground locks the User safe area; the account preference controls the extra privacy cover.
+     * Leaving the foreground locks the User safe area. The account preference controls the extra privacy cover.
      */
     override fun onPause() {
         showRecentPrivacyCover()
@@ -328,7 +324,7 @@ class OliveActivity : FragmentActivity() {
     }
 
     /**
-     * Android calls this as the user heads for Home or the recent-apps screen, so swap to cover before they get there.
+     * Android calls this as the user heads for Home or the recent apps screen, so swap to cover before they get there.
      */
     public override fun onUserLeaveHint() {
         showRecentPrivacyCover()
@@ -339,7 +335,7 @@ class OliveActivity : FragmentActivity() {
     }
 
     /**
-     * Coming back just refreshes screen protection; it never auto-reopens private pages.
+     * Coming back just refreshes screen protection. It never auto-reopens private pages.
      */
     override fun onResume() {
         super.onResume()
@@ -373,7 +369,7 @@ class OliveActivity : FragmentActivity() {
     }
 
     /**
-     * FLAG_SECURE blocks private captures; these callbacks auto-exit private screens when Android reports one.
+     * FLAG_SECURE blocks private captures. These callbacks auto-exit private screens when Android reports one.
      */
     override fun onStart() {
         activityStarted = true
@@ -405,7 +401,7 @@ class OliveActivity : FragmentActivity() {
     }
 
     /**
-     * Keeps system screenshot and screen-recording listeners synchronized with the user's capture protection setting.
+     * Keeps system screenshot and screen recording listeners synchronized with the user's capture protection setting.
      */
     private fun syncScreenCaptureCallbacks() {
         if (shouldRegisterScreenCaptureCallbacks(activityStarted, screenCaptureProtectionEnabled)) {
@@ -445,7 +441,7 @@ class OliveActivity : FragmentActivity() {
     }
 
     /**
-     * Responds to an Android screenshot or screen-recording event by recording audit state and enforcing cover locks.
+     * Responds to an Android screenshot or screen recording event by recording audit state and enforcing cover locks.
      *
      * @param kind Capture mechanism label (`"Screenshot"` or `"ScreenRecording"`).
      */
@@ -585,10 +581,9 @@ class OliveActivity : FragmentActivity() {
     }
 
     /**
-     * Keep the recent-apps title and icon aligned with the chosen launcher cover.
+     * Keep the recent apps title and icon aligned with the chosen launcher cover.
      *
-     * @param type Type supplied to [updateRecentAppIdentity].
-     * @param role Account role determining workspace permissions.
+     * @param role Account role that selects the recent app title and icon.
      */
     private fun updateRecentAppIdentity(type: CoverType, role: AccountRole) {
         val identity = type to role
@@ -603,14 +598,14 @@ class OliveActivity : FragmentActivity() {
             AccountRole.SAFE_CONTACT -> getString(R.string.olive_branch)
             AccountRole.STAFF, AccountRole.ADMIN -> getString(R.string.olive_tree)
             AccountRole.USER -> getString(
-                // Chooses the recent-app title and icon that match the active cover.
+                // Chooses the recent app title and icon that match the active cover.
                 when (type) {
                     CoverType.NEWS -> R.string.ui_daily_digest
                     CoverType.FITNESS -> R.string.olive_fitness
                 }
             )
         }
-        // Android uses this title for the active task and screen-capture attribution.
+        // Android uses this title for the active task and screen capture attribution.
         title = appTitle
         if (Build.VERSION.SDK_INT >= 33) setTaskDescription(
             ActivityManager.TaskDescription.Builder()
@@ -620,11 +615,11 @@ class OliveActivity : FragmentActivity() {
     }
 }
 
-// All app roles: sets up app-wide services before any screen opens.
+// Sets up app wide services before any screen opens.
 
 class OliveApplication : Application() {
     /**
-     * Creates app-wide notification channels and background services at startup.
+     * Creates app wide notification channels and background services at startup.
      */
     override fun onCreate() {
         super.onCreate()
@@ -652,14 +647,14 @@ class OliveApplication : Application() {
     }
 }
 
-// All app roles: starts the cover app when the Android launcher opens.
+// Starts the cover app when the Android launcher opens.
 
 // Android Studio launches through here so changing cover icons never breaks the Run button.
 class OliveLauncher : Activity() {
     /**
      * Sends launcher taps into OliveActivity and closes this small forwarding activity.
      *
-     * @param savedInstanceState Previously saved instance state bundle, or null on a fresh creation.
+     * @param savedInstanceState Saved state bundle from a previous instance, or null on a fresh launch.
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -671,10 +666,8 @@ class OliveLauncher : Activity() {
 /**
  * Determines whether the app should request notifications.
  *
- * @param enabled Whether this feature or control is currently enabled.
- * @param asked Whether to apply asked.
- * @param granted Whether to apply granted.
- * @return `true` if should request notifications, or `false` otherwise.
+ * @param enabled Whether notification requests are turned on for this check.
+ * @return True when the app should request notifications.
  */
 internal fun shouldRequestNotifications(enabled: Boolean, asked: Boolean, granted: Boolean) =
     enabled && !asked && !granted
@@ -682,10 +675,7 @@ internal fun shouldRequestNotifications(enabled: Boolean, asked: Boolean, grante
 /**
  * Determines whether the app should open location settings.
  *
- * @param asked Whether to apply asked.
- * @param fineRationale Whether to apply fine rationale.
- * @param coarseRationale Whether to apply coarse rationale.
- * @return `true` if should open location settings, or `false` otherwise.
+ * @return True when the app should open location settings.
  */
 internal fun shouldOpenLocationSettings(asked: Boolean, fineRationale: Boolean, coarseRationale: Boolean) =
     asked && !fineRationale && !coarseRationale
@@ -729,8 +719,6 @@ internal class AppPermissions(
 
     /**
      * Returns the app location settings.
-     *
-     * @return The resulting app location settings.
      */
     private fun appLocationSettings() =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${activity.packageName}".toUri())
@@ -738,7 +726,7 @@ internal class AppPermissions(
     /**
      * Checks whether Android granted approximate or precise location access.
      *
-     * @return `true` if has location, or `false` otherwise.
+     * @return True when has location.
      */
     fun hasLocation() = listOf(
         Manifest.permission.ACCESS_COARSE_LOCATION,
@@ -748,9 +736,9 @@ internal class AppPermissions(
     }
 
     /**
-     * Checks background location on Android 10 and newer; older versions do not need a separate grant.
+     * Checks background location on Android 10 and newer. Older versions do not need a separate grant.
      *
-     * @return `true` if has background location, or `false` otherwise.
+     * @return True when has background location.
      */
     fun hasBackgroundLocation() = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || ContextCompat.checkSelfPermission(
         activity,
@@ -785,7 +773,7 @@ internal class AppPermissions(
     /**
      * Requests location.
      *
-     * @return `true` if request location, or `false` otherwise.
+     * @return True when request location.
      */
     suspend fun requestLocation(): Boolean = locationRequests.withLock {
         locationResult?.await()
@@ -806,7 +794,7 @@ internal class AppPermissions(
     /**
      * Requests background location.
      *
-     * @return `true` if request background location, or `false` otherwise.
+     * @return True when request background location.
      */
     suspend fun requestBackgroundLocation(): Boolean {
         if (!requestLocation()) return false
@@ -832,7 +820,7 @@ internal class AppPermissions(
      * Launches location request.
      *
      * @param launch Action or callback executed for launch.
-     * @return `true` if launch location request, or `false` otherwise.
+     * @return True when launch location request.
      */
     private suspend fun launchLocationRequest(launch: () -> Unit): Boolean {
         val pending = CompletableDeferred<Boolean>()
@@ -852,8 +840,6 @@ internal class AppPermissions(
 
     /**
      * Finishes location request.
-     *
-     * @param granted Whether to apply granted.
      */
     private fun finishLocationRequest(granted: Boolean) {
         val pending = locationResult

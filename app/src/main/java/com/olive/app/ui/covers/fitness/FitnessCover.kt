@@ -1,4 +1,4 @@
-// Fitness cover users: tracks meals, macros, calories, and daily steps.
+// Tracks meals, macros, calories, and daily steps.
 package com.olive.app.ui.covers.fitness
 
 import com.olive.app.ui.shared.OliveIconButton as IconButton
@@ -108,7 +108,6 @@ private enum class FitnessPage { HOME, ACTIVITY, VITALS, NUTRITION, COACH, FOOD_
  * Shows the fitness cover and keeps its selected page and saved health data in sync.
  *
  * @param session Shared session view model owning application state and actions.
- * @param interactive Whether to apply interactive.
  */
 @Composable
 internal fun FitnessCover(session: SessionViewModel, interactive: Boolean = true) {
@@ -464,12 +463,9 @@ private val FitnessTabShape = RoundedCornerShape(24.dp)
 /**
  * Draws the fitness title and top navigation.
  *
- * @param page Page supplied to [FitnessHeader].
- * @param pageLabel Page label supplied to [FitnessHeader].
- * @param pageFocus Page focus supplied to [FitnessHeader].
- * @param enabled Whether this feature or control is currently enabled.
- * @param onPage Callback invoked when page changes or occurs.
- * @param onSettings Callback invoked when settings changes or occurs.
+ * @param enabled Whether the title focus and settings button are active.
+ * @param onPage Called with the page to open when a tab is tapped.
+ * @param onSettings Called when the settings button is tapped.
  */
 @Composable
 private fun FitnessHeader(
@@ -564,10 +560,9 @@ private fun FitnessHeader(
  *
  * @param modifier Compose modifier applied to the root layout.
  * @param label Accessible label or display caption.
- * @param selected Whether to apply selected.
- * @param enabled Whether this feature or control is currently enabled.
+ * @param enabled Whether the tab responds to selection.
  * @param onClick Callback invoked when the control is activated.
- * @param icon Action or callback executed for icon.
+ * @param icon Composable that draws the tab icon.
  */
 @Composable
 private fun FitnessTab(
@@ -620,10 +615,9 @@ private fun FitnessTab(
 /**
  * Starts and stops the phone step sensor with the screen lifecycle.
  *
- * @param store Store supplied to [FitnessStepSensor].
- * @param enabled Whether this feature or control is currently enabled.
- * @param onPermissionSettled Callback invoked when permission settled changes or occurs.
- * @param onUpdate Callback invoked when updated data is available.
+ * @param enabled Whether the permission prompt may be shown now.
+ * @param onPermissionSettled Called once the activity recognition permission has been decided.
+ * @param onUpdate Called with the new snapshot after each step reading.
  */
 @Composable
 private fun FitnessStepSensor(store: FitnessStore, enabled: Boolean, onPermissionSettled: () -> Unit, onUpdate: (FitnessSnapshot) -> Unit) {
@@ -657,7 +651,7 @@ private fun FitnessStepSensor(store: FitnessStore, enabled: Boolean, onPermissio
             /**
              * Adds new step-counter readings to today's fitness total.
              *
-             * @param event Sensor, UI, or lifecycle event being processed.
+             * @param event Sensor event carrying the new step-counter reading.
              */
             override fun onSensorChanged(event: SensorEvent) {
                 event.values.firstOrNull()?.roundToInt()?.let {
@@ -667,9 +661,6 @@ private fun FitnessStepSensor(store: FitnessStore, enabled: Boolean, onPermissio
 
             /**
              * The step counter does not need accuracy changes, so this callback stays empty.
-             *
-             * @param sensor Optional sensor supplied to [onAccuracyChanged].
-             * @param accuracy Accuracy supplied to [onAccuracyChanged].
              */
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
@@ -681,10 +672,8 @@ private fun FitnessStepSensor(store: FitnessStore, enabled: Boolean, onPermissio
 /**
  * Draws the fitness activity page for the fitness cover.
  *
- * @param snapshot Firestore or data snapshot containing the latest state.
- * @param history Collection of history values to process.
- * @param accountId Account ID supplied to [FitnessActivityPage].
- * @param enabled Whether this feature or control is currently enabled.
+ * @param snapshot Latest fitness snapshot shown on the page.
+ * @param enabled Whether the workout card accepts input.
  * @param listState Scroll state controlling the activity [LazyColumn].
  * @param workoutStore Optional local workout store override.
  * @param initialWorkoutState Optional initial workout snapshot and recent history tuple.
@@ -726,7 +715,7 @@ private fun FitnessActivityPage(
     }
 }
 
-// Fitness cover users: sends today's goals and nutrition totals to a paired Wear OS watch.
+// Sends today's goals and nutrition totals to a paired Wear OS watch.
 
 internal object FitnessWatchSync {
     private var lastPublished = ""
@@ -740,8 +729,7 @@ internal object FitnessWatchSync {
     /**
      * Tells the paired watch which phone account owns future fitness readings.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param accountId Optional account ID supplied to [bindAccount].
+     * @param context Context used to read and write the watch sync preferences.
      */
     fun bindAccount(context: Context, accountId: String?) {
         val safeAccountId = accountId.orEmpty().trim()
@@ -766,9 +754,8 @@ internal object FitnessWatchSync {
     /**
      * Sends the latest phone fitness summary to the paired Wear OS app.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param accountId Account ID supplied to [publish].
-     * @param snapshot Firestore or data snapshot containing the latest state.
+     * @param context Context used to read sync preferences and reach the watch.
+     * @param snapshot Latest fitness snapshot to send to the watch.
      */
     @Synchronized fun publish(context: Context, accountId: String, snapshot: FitnessSnapshot) {
         if (accountId.isBlank() || accountId == "guest") return

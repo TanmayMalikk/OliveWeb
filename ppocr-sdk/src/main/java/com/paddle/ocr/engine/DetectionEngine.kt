@@ -38,10 +38,10 @@ class DetectionEngine(
     )
 
     /**
-     * Computes detect.
+     * Detects text regions in a bitmap.
      *
-     * @param bitmap Bitmap image to process or render.
-     * @return The resulting [DetectionResult] instance.
+     * @param bitmap Bitmap to run text detection on.
+     * @return Detected text boxes with timing information.
      */
     fun detect(bitmap: Bitmap): DetectionResult {
         return detect {
@@ -56,10 +56,10 @@ class DetectionEngine(
     }
 
     /**
-     * Computes detect.
+     * Detects text regions in a BGR matrix.
      *
      * @param src Src supplied to [detect].
-     * @return The resulting [DetectionResult] instance.
+     * @return Detected text boxes with timing information.
      */
     fun detect(src: Mat): DetectionResult {
         return detect {
@@ -74,10 +74,10 @@ class DetectionEngine(
     }
 
     /**
-     * Computes detect.
+     * Runs preprocessing, inference and box post-processing.
      *
      * @param preprocessor Function used to transform or provide preprocessor.
-     * @return The resulting [DetectionResult] instance.
+     * @return Detected text boxes with timing information.
      */
     private fun detect(preprocessor: () -> DetPreprocessResult): DetectionResult {
         val preStart = System.currentTimeMillis()

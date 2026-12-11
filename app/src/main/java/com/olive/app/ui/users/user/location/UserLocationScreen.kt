@@ -1,4 +1,4 @@
-// Safe-app users: shows live-location sharing, directory map places, free-use GPS routing, and compass view.
+// Shows live location sharing, directory map places, free use GPS routing, and compass view.
 package com.olive.app.ui.users.user.location
 
 import com.olive.app.ui.shared.OliveButton as Button
@@ -105,12 +105,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Renders the active route progress card with full-screen and stop-navigation controls.
+ * Renders the active route progress card with full screen and stop-navigation controls.
  *
- * @param controller The controller that owns the screen's state and actions.
+ * @param controller Map controller that holds the active route and stops navigation.
  * @param state The current state used to render the component.
  * @param displayedOwn The current user's location point shown on the map, if available.
- * @param onOpenFullScreen Runs when the user requests the full-screen map.
+ * @param onOpenFullScreen Runs when the user requests the full screen map.
  */
 @Composable
 private fun PrivateRouteControls(
@@ -180,9 +180,9 @@ private fun PrivateRouteControls(
 }
 
 /**
- * Shows the user and trusted-contact map, sharing controls, directory places, and route tools.
+ * Shows the user and trusted contact map, sharing controls, directory places, and route tools.
  *
- * @param session The session view model supplying state and actions.
+ * @param session Session view model whose map controller is shown.
  */
 @Composable
 internal fun LocationMapScreen(session: SessionViewModel) {
@@ -192,8 +192,8 @@ internal fun LocationMapScreen(session: SessionViewModel) {
 /**
  * Renders the location workspace bound to a specific [LocationMapController] instance.
  *
- * @param session The session view model supplying state and actions.
- * @param controller The controller that owns the screen's state and actions.
+ * @param session Session view model for the signed-in session.
+ * @param controller Map controller whose state and actions drive the screen.
  */
 @Composable
 internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMapController) {
@@ -677,13 +677,13 @@ internal fun LocationMapScreen(session: SessionViewModel, controller: LocationMa
 }
 
 /**
- * Renders the searchable friend picker used to choose live-location recipients.
+ * Renders the searchable friend picker used to choose live location recipients.
  *
- * @param accountId The account ID that owns the key or record.
- * @param friends The accepted friends available for the operation.
+ * @param accountId Account whose search state is kept across recompositions.
+ * @param friends Accepted friends that can receive the share.
  * @param contactNames The display names associated with sharing recipients.
- * @param selected Whether this item is currently selected.
- * @param enabled Whether the control or feature is enabled.
+ * @param selected UIDs of the friends currently chosen to receive location.
+ * @param enabled False to disable the checkboxes and selection.
  * @param onSelectionChange Runs when the selected contacts change.
  */
 @Composable

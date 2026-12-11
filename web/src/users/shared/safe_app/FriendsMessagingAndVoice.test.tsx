@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { emptyHistory, emptyProfile, type Entry } from "../../../domain/DomainModels";
+import { emptyHistory, type Entry } from "../../../domain/DomainModels";
 import type { BrowserDocument } from "../../../services/MediaService";
 import type { ChatMembershipEvent, Conversation, Message, Request } from "../../../services/MessagingService";
 import { installDomMocks, renderWithSession } from "../../../test-utils/domTestHarness";

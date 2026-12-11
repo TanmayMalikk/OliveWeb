@@ -1,4 +1,4 @@
-// Signed-in users: saves account settings and profile changes.
+// Saves account settings and profile changes.
 package com.olive.app.ui.session
 
 import com.olive.app.ui.users.shared.navigation.*
@@ -30,7 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.withLock
 
 
-// Saves private profile, cover choice, password, trigger, PIN and trusted-contact settings.
+// Saves private profile, cover choice, password, trigger, PIN and trusted contact settings.
 internal class SessionSettings(private val runtime: SessionRuntime) {
     private val publishedKeysets = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     var coverChangeInProgress by mutableStateOf(false)
@@ -40,12 +40,6 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     /**
      * Saves the user's cover choice and other general account settings.
      *
-     * @param fullName Full name supplied to [saveSettings].
-     * @param affected Affected supplied to [saveSettings].
-     * @param abuserName Abuser name supplied to [saveSettings].
-     * @param dob Date of birth supplied to [saveSettings].
-     * @param situation Situation supplied to [saveSettings].
-     * @param address Address supplied to [saveSettings].
      * @param email The contact email address entered by the user.
      * @param emailCommunicationConsent Whether the user allows communications at the saved email address.
      */
@@ -78,10 +72,6 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
 
     /**
      * Saves settings that belong to the current discreet cover app.
-     *
-     * @param fullName Full name supplied to [saveCoverSettings].
-     * @param dob Date of birth supplied to [saveCoverSettings].
-     * @param address Address supplied to [saveCoverSettings].
      */
     fun saveCoverSettings(fullName: String, dob: String, address: DeliveryAddress) {
         with(runtime) {
@@ -132,8 +122,6 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
 
     /**
      * Saves private Safe App profile changes on the phone and in the cloud.
-     *
-     * @param updated Updated supplied to [saveSafeProfile].
      */
     fun saveSafeProfile(updated: UserProfile) {
         with(runtime) {
@@ -173,8 +161,6 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
 
     /**
      * Checks cover requirements before saving the newly selected cover.
-     *
-     * @param type Type supplied to [changeCover].
      */
     fun changeCover(type: CoverType) {
         with(runtime) {
@@ -232,8 +218,7 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     /**
      * Checks and saves the discreet trigger phrase used by cover apps.
      *
-     * @param trigger Trigger supplied to [changeTrigger].
-     * @param pin User-entered PIN string.
+     * @param pin PIN entered to authorize the trigger change.
      */
     fun changeTrigger(trigger: String, pin: String) {
         with(runtime) {
@@ -269,9 +254,7 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     /**
      * Stores a trigger phrase after the current entry method proves the user is authorized.
      *
-     * @param device Device supplied to [saveVerifiedTrigger].
-     * @param trigger Trigger supplied to [saveVerifiedTrigger].
-     * @param token Authentication, push notification, or session token.
+     * @param token Session epoch captured when verification started.
      */
     internal suspend fun saveVerifiedTrigger(
         device: DeviceEnrollment,
@@ -306,8 +289,6 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
 
     /**
      * Saves the user's trusted contacts to the encrypted profile and cloud copy.
-     *
-     * @param value Input value to store, parse, or format.
      */
     fun saveContacts(value: List<SafeContact>) {
         with(runtime) {
@@ -362,9 +343,8 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     /**
      * Uploads a locally edited user profile and clears its pending-sync marker after confirmation.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param value Input value to store, parse, or format.
-     * @param token Authentication, push notification, or session token.
+     * @param uid UID of the account whose profile is synced.
+     * @param token Session epoch captured when the sync started.
      */
     suspend fun syncProfile(uid: String, value: UserProfile, token: Long) {
         with(runtime) {
@@ -400,10 +380,6 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
 
     /**
      * Changes the account password after checking the current one.
-     *
-     * @param currentPassword Current password supplied to [changePassword].
-     * @param newPassword New password supplied to [changePassword].
-     * @param confirmation Confirmation supplied to [changePassword].
      */
     fun changePassword(currentPassword: String, newPassword: String, confirmation: String) {
         with(runtime) {
@@ -455,7 +431,10 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
                     } catch (failure: Exception) {
                         // Network/cancellation failures may hide an accepted Firebase update.
                         // Retain the stage in that case, so the new password still recovers.
-                        if (failure is FirebaseAuthInvalidCredentialsException ||
+                        if (localMode ||
+                            failure is IllegalArgumentException ||
+                            failure is IllegalStateException ||
+                            failure is FirebaseAuthInvalidCredentialsException ||
                             failure is FirebaseAuthInvalidUserException ||
                             failure is com.google.firebase.auth.FirebaseAuthWeakPasswordException ||
                             failure is com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) {
@@ -508,12 +487,12 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Returns the account recovery key for [uid], unlocking an app-managed local copy or migrating
+     * Returns the account recovery key for [uid], unlocking an app managed local copy or migrating
      * legacy/missing records through OPAQUE password recovery without biometric prompts.
      *
-     * @param uid The account UID used to scope this operation.
-     * @param token The session epoch captured when the operation started.
-     * @return The unlocked account recovery key for the active account.
+     * @param uid UID of the account whose recovery key is read.
+     * @param token Session epoch captured when recovery started.
+     * @return Recovery key unlocked for the active account.
      */
     internal suspend fun accountRecoveryKey(uid: String, token: Long): AccountRecoveryKey {
         val local = withContext(Dispatchers.IO) { runtime.accountKeysets.read(uid) }
@@ -549,7 +528,7 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
      * OPAQUE recovery record.
      *
      * @param uid The account UID used to check local and remote recovery readiness.
-     * @return True if an app-managed local ARK exists or OPAQUE password recovery is enrolled.
+     * @return True if an app managed local ARK exists or OPAQUE password recovery is enrolled.
      */
     internal suspend fun canRecoverAccountKeyset(uid: String): Boolean = with(runtime) {
         val local = withContext(Dispatchers.IO) { accountKeysets.read(uid) }
@@ -565,9 +544,9 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     /**
      * Generates a new Account Recovery Key and envelope, protects it locally, and publishes it.
      *
-     * @param uid The account UID used to scope this operation.
-     * @param token The session epoch captured when the operation started.
-     * @return The newly generated recovery key after local protection and publication.
+     * @param uid UID of the account that receives the new recovery key.
+     * @param token Session epoch captured before key generation began.
+     * @return Newly generated recovery key, after local protection and publication.
      */
     internal suspend fun createAccountRecoveryKey(uid: String, token: Long): AccountRecoveryKey {
         val repository = checkNotNull(runtime.accountKeysetRepository)
@@ -603,9 +582,9 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     ): AccountRecoveryKey = runtime.passwordRecovery.recoverAccountRecoveryKey(uid, keyset, token)
 
     /**
-     * Unlocks a locally protected app-managed ARK record without triggering device authentication.
+     * Unlocks a locally protected app managed ARK record without triggering device authentication.
      *
-     * @param record The locally stored app-managed ARK record to unwrap.
+     * @param record The locally stored app managed ARK record to unwrap.
      * @return The decrypted account recovery key held only in client memory.
      */
     internal suspend fun unlockDeviceRecoveryKey(
@@ -615,13 +594,13 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Encrypts and stores [recoveryKey] under an app-managed Android Keystore key for [uid],
+     * Encrypts and stores [recoveryKey] under an app managed Android Keystore key for [uid],
      * cleaning up any prior local key material once the new record is saved.
      *
-     * @param uid The account UID used to scope this operation.
-     * @param recoveryKey The account recovery key used to protect or open the private keyset.
+     * @param uid UID of the account the local key copy is stored for.
+     * @param recoveryKey Recovery key whose local copy is protected by the Keystore.
      * @param envelope The encrypted envelope carrying the account keyset.
-     * @param token The session epoch captured when the operation started.
+     * @param token Session epoch captured when protection started.
      */
     internal suspend fun protectDeviceRecoveryKey(
         uid: String,
@@ -652,9 +631,9 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     /**
      * Verifies that the setup or unlocked Safe/Portal session still belongs to the same account.
      *
-     * @param uid The account UID used to scope this operation.
-     * @param token The session epoch captured when the operation started.
-     * @return True while the same user and session may complete recovery setup or unlock.
+     * @param uid UID of the account that must still be signed in.
+     * @param token Session epoch captured when recovery began.
+     * @return True while the setup or unlocked session still belongs to this account.
      */
     internal fun currentRecoverySession(uid: String, token: Long) = with(runtime) {
         if (epoch != token || state.privacyBlackout) return@with false
@@ -669,8 +648,8 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     /**
      * Ensures media encryption has a stable account public key without unlocking private material.
      *
-     * @param uid The account UID used to scope this operation.
-     * @return The account keyset envelope containing the stable public wrapping key.
+     * @param uid UID of the account whose media keyset is needed.
+     * @return Keyset envelope holding the stable public wrapping key.
      */
     internal suspend fun ensureAccountKeysetForMedia(uid: String): AccountKeysetEnvelope = with(runtime) {
         withContext(Dispatchers.IO) { accountKeysets.read(uid)?.envelope }?.let { local ->
@@ -690,8 +669,8 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
     /**
      * Unlocks account private material only in client memory for one media-key operation.
      *
-     * @param uid The account UID used to scope this operation.
-     * @return The unlocked account keyset, including the private key needed to unwrap media keys.
+     * @param uid UID of the account whose private keyset is unlocked.
+     * @return Unlocked keyset with the private key for unwrapping media keys.
      */
     internal suspend fun unlockAccountKeysetForMedia(uid: String): UnlockedAccountKeyset = with(runtime) {
         val token = epoch
@@ -704,7 +683,7 @@ internal class SessionSettings(private val runtime: SessionRuntime) {
 
 }
 
-// Signed-in users: records safe-app activity for the account.
+// Records safe app activity for the account.
 
 // Owns activity records and history synchronization.
 internal class SessionHistory(private val runtime: SessionRuntime) {
@@ -716,9 +695,6 @@ internal class SessionHistory(private val runtime: SessionRuntime) {
         private set
     /**
      * Adds a non-sensitive settings action to private account history.
-     *
-     * @param area Area supplied to [recordSettingsInteraction].
-     * @param action Action supplied to [recordSettingsInteraction].
      */
     fun recordSettingsInteraction(area: String, action: String) {
         with(runtime) {
@@ -741,7 +717,7 @@ internal class SessionHistory(private val runtime: SessionRuntime) {
     /**
      * Reloads local activity history and private notes for the current account.
      *
-     * @param uid Firebase UID of the target user account.
+     * @param uid UID of the account whose history is reloaded.
      */
     fun refreshHistory(uid: String) {
         with(runtime) {
@@ -780,8 +756,6 @@ internal class SessionHistory(private val runtime: SessionRuntime) {
 
     /**
      * Opens the private activity page with the requested history category selected.
-     *
-     * @param value Input value to store, parse, or format.
      */
     fun showActivityCategory(value: ActivityCategory) {
         with(runtime) {
@@ -809,13 +783,13 @@ internal class SessionHistory(private val runtime: SessionRuntime) {
     /**
      * Downloads account activity, merges it with local records, and refreshes the selected history page.
      *
-     * @param uid Firebase UID of the target user account.
-     * @param username Account username.
+     * @param uid UID of the account whose cloud history is loaded.
+     * @param username Username of the account whose history is loaded.
      */
     fun loadCloudHistory(uid: String, username: String) {
         with(runtime) {
             scope.launch {
-                // Paint the local cover first; cloud reconciliation does not belong on the launch critical path.
+                // Paint the local cover first. Cloud reconciliation does not belong on the launch critical path.
                 delay(1_000.milliseconds)
                 val identity = AccountIdentity(uid, username)
                 // Messaging registration failing must never block the existing profile/history sync path.

@@ -25,7 +25,7 @@ data class ModelConfig(
         /**
          * Parses the model config.
          *
-         * @param context Android context used to access system services, resources, or storage.
+         * @param context Context used to read the model config asset.
          * @param assetPath Asset path supplied to [parse].
          * @return The resulting [ModelConfig] instance.
          */
@@ -52,7 +52,7 @@ data class ModelConfig(
         /**
          * Extracts character dict.
          *
-         * @param content Composable content lambda rendered inside this container.
+         * @param content Model config text read from the asset.
          * @param assetPath Asset path supplied to [extractCharacterDict].
          * @return List of resulting extract character dict items.
          */

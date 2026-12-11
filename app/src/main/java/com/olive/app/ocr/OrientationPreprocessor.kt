@@ -80,8 +80,8 @@ class OrientationPreprocessor private constructor(
      * Inspects document orientation, rotates pixels if needed,
      * and returns clean, right-side-up image bytes.
      *
-     * @param imageBytes Raw image bytes byte array.
-     * @return The resulting [ByteArray] instance.
+     * @param imageBytes Encoded image bytes to straighten.
+     * @return Upright JPEG bytes, or the original bytes when no change is made or decoding fails.
      */
     fun process(imageBytes: ByteArray): ByteArray {
         var rawBitmap: Bitmap? = null
@@ -184,8 +184,8 @@ class OrientationPreprocessor private constructor(
      * Packs standard 32-bit pixel integers into normalized floating point math streams
      * utilizing planar CHW ordering required by Paddle architecture.
      *
-     * @param bitmap Bitmap image to process or render.
-     * @return The resulting [FloatBuffer] for bitmap to float buffer.
+     * @param bitmap Bitmap to convert, already scaled to 224 by 224 pixels.
+     * @return Planar CHW buffer with channel values normalized to the range minus one to one.
      */
     private fun bitmapToFloatBuffer(bitmap: Bitmap): FloatBuffer {
         val width = bitmap.width
@@ -274,7 +274,7 @@ class PaddleOcrManager @JvmOverloads constructor(
     /**
      * Starts the OCR engine once and reuses that initialized instance for later scans.
      *
-     * @return The resulting [PaddleOCR] for ensure initialized.
+     * @return Initialized PaddleOCR engine.
      */
     private suspend fun ensureInitialized(): PaddleOCR {
         check(!released) { "OCR engine has been released" }
@@ -298,8 +298,8 @@ class PaddleOcrManager @JvmOverloads constructor(
     /**
      * Paddle ocr manager: Reads text from the selected document image. It prepares the picture before the app reads or saves it.
      *
-     * @param imageBytes Raw image bytes byte array.
-     * @return The resulting [OcrResult] for recognize document.
+     * @param imageBytes Encoded image bytes of the document to read.
+     * @return Recognized text and status for the document.
      */
     suspend fun recognizeDocument(imageBytes: ByteArray): OcrResult =
         recognizeDocumentWithPreview(imageBytes).second
@@ -307,8 +307,8 @@ class PaddleOcrManager @JvmOverloads constructor(
     /**
      * Paddle ocr manager: Reads text and builds a preview for the selected document image. It prepares the picture before the app reads or saves it.
      *
-     * @param imageBytes Raw image bytes byte array.
-     * @return The resulting [Pair] for recognize document with preview.
+     * @param imageBytes Encoded image bytes of the document to read.
+     * @return Upright image bytes paired with the OCR result.
      */
     suspend fun recognizeDocumentWithPreview(imageBytes: ByteArray): Pair<ByteArray, OcrResult> =
         withContext(Dispatchers.IO) {

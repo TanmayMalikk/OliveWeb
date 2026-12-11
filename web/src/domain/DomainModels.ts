@@ -142,9 +142,6 @@ export const covers: {
 export function normalizeCover(value: unknown): Cover {
   return covers.some((cover) => cover.id === value) ? (value as Cover) : "FITNESS";
 }
-// Creates the title, description, and icon details for one cover app.
-export const coverInfo = (id: Cover) =>
-  covers.find((cover) => cover.id === normalizeCover(id)) ?? covers[0];
 // Account sign-in: Normalizes a username for reliable matching. It removes outside spaces and converts every letter to lowercase.
 export const normalizeUsername = (v: string) => v.trim().toLowerCase();
 // Account sign-in: Validates a username. It requires 8–24 lowercase letters, numbers, or underscores and at least one letter.

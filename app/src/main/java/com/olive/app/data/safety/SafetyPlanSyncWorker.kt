@@ -1,4 +1,4 @@
-// Safe-app users and support staff: handles background safety plan sync work.
+// Safe app users and support staff, handles background safety plan sync work.
 package com.olive.app.data.safety
 
 import android.content.Context
@@ -26,11 +26,7 @@ private const val SAFETY_SYNC_MAXIMUM_DELAY_MS = 1_000L
 /**
  * Coalesces live typing while guaranteeing that continuous edits still reach the cloud once per second.
  *
- * @param firstEditAt First edit at supplied to [safetyPlanSyncDelayMillis].
- * @param lastEditAt Last edit at supplied to [safetyPlanSyncDelayMillis].
- * @param now Current epoch timestamp in milliseconds.
- * @param immediate Whether to apply immediate.
- * @return The computed safety plan sync delay milliseconds numeric value.
+ * @param now Clock reading used to calculate the next sync delay.
  */
 internal fun safetyPlanSyncDelayMillis(
     firstEditAt: Long,
@@ -47,9 +43,9 @@ internal fun safetyPlanSyncDelayMillis(
 class SafetyPlanSyncWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     /**
-     * Uploads safety-plan changes that were queued while the app was offline.
+     * Uploads safety plan changes that were queued while the app was offline.
      *
-     * @return WorkManager [Result] indicating success, retry, or failure.
+     * @return Result that tells WorkManager whether the sync succeeded, should retry, or failed.
      */
     override suspend fun doWork(): Result {
         if (!BuildConfig.FIREBASE_CONFIGURED) return Result.success()
@@ -86,18 +82,13 @@ class SafetyPlanSyncWorker(context: Context, parameters: WorkerParameters) :
                 ) -> Result.failure()
                 else -> Result.retry()
             }
-        } catch (_: Exception) { // Network and server failures are temporary; WorkManager retries the encrypted sync later.
+        } catch (_: Exception) { // Network and server failures are temporary. WorkManager retries the encrypted sync later.
             Result.retry()
         }
     }
 
     /**
      * Publishes attachment.
-     *
-     * @param store Store supplied to [publishAttachment].
-     * @param repository Repository supplied to [publishAttachment].
-     * @param owner Owner supplied to [publishAttachment].
-     * @param id ID supplied to [publishAttachment].
      */
     private suspend fun publishAttachment(store: SafetyPlanStore, repository: SafetyPlanRepository, owner: String, id: String) {
         val documents = SafetyDocumentRepository(media = MediaRepository())
@@ -139,7 +130,7 @@ class SafetyPlanSyncWorker(context: Context, parameters: WorkerParameters) :
         /**
          * Builds and enqueues a connected-network [SafetyPlanSyncWorker] request.
          *
-         * @param context Android context used to access system services, resources, or storage.
+         * @param context Context used to schedule the sync work.
          * @param uniqueWorkName Unique WorkManager queue name.
          * @param policy Replacement policy for queued work.
          * @param input Input data passed to the worker.
@@ -165,9 +156,8 @@ class SafetyPlanSyncWorker(context: Context, parameters: WorkerParameters) :
         /**
          * Enqueues attachment.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param owner Owner supplied to [enqueueAttachment].
-         * @param documentId Unique identifier of the safety document.
+         * @param context Context used to schedule the attachment upload.
+         * @param documentId ID of the document whose attachment is queued.
          */
         fun enqueueAttachment(context: Context, owner: String, documentId: String) {
             if (!BuildConfig.FIREBASE_CONFIGURED) return
@@ -179,11 +169,9 @@ class SafetyPlanSyncWorker(context: Context, parameters: WorkerParameters) :
             )
         }
         /**
-         * Queues a background safety-plan sync without creating duplicate work.
+         * Queues a background safety plan sync without creating duplicate work.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @param actor Actor supplied to [enqueue].
-         * @param owner Owner supplied to [enqueue].
+         * @param context Context used to schedule the sync work.
          */
         fun enqueue(context: Context, actor: String, owner: String) {
             if (!BuildConfig.FIREBASE_CONFIGURED) return
@@ -199,12 +187,7 @@ class SafetyPlanSyncWorker(context: Context, parameters: WorkerParameters) :
 }
 
 /**
- * Uploads queued encrypted safety-plan edits and clears only changes confirmed by the server.
- *
- * @param store Store supplied to [syncSafetyPlan].
- * @param repository Repository supplied to [syncSafetyPlan].
- * @param actor Actor supplied to [syncSafetyPlan].
- * @param owner Owner supplied to [syncSafetyPlan].
+ * Uploads queued encrypted safety plan edits and clears only changes confirmed by the server.
  */
 internal suspend fun syncSafetyPlan(
     store: SafetyPlanStore,
@@ -227,7 +210,7 @@ internal suspend fun syncSafetyPlan(
     }
 }
 
-// Safe-app users and support staff: defines safety steps shown to users.
+// Safe app users and support staff, defines safety steps shown to users.
 
 internal data class SafetyChecklistItem(
     val id: String,
@@ -243,22 +226,13 @@ private const val SAFETY_CONTACT_PREFIX = "trusted-contact:"
 private const val SAFETY_ATTACHMENT_PREFIX = "safety-plan:"
 
 /**
- * Identifies the exact safety-plan checklist row that created an uploaded document.
- *
- * @param fieldKey Field key supplied to [safetyChecklistAttachmentTag].
- * @param itemId Item ID supplied to [safetyChecklistAttachmentTag].
- * @return The resulting safety checklist attachment tag string.
+ * Identifies the exact safety plan checklist row that created an uploaded document.
  */
 internal fun safetyChecklistAttachmentTag(fieldKey: String, itemId: String): String =
     "$SAFETY_ATTACHMENT_PREFIX$fieldKey:$itemId".take(80)
 
 /**
  * Computes safety checklist with published documents.
- *
- * @param fieldKey Field key supplied to [safetyChecklistWithPublishedDocuments].
- * @param value Input value to store, parse, or format.
- * @param documents Collection of documents values to process.
- * @return The resulting safety checklist with published documents string.
  */
 internal fun safetyChecklistWithPublishedDocuments(fieldKey: String, value: String, documents: List<SafetyDocument>): String {
     if (!fieldKey.endsWith("_documents")) return value
@@ -273,11 +247,6 @@ internal fun safetyChecklistWithPublishedDocuments(fieldKey: String, value: Stri
 
 /**
  * Computes safety checklist attachments.
- *
- * @param fieldKey Field key supplied to [safetyChecklistAttachments].
- * @param item Item supplied to [safetyChecklistAttachments].
- * @param documents Collection of documents values to process.
- * @return List of resulting safety checklist attachments items.
  */
 internal fun safetyChecklistAttachments(
     fieldKey: String,
@@ -291,10 +260,9 @@ internal fun safetyChecklistAttachments(
 }
 
 /**
- * Creates one trusted-contact checklist item for a new safety plan.
+ * Creates one trusted contact checklist item for a new safety plan.
  *
  * @param contact Trusted or emergency contact record.
- * @return The resulting safety plan contact item.
  */
 internal fun safetyPlanContactItem(contact: SafeContact) = SafetyChecklistItem(
     SAFETY_CONTACT_PREFIX + contact.id,
@@ -302,10 +270,7 @@ internal fun safetyPlanContactItem(contact: SafeContact) = SafetyChecklistItem(
 )
 
 /**
- * Parses one contact row stored inside the safety-plan checklist format.
- *
- * @param item Item supplied to [readSafetyPlanContact].
- * @return The resulting [SafetyPlanContact], or `null` if unavailable.
+ * Parses one contact row stored inside the safety plan checklist format.
  */
 internal fun readSafetyPlanContact(item: SafetyChecklistItem): SafetyPlanContact? {
     if (!item.id.startsWith(SAFETY_CONTACT_PREFIX)) return null
@@ -321,10 +286,6 @@ internal fun readSafetyPlanContact(item: SafetyChecklistItem): SafetyPlanContact
 
 /**
  * Checklist rows remain inside each existing section's revision, so offline/staff conflict handling stays compatible.
- *
- * @param raw Raw supplied to [readSafetyChecklist].
- * @param legacyExtras Collection of legacy extras values to process.
- * @return List of resulting read safety checklist items.
  */
 internal fun readSafetyChecklist(
     raw: String,
@@ -357,7 +318,7 @@ internal fun readSafetyChecklist(
         }.also { items -> require(items.map { it.id }.distinct().size == items.size) }
     }.getOrNull()
     if (saved != null) return saved
-    // Older free-text notes are retained verbatim; document suggestions are added only on this first conversion.
+    // Older free-text notes are retained verbatim. Document suggestions are added only on this first conversion.
     return (listOf(raw).filter(String::isNotBlank) + legacyExtras).mapIndexed { index, text ->
         SafetyChecklistItem(
             UUID.nameUUIDFromBytes("$index:$text".toByteArray(Charsets.UTF_8)).toString(), text
@@ -367,9 +328,6 @@ internal fun readSafetyChecklist(
 
 /**
  * Encodes a safety checklist so it can be stored in one plan field.
- *
- * @param items Collection of items values to process.
- * @return The resulting write safety checklist string.
  */
 internal fun writeSafetyChecklist(items: List<SafetyChecklistItem>): String =
     JSONObject().put("oliveSafetyChecklist", 1)
@@ -391,27 +349,23 @@ internal fun writeSafetyChecklist(items: List<SafetyChecklistItem>): String =
         }).toString()
 
 /**
- * Creates the short checklist summary shown before opening a safety-plan section.
- *
- * @param raw Raw supplied to [safetyChecklistPreview].
- * @return The resulting safety checklist preview.
+ * Creates the short checklist summary shown before opening a safety plan section.
  */
 internal fun safetyChecklistPreview(raw: String) = readSafetyChecklist(raw).joinToString("\n") {
     readSafetyPlanContact(it)?.let { contact -> "• ${contact.name}: ${contact.details}" }
         ?: ((if (it.checked) "☑ " else "☐ ") + it.text)
 }
 
-// Safe-app users and support staff: keeps safety-plan drafts on the device.
+// Safe app users and support staff, keeps safety plan drafts on the device.
 
-// Separate encrypted vaults isolate local university accounts from Firebase accounts and each signed-in actor's cache.
+// Separate encrypted vaults isolate local university accounts from Firebase accounts and each signed in actor's cache.
 internal class SafetyPlanStore(context: Context, localMode: Boolean) {
     private val vault = EncryptedVault(context, if (localMode) "safety-demo" else "safety-firebase")
     /**
      * Reads one account's safety plan from encrypted local storage.
      *
-     * @param actorUid Firebase UID of the account performing the action.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @return The resulting read.
+     * @param actorUid Account performing the read.
+     * @param ownerUid Account that owns the plan being read.
      */
     fun read(actorUid: String, ownerUid: String) =
         vault.read().optJSONObject(actorUid)?.optJSONObject(ownerUid)?.let(SafetyPlan.Companion::fromJson)
@@ -419,11 +373,9 @@ internal class SafetyPlanStore(context: Context, localMode: Boolean) {
     /**
      * Creates a blank safety plan only when this account does not have one yet.
      *
-     * @param actorUid Firebase UID of the account performing the action.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param ownerName Owner name supplied to [ensure].
-     * @param defaults Key-value mapping of defaults entries.
-     * @return The resulting [SafetyPlan] instance.
+     * @param actorUid Account performing the call.
+     * @param ownerUid Account that owns the plan.
+     * @param defaults Default field values applied when the plan lacks them.
      */
     fun ensure(
         actorUid: String,
@@ -450,10 +402,9 @@ internal class SafetyPlanStore(context: Context, localMode: Boolean) {
     /**
      * Replaces one saved safety plan while holding the encrypted-store lock.
      *
-     * @param actorUid Firebase UID of the account performing the action.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param change Function used to transform or provide change.
-     * @return The resulting [SafetyPlan] instance.
+     * @param actorUid Account making the change.
+     * @param ownerUid Account that owns the plan being changed.
+     * @param change Function that returns the updated plan from the current one.
      */
     fun update(actorUid: String, ownerUid: String, change: (SafetyPlan) -> SafetyPlan): SafetyPlan {
         var updated: SafetyPlan? = null
@@ -470,9 +421,7 @@ internal class SafetyPlanStore(context: Context, localMode: Boolean) {
     /**
      * Reconciles a server snapshot with the latest draft under the same encrypted-store lock.
      *
-     * @param actorUid Firebase UID of the account performing the action.
-     * @param remote Remote supplied to [mergeRemote].
-     * @return The resulting [SafetyPlan] for merge remote.
+     * @param actorUid Account merging the remote copy.
      */
     fun mergeRemote(actorUid: String, remote: SafetyPlan): SafetyPlan {
         var merged = remote
@@ -491,9 +440,8 @@ internal class SafetyPlanStore(context: Context, localMode: Boolean) {
     /**
      * Replaces one safety plan in encrypted local storage.
      *
-     * @param actorUid Firebase UID of the account performing the action.
-     * @param ownerUid Firebase UID of the resource owner.
-     * @param value Input value to store, parse, or format.
+     * @param actorUid Account performing the write.
+     * @param ownerUid Account that owns the plan being written.
      */
     fun write(actorUid: String, ownerUid: String, value: SafetyPlan) {
         require(value.ownerUid == ownerUid)
@@ -501,10 +449,9 @@ internal class SafetyPlanStore(context: Context, localMode: Boolean) {
     }
 
     /**
-     * Loads every saved safety-plan section for the signed-in account.
+     * Loads every saved safety plan section for the signed in account.
      *
-     * @param actorUid Firebase UID of the account performing the action.
-     * @return List of resulting all items.
+     * @param actorUid Account whose visible plans are listed.
      */
     fun all(actorUid: String): List<SafetyPlan> {
         val actor = vault.read().optJSONObject(actorUid) ?: return emptyList()
@@ -513,19 +460,19 @@ internal class SafetyPlanStore(context: Context, localMode: Boolean) {
     }
 
     /**
-     * Removes one locally cached safety plan for this signed-in actor.
+     * Removes one locally cached safety plan for this signed in actor.
      *
-     * @param actorUid Firebase UID of the account performing the action.
-     * @param ownerUid Firebase UID of the resource owner.
+     * @param actorUid Account performing the removal.
+     * @param ownerUid Account whose local plan is removed.
      */
     fun remove(actorUid: String, ownerUid: String) {
         vault.update { it.optJSONObject(actorUid)?.remove(ownerUid) }
     }
 
     /**
-     * Removes every cached plan belonging to one signed-in actor.
+     * Removes every cached plan belonging to one signed in actor.
      *
-     * @param actorUid Firebase UID of the account performing the action.
+     * @param actorUid Account whose local plans are cleared.
      */
     fun purge(actorUid: String) {
         vault.update { it.remove(actorUid) }
@@ -541,8 +488,7 @@ internal data class SafetyChecklistMerge(
 /**
  * Computes checklist rows.
  *
- * @param value Input value to store, parse, or format, or null when not provided.
- * @return Map containing the resulting checklist rows entries.
+ * @return Checklist rows keyed by row ID, or null when the value cannot be parsed.
  */
 private fun checklistRows(value: String?): Map<String, Map<String, Any?>>? = runCatching {
     val document = JSONObject(requireNotNull(value))
@@ -567,11 +513,6 @@ private fun checklistRows(value: String?): Map<String, Map<String, Any?>>? = run
 
 /**
  * Merge individual checklist properties against the text visible when editing began.
- *
- * @param baseValue Optional base value supplied to [mergeSafetyChecklist].
- * @param localValue Local value supplied to [mergeSafetyChecklist].
- * @param remoteValue Remote value supplied to [mergeSafetyChecklist].
- * @return The resulting [SafetyChecklistMerge], or `null` if unavailable.
  */
 internal fun mergeSafetyChecklist(baseValue: String?, localValue: String, remoteValue: String): SafetyChecklistMerge? {
     val base = checklistRows(baseValue) ?: return null
@@ -636,9 +577,6 @@ internal fun mergeSafetyChecklist(baseValue: String?, localValue: String, remote
     }
     /**
      * Encodes the target.
-     *
-     * @param rows Collection of rows values to process.
-     * @return The resulting encode.
      */
     fun encode(rows: List<Map<String, Any?>>) = JSONObject().put("oliveSafetyChecklist", 1)
         .put("items", JSONArray(rows.map { JSONObject(it) })).toString()

@@ -1,4 +1,4 @@
-// Safe-app users: shows deleted notes that a user can restore.
+// Shows deleted notes that a user can restore.
 package com.olive.app.ui.users.user.notes
 
 import com.olive.app.ui.shared.OliveCard as Card
@@ -84,8 +84,6 @@ private val PrivateEntryKind.cardPalette: EntryCardPalette
 /**
  * Shows trashed notes with restore and permanent-delete actions.
  *
- * @param entries Collection of entries values to process.
- * @param formatter Formatter supplied to [Trash].
  * @param restore Action or callback executed for restore.
  * @param close Action or callback executed for close.
  */
@@ -214,10 +212,8 @@ internal fun Trash(
 }
 
 /**
- * UI sizing/color: revision cards use 16dp padding, black outlines, soft olive badges, and small Muted timestamps.
+ * UI sizing/color, revision cards use 16dp padding, black outlines, soft olive badges, and small Muted timestamps.
  *
- * @param entry Entry supplied to [PrivateEntryEditLog].
- * @param formatter Formatter supplied to [PrivateEntryEditLog].
  * @param close Action or callback executed for close.
  */
 @Composable
@@ -324,20 +320,18 @@ internal fun PrivateEntryEditLog(
     }
 }
 
-// UI sizing/color: note cards use a 1dp outline, warm paper fill, 14dp padding, and up to three title lines.
+// UI sizing/color, note cards use a 1dp outline, warm paper fill, 14dp padding, and up to three title lines.
 
-// Safe-app users: shows the user’s private notes.
+// Shows the user’s private notes.
 
 
 /**
- * UI sizing/color: Trash cards use a 1dp black outline, warm paper fill, 16dp padding, and Material text sizes.
+ * UI sizing/color. Trash cards use a 1dp black outline, warm paper fill, 16dp padding, and Material text sizes.
  *
- * @param entry Entry supplied to [PrivateNoteCard].
- * @param formatter Formatter supplied to [PrivateNoteCard].
  * @param open Action or callback executed for open.
- * @param pin User-entered PIN string.
+ * @param pin Called when the user pins or unpins the note.
  * @param openLog Action or callback executed for open log.
- * @param modifier Compose modifier applied to the root layout.
+ * @param modifier Modifier applied to the note card.
  */
 @Composable
 internal fun PrivateNoteCard(
@@ -433,11 +427,9 @@ private enum class IncidentPicker { Date, Time }
 /**
  * Renders the incident date time fields composable.
  *
- * @param date Date supplied to [IncidentDateTimeFields].
- * @param time Time supplied to [IncidentDateTimeFields].
- * @param enabled Whether this feature or control is currently enabled.
- * @param onDateChange Callback invoked when date change changes or occurs.
- * @param onTimeChange Callback invoked when time change changes or occurs.
+ * @param enabled Whether the date and time fields accept input.
+ * @param onDateChange Called when date change is triggered.
+ * @param onTimeChange Called when time change is triggered.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -493,15 +485,14 @@ internal fun IncidentDateTimeFields(
                      * Checks whether selectable date.
                      *
                      * @param utcTimeMillis Duration or timestamp for utc time, in milliseconds.
-                     * @return `true` if is selectable date, or `false` otherwise.
+                     * @return True when is selectable date.
                      */
                     override fun isSelectableDate(utcTimeMillis: Long): Boolean =
                         !Instant.ofEpochMilli(utcTimeMillis).atOffset(ZoneOffset.UTC).toLocalDate().isAfter(today)
                     /**
                      * Checks whether selectable year.
                      *
-                     * @param year Year supplied to [isSelectableYear].
-                     * @return `true` if is selectable year, or `false` otherwise.
+                     * @return True when is selectable year.
                      */
                     override fun isSelectableYear(year: Int): Boolean = year <= today.year
                 },
@@ -581,14 +572,11 @@ internal fun IncidentDateTimeFields(
 /**
  * Renders the incident picker field composable.
  *
- * @param label Accessible label or display caption.
- * @param value Input value to store, parse, or format.
- * @param tag Tag supplied to [IncidentPickerField].
- * @param enabled Whether this feature or control is currently enabled.
- * @param icon Action or callback executed for icon.
- * @param clearLabel Clear label supplied to [IncidentPickerField].
- * @param onClear Callback invoked when clear changes or occurs.
- * @param onClick Callback invoked when the control is activated.
+ * @param label Caption shown in the field and read by accessibility services.
+ * @param enabled Whether the field is active; disabled fields use muted colors.
+ * @param icon Leading icon drawn inside the field.
+ * @param onClear Called when clear is triggered.
+ * @param onClick Called when the field is tapped to choose an incident.
  */
 @Composable
 private fun IncidentPickerField(
@@ -642,13 +630,13 @@ private fun IncidentPickerField(
 }
 
 /**
- * Displays a read-only private note or incident report that another account shared with this user or safe contact.
+ * Displays a read only private note or incident report that another account shared with this user or safe contact.
  *
  * @param item The resource or record being processed.
  * @param ownerDisplayName The display name associated with the item's owner.
  * @param formatter The formatter used to display dates or values.
- * @param onOpen Runs when the user opens the item.
- * @param modifier The Compose modifier applied to the component.
+ * @param onOpen Called when the user taps the shared note to read it.
+ * @param modifier Modifier applied to the shared note card.
  */
 @Composable
 internal fun SharedPrivateNoteCard(
@@ -736,11 +724,11 @@ internal fun SharedPrivateNoteCard(
 /**
  * Lets a note owner grant or revoke access to a private note or incident for accepted friends and safe contacts.
  *
- * @param entry The private entry to save, display, or share.
+ * @param entry Note or incident whose sharing list is being edited.
  * @param currentRecipientUids The accounts that currently hold access.
- * @param friends The accepted friends available for the operation.
+ * @param friends Accepted friends that can be granted access.
  * @param contacts The contact details available for this operation.
- * @param onDismiss Runs when the user dismisses the dialog.
+ * @param onDismiss Called when the user closes the sharing dialog.
  * @param onSave Runs when the user saves the edited information.
  */
 @Composable

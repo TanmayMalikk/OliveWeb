@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import {
   covers,
-  coverInfo,
   emptyHistory,
   emptyProfile,
   friendlyError,
@@ -24,7 +23,6 @@ describe("recent web domain boundaries", () => {
   it("keeps every cover identity unique", () => {
     expect(new Set(covers.map((cover) => cover.id)).size).toBe(covers.length);
     expect(new Set(covers.map((cover) => cover.slug)).size).toBe(covers.length);
-    for (const cover of covers) expect(coverInfo(cover.id)).toEqual(cover);
   });
 
   // Input: an invalid saved value. Expected: old accounts fall back safely without crashing the public page.

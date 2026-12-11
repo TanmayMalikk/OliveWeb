@@ -31,8 +31,8 @@ class WatchFitnessActivity : ComponentActivity() {
      */
     private fun requestBackgroundHealthPermission() {
         if (Build.VERSION.SDK_INT < 33) return
-        val foreground = if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEART_RATE" else Manifest.permission.BODY_SENSORS
-        val background = if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" else "android.permission.BODY_SENSORS_BACKGROUND"
+        val foreground = watchHeartRatePermission()
+        val background = watchBackgroundHealthPermission()
         val preferences = getSharedPreferences("watch_permissions", MODE_PRIVATE)
         if (ContextCompat.checkSelfPermission(this, foreground) == PackageManager.PERMISSION_GRANTED &&
             ContextCompat.checkSelfPermission(this, background) != PackageManager.PERMISSION_GRANTED &&
@@ -45,7 +45,7 @@ class WatchFitnessActivity : ComponentActivity() {
     /**
      * Starts the watch fitness screen and requests access to its health sensors.
      *
-     * @param savedInstanceState Previously saved instance state bundle, or null on a fresh creation.
+     * @param savedInstanceState Saved state from a previous instance, or null on a fresh launch.
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,16 +73,10 @@ class WatchFitnessActivity : ComponentActivity() {
      * Requests only the activity and heart-rate permissions not already granted on this watch.
      */
     private fun requestMissingHealthPermissions() {
-        val permissions = buildList {
-            add(Manifest.permission.ACTIVITY_RECOGNITION)
-            add(
-                if (Build.VERSION.SDK_INT >= 36) {
-                    "android.permission.health.READ_HEART_RATE"
-                } else {
-                    Manifest.permission.BODY_SENSORS
-                }
-            )
-        }.filter {
+        val permissions = listOf(
+            Manifest.permission.ACTIVITY_RECOGNITION,
+            watchHeartRatePermission(),
+        ).filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
         if (permissions.isNotEmpty()) permissionLauncher.launch(permissions.toTypedArray())

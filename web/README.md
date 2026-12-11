@@ -18,7 +18,7 @@ Accounts stored in the Android app's local vault cannot be read by a browser.
 Use fictional information when trying local mode.
 
 ```powershell
-npm test             # Policy, encryption, and news network-boundary tests
+npm test             # Policy, encryption, and server boundary tests
 npm run test:e2e     # Chrome: account flows, private entry, covers, responsive layouts, accessibility
 npm run build       # Type checking + production bundle
 npm start           # Production preview at http://127.0.0.1:4173

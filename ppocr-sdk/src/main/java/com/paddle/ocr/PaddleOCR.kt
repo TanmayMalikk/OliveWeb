@@ -33,10 +33,10 @@ class PaddleOCR private constructor(
     companion object {
 
         /**
-         * Creates the paddle OCR.
+         * Creates an OCR instance with the default models and settings.
          *
-         * @param context Android context used to access system services, resources, or storage.
-         * @return The resulting [PaddleOCR] instance.
+         * @param context Context whose application instance supplies the model assets.
+         * @return OCR instance backed by a new engine.
          */
         suspend fun create(context: Context): PaddleOCR {
             val appContext = context.applicationContext
@@ -47,12 +47,12 @@ class PaddleOCR private constructor(
         }
 
         /**
-         * Creates the paddle OCR.
+         * Creates an OCR instance with the given configuration.
          *
-         * @param context Android context used to access system services, resources, or storage.
+         * @param context Context whose application instance supplies the model assets.
          * @param config Configuration options governing behavior and thresholds.
          * @param engineConfig ONNX Runtime execution configuration options.
-         * @return The resulting [PaddleOCR] instance.
+         * @return OCR instance built from the given configuration.
          */
         suspend fun create(
             context: Context,
@@ -67,15 +67,15 @@ class PaddleOCR private constructor(
         }
 
         /**
-         * Creates the paddle OCR.
+         * Creates an OCR instance from explicit model asset paths.
          *
-         * @param context Android context used to access system services, resources, or storage.
+         * @param context Context whose application instance supplies the model assets.
          * @param config Configuration options governing behavior and thresholds.
          * @param engineConfig ONNX Runtime execution configuration options.
          * @param detModelAssetPath Text detection model asset path supplied to [create].
          * @param recModelAssetPath Text recognition model asset path supplied to [create].
          * @param recConfigAssetPath Text recognition config asset path supplied to [create].
-         * @return The resulting [PaddleOCR] instance.
+         * @return OCR instance that uses the supplied model paths.
          */
         suspend fun create(
             context: Context,
@@ -101,7 +101,7 @@ class PaddleOCR private constructor(
     /**
      * Runs OCR text recognition on the paddle OCR.
      *
-     * @param bitmap Bitmap image to process or render.
+     * @param bitmap Bitmap to recognize; it must have non-zero size.
      * @return The resulting [OCRRunResult] instance.
      */
     suspend fun recognize(bitmap: Bitmap): OCRRunResult {
@@ -114,7 +114,7 @@ class PaddleOCR private constructor(
     /**
      * Runs OCR text recognition on the paddle OCR.
      *
-     * @param imageBytes Raw image bytes byte array.
+     * @param imageBytes Encoded image file bytes to decode and recognize.
      * @return The resulting [OCRRunResult] instance.
      */
     suspend fun recognize(imageBytes: ByteArray): OCRRunResult {
@@ -155,7 +155,7 @@ class PaddleOCR private constructor(
     }
 
     /**
-     * Computes release.
+     * Releases the native OCR engine resources on the IO dispatcher.
      */
     suspend fun release() {
         withContext(Dispatchers.IO) {

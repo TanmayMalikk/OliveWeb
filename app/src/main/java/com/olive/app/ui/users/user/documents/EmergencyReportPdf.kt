@@ -1,4 +1,4 @@
-// Safe-app users: builds the emergency PDF that combines profile details, incidents, and evidence.
+// Builds the emergency PDF that combines profile details, incidents, and evidence.
 package com.olive.app.ui.users.user.documents
 
 import android.content.Context
@@ -86,9 +86,6 @@ internal fun parseEmergencyRecipients(raw: Any?): List<MediaUploadRecipient> {
 
 /**
  * Computes emergency incident date.
- *
- * @param value Input value to store, parse, or format.
- * @return The resulting emergency incident date string.
  */
 internal fun emergencyIncidentDate(value: String): String = when {
     value.isBlank() -> "Not provided"
@@ -98,9 +95,6 @@ internal fun emergencyIncidentDate(value: String): String = when {
 
 /**
  * Trashed records are left out because the user has already chosen to remove them from active notes.
- *
- * @param entries Collection of entries values to process.
- * @return The resulting emergency incidents.
  */
 internal fun emergencyIncidents(entries: List<PrivateEntry>) = entries.filter {
     it.kind == PrivateEntryKind.Incident && it.deletedAt == null && it.purgedAt == null
@@ -113,8 +107,7 @@ internal fun emergencyIncidents(entries: List<PrivateEntry>) = entries.filter {
 /**
  * A complete street address is preferred, with city and region used when the street was not saved.
  *
- * @param profile Account profile details.
- * @return The resulting emergency home address string.
+ * @param profile Profile whose saved address is used as the fallback.
  */
 internal fun emergencyHomeAddress(profile: UserProfile): String {
     val address = profile.address
@@ -134,10 +127,7 @@ internal fun emergencyHomeAddress(profile: UserProfile): String {
 }
 
 /**
- * Typed addresses stay readable; map-only incidents use the exact stored pin coordinates.
- *
- * @param incident Incident supplied to [emergencyIncidentLocation].
- * @return The resulting emergency incident location string.
+ * Typed addresses stay readable. Map-only incidents use the exact stored pin coordinates.
  */
 internal fun emergencyIncidentLocation(incident: PrivateEntry): String {
     val coordinates = if (incident.incidentLatitude != null && incident.incidentLongitude != null) {
@@ -153,10 +143,6 @@ internal fun emergencyIncidentLocation(incident: PrivateEntry): String {
 
 /**
  * Evidence already linked to any incident is not repeated in the final standalone-evidence section.
- *
- * @param incidents Collection of incidents values to process.
- * @param media Collection of media values to process.
- * @return List of resulting unattached emergency evidence items.
  */
 internal fun unattachedEmergencyEvidence(
     incidents: List<PrivateEntry>,
@@ -168,10 +154,6 @@ internal fun unattachedEmergencyEvidence(
 
 /**
  * Formats latitude and longitude to six decimal places for the emergency report.
- *
- * @param latitude Latitude supplied to [emergencyCoordinates].
- * @param longitude Longitude supplied to [emergencyCoordinates].
- * @return The resulting emergency coordinates.
  */
 private fun emergencyCoordinates(latitude: Double, longitude: Double) =
     "${"%.6f".format(Locale.CANADA, latitude)}, ${"%.6f".format(Locale.CANADA, longitude)}"
@@ -186,12 +168,9 @@ internal object EmergencyReportPdf {
     /**
      * The report follows a fixed order so a reader can find profile facts before incident evidence.
      *
-     * @param context Android context used to access system services, resources, or storage.
-     * @param profile Account profile details.
-     * @param incidents Collection of incidents values to process.
-     * @param pressedLocation Optional pressed location supplied to [create].
-     * @param media Key-value mapping of media entries.
-     * @return The resulting [File] instance.
+     * @param context Context used to resolve report text and save the file.
+     * @param profile Profile whose details appear in the report.
+     * @param media Key value mapping of media entries.
      */
     fun create(
         context: Context,
@@ -276,9 +255,6 @@ internal object EmergencyReportPdf {
 
     /**
      * The button location includes accuracy and capture time so coordinates are not presented without context.
-     *
-     * @param location Optional location supplied to [pressedLocationText].
-     * @return The resulting pressed location text string.
      */
     private fun pressedLocationText(location: EmergencyReportLocation?): String {
         location ?: return "Unavailable - location permission or a GPS fix was not available."
@@ -289,8 +265,7 @@ internal object EmergencyReportPdf {
     /**
      * Formats timestamp.
      *
-     * @param timestamp Epoch timestamp in milliseconds.
-     * @return The resulting format timestamp string.
+     * @param timestamp Time to format, as epoch milliseconds.
      */
     private fun formatTimestamp(timestamp: Long): String = DateTimeFormatter
         .ofPattern("MMM d, yyyy 'at' h:mm a z")
@@ -316,7 +291,7 @@ internal object EmergencyReportPdf {
         /**
          * Every major report section starts on a clean page with the same heading and footer layout.
          *
-         * @param title Primary display title text.
+         * @param title Heading printed at the top of the new page.
          */
         fun startPage(title: String) {
             closeOpenPage()
@@ -348,8 +323,6 @@ internal object EmergencyReportPdf {
 
         /**
          * A section heading separates profile, description, attachment, and evidence content.
-         *
-         * @param value Input value to store, parse, or format.
          */
         fun section(value: String) {
             ensure(35f)
@@ -360,8 +333,7 @@ internal object EmergencyReportPdf {
         /**
          * Labels are bold while their values can wrap across as many pages as needed.
          *
-         * @param label Accessible label or display caption.
-         * @param value Input value to store, parse, or format.
+         * @param label Name of the field, printed in bold.
          */
         fun field(label: String, value: String) {
             ensure(42f)
@@ -372,9 +344,6 @@ internal object EmergencyReportPdf {
 
         /**
          * Draws wrapped report text and leaves space before the next item.
-         *
-         * @param value Input value to store, parse, or format.
-         * @param muted Whether to apply muted.
          */
         fun paragraph(value: String, muted: Boolean = false) {
             drawWrapped(value, if (muted) this.muted else body, 16f)
@@ -382,10 +351,7 @@ internal object EmergencyReportPdf {
         }
 
         /**
-         * Media gets a labelled preview page; unsupported files remain listed by name and type.
-         *
-         * @param value Input value to store, parse, or format, or null when not provided.
-         * @param group Group supplied to [media].
+         * Media gets a labelled preview page. Unsupported files remain listed by name and type.
          */
         fun media(value: EmergencyReportMedia?, group: String) {
             if (value == null) {
@@ -413,8 +379,7 @@ internal object EmergencyReportPdf {
         /**
          * Large images are sampled before drawing so an emergency export cannot exhaust device memory.
          *
-         * @param file Local file to read, hash, process, or write.
-         * @return The resulting [Bitmap], or `null` if unavailable.
+         * @param file Image file to sample and decode.
          */
         private fun decodeBounded(file: File): Bitmap? {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -427,7 +392,7 @@ internal object EmergencyReportPdf {
         /**
          * Draws video preview.
          *
-         * @param file Local file to read, hash, process, or write.
+         * @param file Video file to read a preview frame from.
          */
         private fun drawVideoPreview(file: File) {
             val retriever = MediaMetadataRetriever()
@@ -443,7 +408,7 @@ internal object EmergencyReportPdf {
         /**
          * Existing PDF attachments are rendered page-by-page into the emergency report.
          *
-         * @param file Local file to read, hash, process, or write.
+         * @param file PDF attachment to render page by page.
          */
         private fun drawPdf(file: File) {
             runCatching {
@@ -469,7 +434,7 @@ internal object EmergencyReportPdf {
         /**
          * Draws text preview.
          *
-         * @param file Local file to read, hash, process, or write.
+         * @param file Text attachment to preview.
          */
         private fun drawTextPreview(file: File) {
             val text = runCatching { file.bufferedReader().use { it.readText().take(50_000) } }.getOrNull()
@@ -483,7 +448,7 @@ internal object EmergencyReportPdf {
         /**
          * Draws bitmap.
          *
-         * @param bitmap Bitmap image to process or render, or null when not provided.
+         * @param bitmap Image to draw, or null when no preview exists.
          */
         private fun drawBitmap(bitmap: Bitmap?) {
             if (bitmap == null) {
@@ -516,10 +481,6 @@ internal object EmergencyReportPdf {
 
         /**
          * Long text is broken on word boundaries and continues on a new page when required.
-         *
-         * @param value Input value to store, parse, or format.
-         * @param paint Paint supplied to [drawWrapped].
-         * @param lineHeight Line height supplied to [drawWrapped].
          */
         private fun drawWrapped(value: String, paint: Paint, lineHeight: Float) {
             val maximum = PAGE_WIDTH - MARGIN * 2
@@ -548,7 +509,7 @@ internal object EmergencyReportPdf {
         /**
          * Ensures the report writer.
          *
-         * @param height Target or source height in pixels or layout units.
+         * @param height Vertical space the next item needs, in PDF points.
          */
         private fun ensure(height: Float) {
             if (page == null) startPage("Emergency information report")

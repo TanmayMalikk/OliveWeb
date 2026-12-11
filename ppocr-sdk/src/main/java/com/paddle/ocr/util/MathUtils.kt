@@ -22,7 +22,7 @@ object MathUtils {
     /**
      * Computes round half to even.
      *
-     * @param value Input value to store, parse, or format.
+     * @param value Number to round.
      * @return The computed round half to even numeric value.
      */
     fun roundHalfToEven(value: Double): Int {

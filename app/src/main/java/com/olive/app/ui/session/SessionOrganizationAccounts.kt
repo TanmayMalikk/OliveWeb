@@ -1,4 +1,4 @@
-// Signed-in users: loads staff and admin account details.
+// Loads staff and admin account details.
 package com.olive.app.ui.session
 
 import android.os.SystemClock
@@ -41,11 +41,6 @@ import kotlinx.coroutines.tasks.await
 internal class OrganizationAccounts(private val runtime: SessionRuntime) {
     /**
      * Checks and saves the staff or admin organization profile.
-     *
-     * @param fullName Full name supplied to [saveOrganizationProfile].
-     * @param dob Date of birth supplied to [saveOrganizationProfile].
-     * @param email Email supplied to [saveOrganizationProfile].
-     * @param phone Phone supplied to [saveOrganizationProfile].
      */
     fun saveOrganizationProfile(fullName: String, dob: String, email: String, phone: String) {
         with(runtime) {
@@ -84,11 +79,6 @@ internal class OrganizationAccounts(private val runtime: SessionRuntime) {
 
     /**
      * Updates organization profile.
-     *
-     * @param fullName Full name supplied to [updateOrganizationProfile].
-     * @param dob Date of birth supplied to [updateOrganizationProfile].
-     * @param email Email supplied to [updateOrganizationProfile].
-     * @param phone Phone supplied to [updateOrganizationProfile].
      */
     fun updateOrganizationProfile(fullName: String, dob: String, email: String, phone: String) {
         with(runtime) {
@@ -119,14 +109,10 @@ internal class OrganizationAccounts(private val runtime: SessionRuntime) {
 
     /**
      * Refreshes admin summary.
-     *
-     * @return The resulting refresh admin summary.
      */
     fun refreshAdminSummary() = runtime.adminPreloader.summary(force = true)
     /**
      * Refreshes admin accounts.
-     *
-     * @return The resulting refresh admin accounts.
      */
     fun refreshAdminAccounts() = runtime.adminPreloader.accounts(force = true, showLoading = true)
     /**
@@ -135,7 +121,7 @@ internal class OrganizationAccounts(private val runtime: SessionRuntime) {
     fun refreshAdminStaff() = runtime.adminPreloader.staff(force = true, showLoading = true)
 
     /**
-     * Start small independent reads after authentication; none of them lock the portal UI.
+     * Start small independent reads after authentication. None of them lock the portal UI.
      */
     fun queueAdminRefresh() {
         val owner = runtime.coverAccountId ?: return
@@ -153,8 +139,6 @@ internal class OrganizationAccounts(private val runtime: SessionRuntime) {
 
     /**
      * Creates managed account.
-     *
-     * @param value Input value to store, parse, or format.
      */
     fun createManagedAccount(value: AdminAccountDraft) {
         with(runtime) {
@@ -202,8 +186,6 @@ internal class OrganizationAccounts(private val runtime: SessionRuntime) {
 
     /**
      * Deletes managed account.
-     *
-     * @param value Input value to store, parse, or format.
      */
     fun deleteManagedAccount(value: AdminAccountSummary) {
         with(runtime) {
@@ -235,7 +217,7 @@ internal class OrganizationAccounts(private val runtime: SessionRuntime) {
     }
 }
 
-// Signed-in users: loads and saves private contact notes.
+// Loads and saves private contact notes.
 
 // Owns private note edits, trash and restoration.
 internal class SessionNotes(private val runtime: SessionRuntime) {
@@ -253,16 +235,8 @@ internal class SessionNotes(private val runtime: SessionRuntime) {
     /**
      * Creates or updates one encrypted private note.
      *
-     * @param id Optional ID supplied to [savePrivateEntry].
-     * @param kind Kind supplied to [savePrivateEntry].
-     * @param title Primary display title text.
-     * @param body Body text content.
-     * @param incidentDate Incident date supplied to [savePrivateEntry].
-     * @param incidentTime Incident time supplied to [savePrivateEntry].
-     * @param incidentLocation Incident location supplied to [savePrivateEntry].
-     * @param incidentLatitude Optional incident latitude supplied to [savePrivateEntry].
-     * @param incidentLongitude Optional incident longitude supplied to [savePrivateEntry].
-     * @param attachmentIds Collection of attachment IDs values to process.
+     * @param title Title of the private note.
+     * @param body Text of the private note.
      * @param newEntryId Stable identity for a new note across repeated save attempts.
      */
     fun savePrivateEntry(
@@ -298,10 +272,6 @@ internal class SessionNotes(private val runtime: SessionRuntime) {
                     buildList {
                         /**
                          * Records a profile field only when its value really changed.
-                         *
-                         * @param field Field supplied to [changed].
-                         * @param before Before supplied to [changed].
-                         * @param after After supplied to [changed].
                          */
                         fun changed(field: String, before: String, after: String) {
                             if (before != after) add(FieldChange(field, before, after))
@@ -357,8 +327,6 @@ internal class SessionNotes(private val runtime: SessionRuntime) {
 
     /**
      * Switches private entry PIN on or off.
-     *
-     * @param id ID supplied to [togglePrivateEntryPin].
      */
     fun togglePrivateEntryPin(id: String) {
         with(runtime) {
@@ -382,9 +350,8 @@ internal class SessionNotes(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Removes private entry from the signed-in session.
+     * Removes private entry from the signed in session.
      *
-     * @param id ID supplied to [trashPrivateEntry].
      * @param onTrashed Runs after the entry has been moved to trash.
      */
     fun trashPrivateEntry(id: String, onTrashed: (() -> Unit)? = null) {
@@ -426,8 +393,6 @@ internal class SessionNotes(private val runtime: SessionRuntime) {
 
     /**
      * Restores private entry.
-     *
-     * @param id ID supplied to [restorePrivateEntry].
      */
     fun restorePrivateEntry(id: String) {
         with(runtime) {
@@ -445,9 +410,7 @@ internal class SessionNotes(private val runtime: SessionRuntime) {
     /**
      * Encrypts and saves an edited private note, then reports success or failure to its screen.
      *
-     * @param entry Entry supplied to [updatePrivateEntry].
-     * @param failure Exception or failure reason encountered during execution.
-     * @param success Success supplied to [updatePrivateEntry].
+     * @param failure Exception that caused the save to fail.
      * @param onSaved Runs after the requested changes are saved.
      */
     private fun updatePrivateEntry(entry: PrivateEntry, failure: String, success: String?, onSaved: (() -> Unit)? = null) {
@@ -479,7 +442,7 @@ internal class SessionNotes(private val runtime: SessionRuntime) {
     }
 }
 
-// Signed-in users: changes the private entry method.
+// Changes the private entry method.
 
 // Changing entry credentials needs fresh proof of the currently usable method.
 internal class SessionEntrySettings(private val runtime: SessionRuntime) {
@@ -496,10 +459,7 @@ internal class SessionEntrySettings(private val runtime: SessionRuntime) {
     }
 
     /**
-     * Validates and saves the selected private-entry method.
-     *
-     * @param method Method supplied to [select].
-     * @param currentPin Current PIN supplied to [select].
+     * Validates and saves the selected private entry method.
      */
     fun select(method: SafeEntryMethod, currentPin: String) {
         if (!editable()) return
@@ -514,10 +474,8 @@ internal class SessionEntrySettings(private val runtime: SessionRuntime) {
     /**
      * Checks both PIN fields and saves the new backup app PIN.
      *
-     * @param currentPin Current PIN supplied to [savePin].
-     * @param pin User-entered PIN string.
-     * @param confirmation Confirmation supplied to [savePin].
-     * @param usePin Whether to use PIN.
+     * @param pin New backup PIN entered by the user.
+     * @param usePin Whether the app PIN is the chosen entry method.
      */
     fun savePin(currentPin: String, pin: String, confirmation: String, usePin: Boolean) {
         if (!editable()) return
@@ -535,9 +493,7 @@ internal class SessionEntrySettings(private val runtime: SessionRuntime) {
     /**
      * Checks the current PIN, then changes the private entry PIN or method.
      *
-     * @param currentPin Current PIN supplied to [change].
-     * @param pin User-entered PIN string, or null when not provided.
-     * @param method Optional method supplied to [change].
+     * @param pin User entered PIN string, or null when not provided.
      */
     private fun change(currentPin: String, pin: String?, method: SafeEntryMethod?): Unit =
         with(runtime) {
@@ -568,10 +524,7 @@ internal class SessionEntrySettings(private val runtime: SessionRuntime) {
                 timeoutMillis = 120_000
             ) { token ->
                 /**
-                 * Reads the current private-entry settings before changing them.
-                 *
-                 * @param expected Expected supplied to [current].
-                 * @return The resulting current.
+                 * Reads the current private entry settings before changing them.
                  */
                 fun current(expected: DeviceEnrollment = device) =
                     epoch == token && enrollment == expected && state.screen == SessionScreen.Safe &&
@@ -664,14 +617,14 @@ internal data class EmergencyAlert(
     val createdAt: Long, val mediaId: String, val resolvedAt: Long = 0L,
 )
 
-// Owns the remote emergency operations; Compose only observes results and sends actions.
+// Owns the remote emergency operations. Compose only observes results and sends actions.
 internal class EmergencyResponseController(private val context: Context) {
     /**
      * Starts observing alerts.
      *
-     * @param onUpdate Callback invoked when updated data is available.
-     * @param onError Callback invoked when an error occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param onUpdate Runs with the latest alerts.
+     * @param onError Runs when observing alerts fails.
+     * @return Handle that stops alert observation when closed.
      */
     fun observeAlerts(
         onUpdate: (List<EmergencyAlert>) -> Unit,
@@ -698,9 +651,9 @@ internal class EmergencyResponseController(private val context: Context) {
     /**
      * Starts observing locations.
      *
-     * @param onUpdate Callback invoked when updated data is available.
-     * @param onError Callback invoked when an error occurs.
-     * @return Subscription or registration handle to close when observation is no longer needed.
+     * @param onUpdate Runs with the latest locations.
+     * @param onError Runs when observing locations fails.
+     * @return Handle that stops location observation when closed.
      */
     fun observeLocations(
         onUpdate: (List<MapLocationPoint>) -> Unit,
@@ -709,10 +662,6 @@ internal class EmergencyResponseController(private val context: Context) {
 
     /**
      * Sets resolved.
-     *
-     * @param accountId Optional account ID supplied to [setResolved].
-     * @param alertId Alert ID supplied to [setResolved].
-     * @param resolved Whether to apply resolved.
      */
     suspend fun setResolved(accountId: String?, alertId: String, resolved: Boolean) {
         val user = FirebaseAuth.getInstance().currentUser
@@ -741,7 +690,7 @@ internal data class AdminPreloaderUiState(
     val staffError: Int? = null,
 )
 
-// In-memory admin data belongs to one authenticated session, including legitimately empty results.
+// In memory admin data belongs to one authenticated session, including legitimately empty results.
 internal class AdminDataPreloader(private val runtime: SessionRuntime) {
     private enum class Dataset { Summary, Accounts, Staff }
     private val jobs = ConcurrentHashMap<Dataset, Job>()
@@ -752,9 +701,9 @@ internal class AdminDataPreloader(private val runtime: SessionRuntime) {
     private var uiStateSnapshot by mutableStateOf(uiStateFlow.value)
 
     /**
-     * Atomically updates the UI state flow and updates the local state snapshot.
+     * Replaces the UI state flow value and the local state snapshot together.
      *
-     * @param transform State reducer transforming current state.
+     * @param transform Function that computes the new state from the current one.
      */
     private inline fun updateUiState(transform: (AdminPreloaderUiState) -> AdminPreloaderUiState) {
         uiStateSnapshot = uiStateFlow.updateAndGet(transform)
@@ -783,22 +732,17 @@ internal class AdminDataPreloader(private val runtime: SessionRuntime) {
         private set(value) = updateUiState { it.copy(staffError = value) }
     /**
      * Returns the session.
-     *
-     * @return The resulting session.
      */
     private fun session() = runtime.coverAccountId?.let { it to runtime.epoch }
     /**
      * Computes authorized.
      *
-     * @param token Authentication, push notification, or session token.
-     * @return The resulting authorized.
+     * @param token Session identity and epoch pair that must still match.
      */
     private fun authorized(token: Pair<String, Long>) = session() == token &&
         runtime.state.accountRole == AccountRole.ADMIN && runtime.state.screen == SessionScreen.Portal
     /**
      * Returns the owns cache.
-     *
-     * @return The resulting owns cache.
      */
     private fun ownsCache() = owner == session() && runtime.state.accountRole == AccountRole.ADMIN
     val accounts get() = if (ownsCache() || owner == null && runtime.state.accountRole == AccountRole.ADMIN) accountsCache ?: runtime.state.adminAccounts else emptyList()
@@ -837,31 +781,23 @@ internal class AdminDataPreloader(private val runtime: SessionRuntime) {
     }
     /**
      * Loads the counts and summary displayed in the admin dashboard.
-     *
-     * @param force Whether to apply force.
-     * @return The resulting summary.
      */
     fun summary(force: Boolean = false) = load(Dataset.Summary, force)
     /**
      * Loads the organization account list.
      *
-     * @param force Whether to apply force.
-     * @param showLoading Whether to show loading.
+     * @param showLoading Whether to show the loading indicator during the load.
      */
     fun accounts(force: Boolean = false, showLoading: Boolean = false) = load(Dataset.Accounts, force, showLoading)
     /**
      * Loads the staff roster for the admin workspace.
      *
-     * @param force Whether to apply force.
-     * @param showLoading Whether to show loading.
+     * @param showLoading Whether the roster load shows the loading indicator.
      */
     fun staff(force: Boolean = false, showLoading: Boolean = false) = load(Dataset.Staff, force, showLoading)
 
     /**
-     * A mutation replaces the directory immediately; workload totals refresh independently.
-     *
-     * @param rows Collection of rows values to process.
-     * @param counts Counts supplied to [adopt].
+     * A mutation replaces the directory immediately. Workload totals refresh independently.
      */
     fun adopt(rows: List<AdminAccountSummary>, counts: AccountCounts) {
         val token = session() ?: return
@@ -885,9 +821,7 @@ internal class AdminDataPreloader(private val runtime: SessionRuntime) {
     /**
      * Loads the admin data preloader.
      *
-     * @param dataset Dataset supplied to [load].
-     * @param force Whether to apply force.
-     * @param showLoading Whether to show loading.
+     * @param showLoading Whether the preloader shows the loading indicator.
      */
     private fun load(dataset: Dataset, force: Boolean, showLoading: Boolean = false) {
         val token = session() ?: return
