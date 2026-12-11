@@ -27,7 +27,7 @@ subprojects {
             // Keeps the pages about Olive code instead of every inherited Android framework member.
             dokkaPublications.configureEach { suppressInheritedMembers.set(true) }
             dokkaSourceSets.configureEach {
-                documentedVisibilities.set(setOf(org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier.Public))
+                documentedVisibilities.set(org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier.values().toSet())
             }
         }
     }
