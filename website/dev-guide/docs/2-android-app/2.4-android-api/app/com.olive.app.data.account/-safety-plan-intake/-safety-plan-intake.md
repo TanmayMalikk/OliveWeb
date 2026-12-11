@@ -1,0 +1,6 @@
+//[app](../../../index.md)/[com.olive.app.data.account](../index.md)/[SafetyPlanIntake](index.md)/[SafetyPlanIntake](-safety-plan-intake.md)
+
+# SafetyPlanIntake
+
+[release]\
+constructor(completed: [Boolean](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html) = false, abuseTypes: [Set](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html)&lt;[AbuseType](../-abuse-type/index.md)&gt; = emptySet(), immigrationStatus: [ImmigrationStatus](../-immigration-status/index.md) = ImmigrationStatus.PREFER_NOT_TO_SAY, dependants: [Set](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html)&lt;[DependantNeed](../-dependant-need/index.md)&gt; = emptySet(), financialSituation: [FinancialSituation](../-financial-situation/index.md) = FinancialSituation.PREFER_NOT_TO_SAY, transportSituation: [TransportSituation](../-transport-situation/index.md) = TransportSituation.PREFER_NOT_TO_SAY, circumstances: [Set](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-set/index.html)&lt;[SafetyCircumstance](../-safety-circumstance/index.md)&gt; = emptySet())

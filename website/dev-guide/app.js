@@ -44,8 +44,8 @@ const pages = [
     section: "Android App",
     title: "Android Classes & Functions",
     slug: "android-api",
-    type: "api",
-    file: "./docs/2-android-app/2.4-android-api.json",
+    type: "dokka",
+    root: "./docs/2-android-app/2.4-android-api/",
   },
   {
     section: "Web Portal",
@@ -70,8 +70,8 @@ const pages = [
     section: "On-Device OCR",
     title: "OCR Classes & Functions",
     slug: "ocr-api",
-    type: "api",
-    file: "./docs/4-on-device-ocr/4.2-ocr-api.json",
+    type: "dokka",
+    root: "./docs/4-on-device-ocr/4.2-ocr-api/",
   },
   {
     section: "Wear OS",
@@ -83,8 +83,8 @@ const pages = [
     section: "Wear OS",
     title: "Wear OS Classes & Functions",
     slug: "wear-api",
-    type: "api",
-    file: "./docs/5-wear-os/5.2-wear-api.json",
+    type: "dokka",
+    root: "./docs/5-wear-os/5.2-wear-api/",
   },
   {
     section: "Backend & Data",
@@ -828,10 +828,71 @@ function renderApiReference(page, data) {
   article.innerHTML = parts.join("");
 }
 
+// Renders one page of the Dokka Markdown output, turning its relative .md links into guide routes.
+function renderDokkaPage(page, subPath, markdown) {
+  if (!window.marked) {
+    throw new Error("The Markdown renderer did not load. Check your internet connection.");
+  }
+  const directory = subPath.includes("/") ? subPath.slice(0, subPath.lastIndexOf("/") + 1) : "";
+  const base = `https://guide.invalid/${directory}`;
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  let trail = "";
+  if (lines[0] && lines[0].startsWith("//[")) {
+    trail = lines.shift();
+  }
+  const cleaned = lines
+    .join("\n")
+    .replace(/^\[release\]\\\n/gm, "")
+    .replace(/\[release\]<br>/g, "");
+  article.innerHTML = window.marked.parse(cleaned);
+
+  const routeFor = (href) => {
+    const [path] = href.split("#");
+    if (!path.endsWith(".md")) return null;
+    const target = new URL(path, base).pathname.replace(/^\//, "");
+    return `#/${page.slug}/${target}`;
+  };
+
+  article.querySelectorAll("a[href]").forEach((link) => {
+    const href = link.getAttribute("href");
+    if (/^https?:/i.test(href)) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      return;
+    }
+    const route = routeFor(href);
+    if (route) {
+      link.setAttribute("href", route);
+    } else {
+      link.removeAttribute("href");
+    }
+  });
+
+  if (trail) {
+    const crumbs = [...trail.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)];
+    const nav = document.createElement("nav");
+    nav.className = "dokka-trail";
+    nav.setAttribute("aria-label", "API location");
+    nav.innerHTML = crumbs
+      .map(([, label, href], index) => {
+        const route = routeFor(href);
+        const text = escapeHtml(label);
+        return index === crumbs.length - 1 || !route ? `<span>${text}</span>` : `<a href="${route}">${text}</a>`;
+      })
+      .join('<span aria-hidden="true">/</span>');
+    article.prepend(nav);
+  }
+  wrapTables(article);
+  insertPathBreakHints(article);
+}
+
 async function renderPage() {
   const renderToken = ++currentRenderToken;
-  const [slug, headingId] = window.location.hash.replace(/^#\/?/, "").split("#");
-  const currentSlug = slug || "overview";
+  const [route, headingId] = window.location.hash.replace(/^#\/?/, "").split("#");
+  const slashAt = route.indexOf("/");
+  const currentSlug = (slashAt === -1 ? route : route.slice(0, slashAt)) || "overview";
+  const subPath = slashAt === -1 ? "" : route.slice(slashAt + 1);
+  const routeKey = `${currentSlug}/${subPath}`;
 
   const pageIndex = pages.findIndex((page) => page.slug === currentSlug);
   const page = pages[pageIndex];
@@ -841,7 +902,7 @@ async function renderPage() {
     return;
   }
 
-  if (currentSlug === loadedSlug) {
+  if (routeKey === loadedSlug) {
     if (headingId) {
       scrollToHeading(headingId);
     } else {
@@ -868,7 +929,8 @@ async function renderPage() {
   }
 
   try {
-    const sources = page.files || [page.file];
+    const isDokkaPage = page.type === "dokka";
+    const sources = isDokkaPage ? [page.root + (subPath || "index.md")] : page.files || [page.file];
     const responses = await Promise.all(sources.map((src) => fetch(src)));
     if (renderToken !== currentRenderToken) return;
     const failed = responses.find((r) => !r.ok);
@@ -877,7 +939,11 @@ async function renderPage() {
     }
     const response = responses[0];
     const isApiPage = page.type === "api";
-    if (isApiPage) {
+    if (isDokkaPage) {
+      const markdown = await response.text();
+      if (renderToken !== currentRenderToken) return;
+      renderDokkaPage(page, subPath, markdown);
+    } else if (isApiPage) {
       const data = await response.json();
       if (renderToken !== currentRenderToken) return;
       renderApiReference(page, data);
@@ -894,12 +960,12 @@ async function renderPage() {
       if (renderToken !== currentRenderToken) return;
     }
 
-    stripManualHeadingNumbers(article);
+    if (!isDokkaPage) stripManualHeadingNumbers(article);
     assignHeadingIds(article);
-    applyHeadingNumbers(article, page.number);
+    if (!isDokkaPage) applyHeadingNumbers(article, page.number);
     attachDiagramZoomControls();
 
-    loadedSlug = page.slug;
+    loadedSlug = routeKey;
     renderTableOfContents(page.slug, "h2, h3");
     renderPagination(pageIndex);
 

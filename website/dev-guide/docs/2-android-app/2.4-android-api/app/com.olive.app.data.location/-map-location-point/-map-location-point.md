@@ -1,0 +1,6 @@
+//[app](../../../index.md)/[com.olive.app.data.location](../index.md)/[MapLocationPoint](index.md)/[MapLocationPoint](-map-location-point.md)
+
+# MapLocationPoint
+
+[release]\
+constructor(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), name: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), latitude: [Double](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-double/index.html), longitude: [Double](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-double/index.html), updatedAt: [Long](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html), live: [Boolean](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html), accuracy: [Float](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-float/index.html)? = null, lastKnown: [Boolean](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html) = false, trail: [List](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html)&lt;[LocationTrailPoint](../-location-trail-point/index.md)&gt; = emptyList())

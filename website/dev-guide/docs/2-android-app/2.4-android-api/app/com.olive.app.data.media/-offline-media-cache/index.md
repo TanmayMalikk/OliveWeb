@@ -1,0 +1,40 @@
+//[app](../../../index.md)/[com.olive.app.data.media](../index.md)/[OfflineMediaCache](index.md)
+
+# OfflineMediaCache
+
+[release]\
+class [OfflineMediaCache](index.md)
+
+App private ciphertext cache with a Keystore encrypted, account scoped manifest.
+
+## Constructors
+
+| | |
+|---|---|
+| [OfflineMediaCache](-offline-media-cache.md) | [release]<br>constructor(context: [Context](https://developer.android.com/reference/kotlin/android/content/Context.html)) |
+
+## Types
+
+| Name | Summary |
+|---|---|
+| [Companion](-companion/index.md) | [release]<br>object [Companion](-companion/index.md) |
+
+## Functions
+
+| Name | Summary |
+|---|---|
+| [availability](availability.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [availability](availability.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), document: [SafetyDocument](../../com.olive.app.data.safety/-safety-document/index.md)): [OfflineMediaAvailability](../-offline-media-availability/index.md)<br>Computes availability. |
+| [cleanupExpiredCandidates](cleanup-expired-candidates.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [cleanupExpiredCandidates](cleanup-expired-candidates.md)()<br>Removes stale unpinned upload bytes even if the document screen was never opened. |
+| [markRevalidated](mark-revalidated.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [markRevalidated](mark-revalidated.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), documentId: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html))<br>Computes mark revalidated. |
+| [pin](pin.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [pin](pin.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), documentId: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html))<br>Promotes an evictable recent copy to an explicit user-selected offline copy. |
+| [promoteUploadCandidate](promote-upload-candidate.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [promoteUploadCandidate](promote-upload-candidate.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), document: [SafetyDocument](../../com.olive.app.data.safety/-safety-document/index.md)): [Boolean](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html)<br>Promotes upload candidate. |
+| [promoteUploadCandidateAsRecent](promote-upload-candidate-as-recent.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [promoteUploadCandidateAsRecent](promote-upload-candidate-as-recent.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), document: [SafetyDocument](../../com.olive.app.data.safety/-safety-document/index.md)): [Boolean](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html)<br>Promotes upload candidate as recent. |
+| [purge](purge.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [purge](purge.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html))<br>Purges only one account. Another account's ciphertext is never touched. |
+| [recentCachingEnabled](recent-caching-enabled.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [recentCachingEnabled](recent-caching-enabled.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html)): [Boolean](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html)<br>Reads whether the account has enabled caching of recently opened media. |
+| [reconcile](reconcile.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [reconcile](reconcile.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), documents: [List](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-list/index.html)&lt;[SafetyDocument](../../com.olive.app.data.safety/-safety-document/index.md)&gt;)<br>Called only with a server confirmed list. Absent documents are treated as revoked. |
+| [registerUploadCandidate](register-upload-candidate.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [registerUploadCandidate](register-upload-candidate.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), documentId: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), source: [File](https://developer.android.com/reference/kotlin/java/io/File.html), size: [Long](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html), checksum: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html))<br>Registers upload candidate. |
+| [remove](remove.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [remove](remove.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), documentId: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html))<br>Removes the offline media cache. |
+| [retainDownloaded](retain-downloaded.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [retainDownloaded](retain-downloaded.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), document: [SafetyDocument](../../com.olive.app.data.safety/-safety-document/index.md), source: [File](https://developer.android.com/reference/kotlin/java/io/File.html))<br>Retains downloaded. |
+| [retainRecentDownloaded](retain-recent-downloaded.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [retainRecentDownloaded](retain-recent-downloaded.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), document: [SafetyDocument](../../com.olive.app.data.safety/-safety-document/index.md), source: [File](https://developer.android.com/reference/kotlin/java/io/File.html)): [Boolean](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html)<br>Retains an authenticated online opening only when this account opted into recent caching. |
+| [setRecentCachingEnabled](set-recent-caching-enabled.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [setRecentCachingEnabled](set-recent-caching-enabled.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), enabled: [Boolean](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html))<br>Disabling the preference removes only evictable recent copies, never manually pinned files. |
+| [verifiedCiphertext](verified-ciphertext.md) | [release]<br>@[Synchronized](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-synchronized/index.html)<br>fun [verifiedCiphertext](verified-ciphertext.md)(uid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), document: [SafetyDocument](../../com.olive.app.data.safety/-safety-document/index.md)): [File](https://developer.android.com/reference/kotlin/java/io/File.html)?<br>Performs the expensive hash check only when bytes are about to be decrypted. |

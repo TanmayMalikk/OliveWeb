@@ -1,0 +1,6 @@
+//[app](../../../index.md)/[com.olive.app.data.media](../index.md)/[MediaUploadPresentation](index.md)/[MediaUploadPresentation](-media-upload-presentation.md)
+
+# MediaUploadPresentation
+
+[release]\
+constructor(jobId: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), ownerUid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), name: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), mimeType: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), status: [MediaTransferStatus](../-media-transfer-status/index.md), bytesTransferred: [Long](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html), totalBytes: [Long](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html), mediaId: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), error: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html)?, createdAt: [Long](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html), voiceConversationId: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html)? = null, chatOnly: [Boolean](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html) = false)

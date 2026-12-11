@@ -1179,3 +1179,15 @@ body.sidebar-collapsed .content-inner {
     break-inside: avoid;
   }
 }
+
+.dokka-trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: var(--muted, #5b6b5f);
+}
+.dokka-trail span[aria-hidden] {
+  opacity: 0.6;
+}

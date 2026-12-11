@@ -1,0 +1,24 @@
+$dokka.format:gfm-v1
+$dokka.linkExtension:md
+$dokka.location:com.olive.app.wear////PointingToDeclaration/wear/com.olive.app.wear/index.md
+$dokka.location:com.olive.app.wear/OliveActivityTileService///PointingToDeclaration/wear/com.olive.app.wear/-olive-activity-tile-service/index.md
+$dokka.location:com.olive.app.wear/OliveActivityTileService/OliveActivityTileService/#/PointingToDeclaration/wear/com.olive.app.wear/-olive-activity-tile-service/-olive-activity-tile-service.md
+$dokka.location:com.olive.app.wear/OliveVitalsTileService///PointingToDeclaration/wear/com.olive.app.wear/-olive-vitals-tile-service/index.md
+$dokka.location:com.olive.app.wear/OliveVitalsTileService/OliveVitalsTileService/#/PointingToDeclaration/wear/com.olive.app.wear/-olive-vitals-tile-service/-olive-vitals-tile-service.md
+$dokka.location:com.olive.app.wear/WatchFitnessActivity///PointingToDeclaration/wear/com.olive.app.wear/-watch-fitness-activity/index.md
+$dokka.location:com.olive.app.wear/WatchFitnessActivity/WatchFitnessActivity/#/PointingToDeclaration/wear/com.olive.app.wear/-watch-fitness-activity/-watch-fitness-activity.md
+$dokka.location:com.olive.app.wear/WatchFitnessBootReceiver///PointingToDeclaration/wear/com.olive.app.wear/-watch-fitness-boot-receiver/index.md
+$dokka.location:com.olive.app.wear/WatchFitnessBootReceiver/WatchFitnessBootReceiver/#/PointingToDeclaration/wear/com.olive.app.wear/-watch-fitness-boot-receiver/-watch-fitness-boot-receiver.md
+$dokka.location:com.olive.app.wear/WatchFitnessBootReceiver/onReceive/#android.content.Context#android.content.Intent/PointingToDeclaration/wear/com.olive.app.wear/-watch-fitness-boot-receiver/on-receive.md
+$dokka.location:com.olive.app.wear/WatchPassiveFitnessService///PointingToDeclaration/wear/com.olive.app.wear/-watch-passive-fitness-service/index.md
+$dokka.location:com.olive.app.wear/WatchPassiveFitnessService/WatchPassiveFitnessService/#/PointingToDeclaration/wear/com.olive.app.wear/-watch-passive-fitness-service/-watch-passive-fitness-service.md
+$dokka.location:com.olive.app.wear/WatchPassiveFitnessService/onNewDataPointsReceived/#androidx.health.services.client.data.DataPointContainer/PointingToDeclaration/wear/com.olive.app.wear/-watch-passive-fitness-service/on-new-data-points-received.md
+$dokka.location:com.olive.app.wear/WatchPassiveRegistrationWorker///PointingToDeclaration/wear/com.olive.app.wear/-watch-passive-registration-worker/index.md
+$dokka.location:com.olive.app.wear/WatchPassiveRegistrationWorker/WatchPassiveRegistrationWorker/#android.content.Context#androidx.work.WorkerParameters/PointingToDeclaration/wear/com.olive.app.wear/-watch-passive-registration-worker/-watch-passive-registration-worker.md
+$dokka.location:com.olive.app.wear/WatchPassiveRegistrationWorker/doWork/#/PointingToDeclaration/wear/com.olive.app.wear/-watch-passive-registration-worker/do-work.md
+$dokka.location:com.olive.app.wear/WatchPhoneListener.Companion///PointingToDeclaration/wear/com.olive.app.wear/-watch-phone-listener/-companion/index.md
+$dokka.location:com.olive.app.wear/WatchPhoneListener.Companion/apply/#android.content.Context#com.google.android.gms.wearable.DataEventBuffer/PointingToDeclaration/wear/com.olive.app.wear/-watch-phone-listener/-companion/apply.md
+$dokka.location:com.olive.app.wear/WatchPhoneListener///PointingToDeclaration/wear/com.olive.app.wear/-watch-phone-listener/index.md
+$dokka.location:com.olive.app.wear/WatchPhoneListener/WatchPhoneListener/#/PointingToDeclaration/wear/com.olive.app.wear/-watch-phone-listener/-watch-phone-listener.md
+$dokka.location:com.olive.app.wear/WatchPhoneListener/onDataChanged/#com.google.android.gms.wearable.DataEventBuffer/PointingToDeclaration/wear/com.olive.app.wear/-watch-phone-listener/on-data-changed.md
+com.olive.app.wear

@@ -1,0 +1,6 @@
+//[app](../../../index.md)/[com.olive.app.data.messaging](../index.md)/[OutgoingMessage](index.md)/[OutgoingMessage](-outgoing-message.md)
+
+# OutgoingMessage
+
+[release]\
+constructor(id: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), ownerUid: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), conversationId: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), senderUsername: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), ciphertext: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html), clientSentAt: [Long](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html), clientSequence: [Long](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-long/index.html) = 0, status: [MessageDeliveryStatus](../-message-delivery-status/index.md) = MessageDeliveryStatus.QUEUED, attemptCount: [Int](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html) = 0, failureCode: [String](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html)? = null, attachment: [OutgoingAttachment](../-outgoing-attachment/index.md)? = null)
