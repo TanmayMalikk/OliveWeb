@@ -1,5 +1,5 @@
 & {
-    $version = ''
+    $version = 'v1.0.2.1'
     $allowVersionReset = $false
     $releaseNotes = @('')
     $mandatory = $true
