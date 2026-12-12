@@ -66,13 +66,25 @@ jobs:
         run: |
           python3 - << 'EOF'
           import os
+          import re
+          import socket
           import time
           import urllib.error
           import urllib.parse
           import urllib.request
 
+          # GitHub runners often have no IPv6 route, so resolve IPv4 only.
+          _getaddrinfo = socket.getaddrinfo
+          socket.getaddrinfo = lambda host, *args, **kwargs: [
+              info for info in _getaddrinfo(host, *args, **kwargs) if info[0] == socket.AF_INET
+          ]
+
           DEFAULT_URL = "https://yourolivebranch.ca"
           raw = os.environ.get("SITE_URL", "").strip().strip('"').strip("'").strip()
+          # Accept a pasted Markdown link such as [https://site](https://site).
+          link = re.fullmatch(r"\[[^\]]*\]\(([^)\s]+)\)", raw)
+          if link:
+              raw = link.group(1)
           if not raw:
               raw = DEFAULT_URL
           if "://" not in raw:
