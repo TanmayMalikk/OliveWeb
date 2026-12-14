@@ -1,0 +1,14 @@
+﻿:root {
+  --day: #EEF2E8; --paper: #FFFFFF; --ink: #253322; --olive: #354E2C; --night: #314B28;
+  --pale: #E3EEDB; --sage: #CDE0C3; --outline: #5D6952; --divider: #75816A;
+
+  /* live theme (tweened by stage/theme.js) */
+  --bg: #EEF2E8; --fg: #253322; --fg2: #5D6952; --line: #CDE0C3; --pool: rgba(255,255,255,.75);
+
+  --font-display: 'Newsreader Variable', 'Newsreader', Georgia, serif;
+  --font-text: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
+
+  --t-hero: 168px; --t-h1: 112px; --t-h2: 72px; --t-h3: 44px; --t-body: 28px; --t-small: 20px;
+  --margin: 120px;
+  --ease-dev: power3.inOut;
+}

@@ -1,0 +1,52 @@
+﻿.device { position: absolute; left: 0; top: 0; will-change: transform, opacity; pointer-events: none; visibility: hidden; }
+.device.is-on { visibility: visible; }
+.device-pool { position: absolute; left: 50%; top: 50%; width: 1500px; height: 1500px; margin: -750px 0 0 -750px; border-radius: 50%; background: radial-gradient(closest-side, var(--pool), transparent); pointer-events: none; opacity: .9; }
+
+/* phone */
+#phone { width: 440px; height: 963px; margin: -481.5px 0 0 -220px; }
+#phone .body { position: absolute; inset: 0; border-radius: 56px; background: #12170f;
+  box-shadow: 0 0 0 1.5px #3b4637 inset, 0 0 0 1px rgba(255,255,255,.08), 0 2px 4px rgba(20,28,16,.25), 0 24px 40px -10px rgba(20,28,16,.35), 0 70px 110px -30px rgba(20,28,16,.45); }
+#phone .body::after { content: ''; position: absolute; inset: 0; border-radius: 56px; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.07); pointer-events: none; }
+#phone .btn { position: absolute; width: 4px; background: #232b1f; border-radius: 2px; }
+#phone .btn.vol1 { left: -4px; top: 230px; height: 70px; } #phone .btn.vol2 { left: -4px; top: 318px; height: 70px; }
+#phone .btn.pwr { right: -4px; top: 290px; height: 110px; }
+#phone .screen { position: absolute; inset: 10px; border-radius: 46px; overflow: hidden; background: #000; }
+#live-screen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #0b0f09; outline: none; pointer-events: none; }
+#phone.is-interactive #live-screen { pointer-events: auto; cursor: pointer; }
+#phone.is-interactive { pointer-events: none; }
+#phone .hole { position: absolute; top: 14px; left: 50%; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%; background: #05070a; box-shadow: 0 0 0 2px rgba(255,255,255,.04); z-index: 3; pointer-events: none; }
+#phone .overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #1a2316; color: var(--pale); font-size: 20px; pointer-events: none; transition: opacity .4s; }
+#phone .overlay img { width: 72px; height: 72px; border-radius: 18px; opacity: .9; }
+#phone .overlay small { font-size: 15px; color: var(--sage); opacity: .75; }
+#phone.is-live .overlay { opacity: 0; }
+#phone.is-focused .body { box-shadow: 0 0 0 1.5px #3b4637 inset, 0 0 0 3px var(--sage), 0 24px 40px -10px rgba(20,28,16,.35), 0 70px 110px -30px rgba(20,28,16,.45); }
+
+/* laptop */
+#laptop { width: 1240px; height: 780px; margin: -390px 0 0 -620px; }
+#laptop .lid { position: absolute; left: 0; top: 0; width: 1240px; height: 740px; border-radius: 22px 22px 6px 6px; background: #1b2118; padding: 14px 14px 18px; box-shadow: 0 2px 4px rgba(20,28,16,.2), 0 40px 70px -20px rgba(20,28,16,.4); }
+#laptop .base { position: absolute; left: -60px; top: 738px; width: 1360px; height: 18px; border-radius: 4px 4px 22px 22px; background: linear-gradient(#cfd6c7, #aab3a1); box-shadow: 0 20px 30px -10px rgba(20,28,16,.35); }
+#laptop .base::after { content: ''; position: absolute; left: 50%; top: 0; width: 180px; height: 6px; margin-left: -90px; border-radius: 0 0 8px 8px; background: #8d967f; }
+#laptop .chrome { height: 56px; background: #f1f4ec; border-radius: 10px 10px 0 0; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+#laptop .chrome i { width: 12px; height: 12px; border-radius: 50%; background: #c9d1c0; }
+#laptop .chrome .url { margin-left: 18px; flex: 1; max-width: 560px; height: 30px; border-radius: 15px; background: #fff; color: var(--outline); font-size: 15px; display: flex; align-items: center; padding: 0 16px; border: 1px solid #dfe5d8; }
+#laptop .page { position: relative; height: calc(100% - 56px); background: #fff; border-radius: 0 0 6px 6px; overflow: hidden; }
+#laptop iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+#laptop .missing { position: absolute; inset: 0; display: none; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 90px; gap: 14px; background: #f5f6ee; color: var(--ink); }
+#laptop .missing.is-on { display: flex; }
+#laptop .missing h4 { font-family: var(--font-display); font-weight: 340; font-size: 52px; letter-spacing: -.02em; line-height: 1; }
+#laptop .missing p { font-size: 22px; color: var(--outline); max-width: 34em; }
+#laptop .missing code { background: #e3eedb; padding: 2px 8px; border-radius: 6px; font-size: 20px; }
+
+/* watch (illustration) */
+#watch { width: 460px; height: 560px; margin: -280px 0 0 -230px; }
+#watch .strap { position: absolute; left: 130px; width: 200px; background: #2a3526; }
+#watch .strap.t { top: 0; height: 120px; border-radius: 40px 40px 0 0; } #watch .strap.b { bottom: 0; height: 120px; border-radius: 0 0 40px 40px; }
+#watch .case { position: absolute; left: 0; top: 50px; width: 460px; height: 460px; border-radius: 50%; background: #1a2116; box-shadow: 0 0 0 6px #4a5744, 0 0 0 7px rgba(255,255,255,.12), 0 40px 70px -20px rgba(20,28,16,.5); }
+#watch .face { position: absolute; inset: 22px; border-radius: 50%; background: #0e130c; color: var(--pale); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+#watch .face .time { font-family: var(--font-display); font-size: 84px; letter-spacing: -.02em; line-height: 1; font-weight: 340; }
+#watch .face .row { display: flex; gap: 28px; font-size: 20px; color: var(--sage); margin-top: 8px; }
+#watch .face .row b { display: block; font-size: 34px; color: var(--pale); font-weight: 500; }
+#watch .ill { position: absolute; bottom: 36px; font-size: 14px; color: var(--divider); letter-spacing: .02em; }
+#watch .tag { position: absolute; left: 50%; bottom: -40px; transform: translateX(-50%); font-size: 16px; font-weight: 500; color: var(--fg2); white-space: nowrap; }
+/* Stream dropped after first frame: keep last frame, show a small status pill. */
+#phone.is-stale .screen::after { content: 'Reconnecting\2026'; position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); z-index: 3; padding: 6px 14px; border-radius: 999px; background: rgba(20,28,16,.82); color: var(--pale); font-size: 16px; pointer-events: none; }

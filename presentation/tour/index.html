@@ -1,0 +1,1414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Daily Digest</title>
+<link rel="icon" href="/brand/ic_news.svg" type="image/svg+xml" id="favicon">
+<link rel="stylesheet" href="./tour.css">
+<link rel="stylesheet" href="./tour-app.css">
+<link rel="stylesheet" href="./scenes.css">
+</head>
+<body>
+<!--
+  Olive guided tour v4, "Four days with Noor". Scripted, synthetic demo data only
+  (Noor = User, Elise = Safe Contact, Priya = Staff, Marcus = Admin). Nothing here talks to Firebase, Android or any person.
+  Screens rebuilt from the Compose code (strings, order, colours): ui/covers/*, ui/users/*, ui/shared/OliveColors.kt.
+  Hotline entries: app/src/main/assets/hotlines/provinces/ResourcesON.json (display only, never dialled).
+  Logos and images: genuine assets in public/brand, public/screens (see ASSET_MANIFEST.md).
+-->
+<div id="stagebg" aria-hidden="true"><i class="light l1"></i><i class="light l2"></i></div>
+<div id="day" aria-hidden="true"><small id="day-k"></small><b id="day-t"></b></div>
+<div id="subs" aria-live="polite"><span class="nar"><i></i><i></i><i></i><span id="nar-who">Narrator</span></span><p id="subs-t"></p></div>
+<div id="begin">
+  <img src="/brand/welcome_olive_logo.png" alt="Olive">
+  <h1 class="serif">Four days with Noor</h1>
+  <p>A guided story through Olive. Sound on: a narrator will walk you through it.</p>
+  <button class="btn begin-btn" id="begin-btn">Begin</button>
+  <small>Plays by itself · → or Space skips ahead · A pauses autoplay · M mutes · R restarts</small>
+</div>
+<div id="touchbar"><button id="tb-auto" aria-pressed="true" aria-label="Toggle autoplay"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path class="pl" d="M7 5v14l11-7z"/><path class="ps" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><b>Auto</b></button><button id="tb-mute" aria-label="Mute or unmute the narrator"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button><button id="tb-skip" aria-label="Skip ahead"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 7 6-7 6zM17 6v12"/></svg></button></div>
+<div id="rotate"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><p>Turn your phone upright to follow along</p></div>
+<div id="chapter" aria-hidden="true"><small id="ch-n"></small><b id="ch-t"></b></div>
+<div id="role" aria-hidden="true"><img id="role-ic" src="/brand/ic_news_launcher_art.png" alt=""><span id="role-name">Noor · User</span></div>
+<div id="device">
+  <div id="screen">
+
+    <!-- ===================== COVERS ===================== -->
+    <!-- Daily Digest: Today (NewsFeedScreen.kt) -->
+    <section class="scr a" id="s-digest">
+      <div class="statusbar" data-t="7:12"></div>
+      <header class="dd-bar">
+        <div class="dd-brand"><b class="serif"><i data-ic="news"></i>Daily Digest</b><small>Local edition</small></div>
+        <div class="dd-seg"><span class="on"><i data-ic="pin"></i>Local</span><span><i data-ic="globe"></i>Global</span></div>
+        <span class="a-ib"><i data-ic="refresh"></i></span>
+      </header>
+      <div class="scroll dd-list">
+        <div class="dd-search" id="dd-search"><i data-ic="search"></i><span class="dd-ph" id="dd-ph">Search headlines</span><span class="dd-q" id="dd-q"></span><i data-ic="x" class="dd-clear"></i></div>
+        <div class="dd-date"><span class="dd-locbox"><i data-ic="pin"></i></span><div><b class="serif">Monday, November 30</b><small>News near Mountain View</small></div><i data-ic="edit" class="dd-edit"></i></div>
+        <div class="dd-chips"><span class="on">All</span><span>World</span><span>Business</span><span>Technology</span><span>Science</span><span>Health</span><span>Sports</span><span>Culture</span></div>
+        <h3 class="serif dd-h">Latest stories</h3>
+        <article class="dd-hero" id="dd-hero">
+          <div class="dd-hero-top"><span class="dd-pill"><i data-ic="star"></i>TOP STORY</span><span class="dd-hero-r"><span class="a-muted">3 min read</span><i data-ic="bookmark"></i></span></div>
+          <h2 class="serif">NASA eyes Moffett Field in Mountain View for massive data center</h2>
+          <img src="/tour/digest-top-story.jpg" alt="">
+          <p class="serif">In the race to power artificial intelligence, NASA is floating the idea of leasing land at Moffett Field for a large-scale data center.</p>
+          <div class="dd-hero-f"><span class="dd-tag">Technology</span><span class="dd-src">Mountain View Voice</span><b>Read full story <i data-ic="arrow"></i></b></div>
+        </article>
+        <div id="dd-results">
+          <article class="dd-story" data-q="library">
+            <div class="dd-st-top"><b class="serif">Palo Alto Online</b><small class="a-muted">Nov 30 · 2 min read</small><i data-ic="bookmark"></i></div>
+            <hr class="dd-st-rule">
+            <span class="dd-st-tag">Local</span>
+            <h3 class="serif">Mountain View Public Library extends weekend hours through winter</h3>
+            <span class="dd-st-read">Read full story <i data-ic="arrow"></i></span>
+          </article>
+          <article class="dd-story" data-q="library">
+            <div class="dd-st-top"><b class="serif">Los Altos Town Crier</b><small class="a-muted">Nov 30 · 3 min read</small><i data-ic="bookmark"></i></div>
+            <hr class="dd-st-rule">
+            <span class="dd-st-tag">Community</span>
+            <h3 class="serif">New library makerspace opens with free classes for adults</h3>
+            <span class="dd-st-read">Read full story <i data-ic="arrow"></i></span>
+          </article>
+          <article class="dd-story">
+            <div class="dd-st-top"><b class="serif">The Mercury News</b><small class="a-muted">Nov 30 · 2 min read</small><i data-ic="bookmark"></i></div>
+            <hr class="dd-st-rule">
+            <span class="dd-st-tag">Transit</span>
+            <h3 class="serif">Caltrain electrified service adds early-morning trains</h3>
+            <span class="dd-st-read">Read full story <i data-ic="arrow"></i></span>
+          </article>
+          <article class="dd-story">
+            <div class="dd-st-top"><b class="serif">KQED</b><small class="a-muted">Nov 30 · 4 min read</small><i data-ic="bookmark"></i></div>
+            <hr class="dd-st-rule">
+            <span class="dd-st-tag">Weather</span>
+            <h3 class="serif">Rain returns to the South Bay after a dry November</h3>
+            <span class="dd-st-read">Read full story <i data-ic="arrow"></i></span>
+          </article>
+        </div>
+      </div>
+      <nav class="dd-nav"><button class="on" tabindex="-1"><span><i data-ic="news"></i></span>Today</button><button tabindex="-1"><span><i data-ic="bookmark"></i></span>Saved</button><button id="dd-account"><span><i data-ic="person"></i></span>Account</button></nav>
+    </section>
+
+    <!-- Daily Digest: Account (CoverAccountPanel, olive centred under the divider) -->
+    <section class="scr a" id="s-account">
+      <div class="statusbar" data-t="6:41"></div>
+      <header class="dd-bar"><div class="dd-brand"><b class="serif"><i data-ic="news"></i>Daily Digest</b></div></header>
+      <i data-pullchain></i>
+      <div class="scroll a-pad">
+        <h1 class="serif acc-h">Account</h1>
+        <p class="a-muted">Manage the profile details shown in Daily Digest.</p>
+        <div class="acc-card2">
+          <span class="acc-user">@noor.reads</span>
+          <div class="a-field"><label>Full name</label>Noor Haddad</div>
+          <div class="ob-bday"><small>Date of birth (required)</small><span class="a-btn out wide">March 14, 1996</span></div>
+          <b class="acc-loc">Location</b>
+          <div class="a-field"><label>Street address (optional)</label>&nbsp;</div>
+          <div class="a-field"><label>Apartment / unit (optional)</label>&nbsp;</div>
+          <div class="a-field"><label>City (required)</label>Mountain View</div>
+          <div class="a-field"><label>Province / state (optional)</label>California</div>
+          <div class="a-field"><label>Postal / ZIP code (optional)</label>&nbsp;</div>
+          <div class="a-field"><label>Country (optional)</label>&nbsp;</div>
+          <span class="a-btn wide">Save account settings</span>
+          <hr class="a-div">
+          <div class="olive-spot c"><button class="olive" id="olive" aria-label="olive icon"><svg class="olive-g" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="27.84" cy="27.84" rx="8" ry="10.5" fill="#354E2C" transform="rotate(-18 27.84 27.84)"/><ellipse cx="25.84" cy="18.84" rx="4" ry="2" fill="#CDE0C3" transform="rotate(-35 24.84 19.84)"/></svg><svg class="hold-ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29"/></svg></button></div>
+        </div>
+        <p class="a-muted center small ver">Version v1.0.0.0</p>
+      </div>
+      <nav class="dd-nav"><button tabindex="-1"><span><i data-ic="news"></i></span>Today</button><button tabindex="-1"><span><i data-ic="bookmark"></i></span>Saved</button><button class="on" tabindex="-1"><span><i data-ic="person"></i></span>Account</button></nav>
+    </section>
+
+    <!-- Olive Fitness: Home (FitnessCover.kt, FitnessHomePage.kt) -->
+    <section class="scr a fit" id="s-fit">
+      <div class="statusbar" data-t="7:12"></div>
+      <header class="fit-top"><h1>Olive Fitness</h1><button class="fit-gear" id="fit-gear"><i data-ic="gear"></i></button></header>
+      <nav class="fit-tabs"><span class="on"><i data-ic="home"></i>Home</span><span><i data-ic="walk"></i>Activity</span><button id="fit-vitals-tab"><i data-ic="heart"></i>Vitals</button><span><i data-ic="food"></i>Nutrition</span><span><i data-ic="spark"></i>AI Coach</span></nav>
+      <div class="scroll">
+        <p class="a-muted fit-sub">Your daily activity and nutrition, all in one place.</p>
+        <div class="fit-sum">
+          <h3>Today’s summary</h3>
+          <div class="fs-row"><span class="fs-ic"><i data-ic="walk"></i></span>Steps today<b>6482</b></div>
+          <div class="fs-row"><span class="fs-ic"><i data-ic="flame"></i></span>Calories<b>1340</b></div>
+          <div class="fs-row"><span class="fs-ic"><i data-ic="food"></i></span>Protein<b>58 g</b></div>
+        </div>
+        <div class="fit-steps">
+          <div class="fst-top"><span class="fs-ic pale"><i data-ic="walk"></i></span><div><small>Steps today</small><b>6482</b></div><div class="fst-pct"><b>81%</b><small>Goals</small></div></div>
+          <div class="bar-p"><i style="width:81%"></i></div>
+          <div class="fs-row"><span class="fs-ic"><i data-ic="walk"></i></span>Daily step goal<b>8000</b></div>
+          <div class="fs-row"><span class="fs-ic"><i data-ic="route"></i></span>Distance<b>4.6 km</b></div>
+          <div class="fs-row"><span class="fs-ic"><i data-ic="flame"></i></span>Active calories<b>259 kcal</b></div>
+        </div>
+        <div class="fit-goals"><div><b>Goals</b><small>Update activity and nutrition goals</small></div><i data-ic="gear"></i></div>
+      </div>
+    </section>
+
+    <!-- Olive Fitness: Vitals (FitnessVitals.kt) -->
+    <section class="scr a fit" id="s-fitvitals">
+      <div class="statusbar" data-t="7:12"></div>
+      <header class="fit-top"><h1>Olive Fitness</h1><span class="fit-gear"><i data-ic="gear"></i></span></header>
+      <nav class="fit-tabs"><span><i data-ic="home"></i>Home</span><span><i data-ic="walk"></i>Activity</span><span class="on"><i data-ic="heart"></i>Vitals</span><button id="fv-nut-tab"><i data-ic="food"></i>Nutrition</button><span><i data-ic="spark"></i>AI Coach</span></nav>
+      <div class="scroll">
+        <h2 class="fit-h">Vitals</h2>
+        <p class="a-muted fit-sub">Heart-rate summaries from a connected Wear OS watch.</p>
+        <div class="fit-chart">
+          <div class="fc-hd">
+            <b>Heart rate</b>
+            <small class="a-muted">Nov 30, 2026</small>
+            <strong class="fc-rng">58–151 bpm</strong>
+            <span class="a-muted">Average heart rate 132 bpm</span>
+          </div>
+          <svg viewBox="0 0 320 170" id="hr-chart"></svg>
+          <div class="fc-days" id="hr-days"></div>
+        </div>
+        <div class="fit-watch"><span class="fw-dot">•</span><div><b>Watch connected</b><small>Heart-rate data for Today</small><small>Updated 7:12 AM</small></div></div>
+        <div class="vit-grid4">
+          <div><small>Peak heart rate</small><b>151</b><em>bpm</em></div>
+          <div><small>Lowest heart rate</small><b>58</b><em>bpm</em></div>
+          <div><small>Resting heart rate</small><b>61</b><em>bpm</em></div>
+          <div><small>Average heart rate</small><b>132</b><em>bpm</em></div>
+        </div>
+        <p class="a-muted small fit-note">Resting heart rate uses readings taken while your step count is not changing. These fitness estimates are not medical advice.</p>
+      </div>
+    </section>
+
+    <!-- Wear OS Olive Fitness (WatchFitnessScreen.kt) -->
+    <section class="scr" id="s-watch">
+      <div class="watch">
+        <b class="w-title">Olive Fitness</b>
+        <div class="w-tabs"><span class="on">Home</span><span>Move</span><span>Vitals</span><span>Food</span></div>
+        <div class="w-card">
+          <div class="w-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="trk"/><circle cx="50" cy="50" r="42" class="val" id="w-val"/></svg><div><b>6482</b><small>steps</small></div></div>
+          <small class="w-goal">8000 total steps</small>
+        </div>
+        <div class="w-met"><div><b>141</b><small>bpm</small></div><div><b>259</b><small>kcal burned</small></div></div>
+      </div>
+    </section>
+
+    <!-- Little Grove (web: PublicCoverPage.tsx) -->
+    <section class="scr" id="s-grove">
+      <img class="grove-shot" src="/screens/little-grove.png" alt="">
+      <button class="grove-acct-hot" id="grove-acct" aria-label="Account"></button>
+      <div class="grove-acct" id="grove-panel">
+        <div class="grove-topbar">
+          <div class="grove-tabs"><span>Game</span><span class="on">Account</span></div>
+          <i data-pullchain></i>
+        </div>
+        <div class="grove-acard">
+          <small class="eyebrow">ACCOUNT</small>
+          <h2>Your account.</h2>
+          <p class="muted">Account access and private settings.</p>
+          <button class="olive web" id="grove-olive" aria-label="olive icon"><i data-ic="leaf"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Olive Fitness: Settings (CoverSettingsPage, same CoverAccountPanel) -->
+    <section class="scr a fit" id="s-fitset">
+      <div class="statusbar" data-t="11:10"></div>
+      <header class="a-bar"><span class="a-ib"><i data-ic="back"></i></span><h1>Settings</h1></header>
+      <i data-pullchain></i>
+      <div class="scroll a-pad">
+        <div class="acc-card2 flat">
+          <span class="acc-user">@noor.moves</span>
+          <div class="a-field"><label>Full name</label>Noor Haddad</div>
+          <div class="ob-bday"><small>Date of birth (required)</small><span class="a-btn out wide">March 14, 1996</span></div>
+          <b class="acc-loc">Location</b>
+          <div class="a-field"><label>Street address (optional)</label>&nbsp;</div>
+          <div class="a-field"><label>Apartment / unit (optional)</label>&nbsp;</div>
+          <div class="a-field"><label>City (required)</label>Mountain View</div>
+          <div class="a-field"><label>Province / state (optional)</label>California</div>
+          <div class="a-field"><label>Postal / ZIP code (optional)</label>&nbsp;</div>
+          <div class="a-field"><label>Country (optional)</label>&nbsp;</div>
+          <span class="a-btn wide">Save account settings</span>
+          <hr class="a-div">
+          <div class="olive-spot c"><button class="olive" id="olive2" aria-label="olive icon"><svg class="olive-g" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="27.84" cy="27.84" rx="8" ry="10.5" fill="#354E2C" transform="rotate(-18 27.84 27.84)"/><ellipse cx="25.84" cy="18.84" rx="4" ry="2" fill="#CDE0C3" transform="rotate(-35 24.84 19.84)"/></svg><svg class="hold-ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29"/></svg></button></div>
+        </div>
+        <p class="a-muted center small ver">Version v1.0.0.0</p>
+      </div>
+      <div class="veil" id="veil"><div class="veil-text" id="veil-text"></div></div>
+    </section>
+
+    <!-- ===================== ENTRY (PinPrompt) ===================== -->
+    <section class="scr a" id="s-pin">
+      <div class="statusbar" data-t="7:12"></div>
+      <span class="qx-c" tabindex="-1"><i data-ic="x"></i></span>
+      <div class="pin2">
+        <span class="pin-lock2"><i data-ic="lock"></i></span>
+        <h2>Enter PIN</h2>
+        <div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <button class="a-btn wide" id="unlock" disabled>Unlock</button>
+      </div>
+    </section>
+
+    <!-- ===================== OLIVE BRANCH: USER ===================== -->
+    <!-- SafeHomeScreen (UserDashboard.kt) -->
+    <section class="scr a" id="s-home">
+      <div class="statusbar" data-t="7:12"></div>
+      <header class="ob-bar"><span class="serif ob-t">Olive Branch</span><span class="ob-acts2"><span class="a-tib"><i data-ic="download"></i></span><span class="a-tib"><i data-ic="camera"></i></span><button class="a-tib" id="home-set"><i data-ic="gear"></i></button></span></header>
+      <div class="scroll a-pad" id="home-scroll">
+        <h1 class="ob-h">Your safe space</h1>
+        <p class="a-muted ob-lead">Use Quick exit from any page to lock this area and return to your cover app.</p>
+        <div class="row2"><span class="a-sc"><i data-ic="person"></i>My profile</span><button class="a-sc" id="home-activity"><i data-ic="history"></i>Account activity</button></div>
+        <h3 class="ob-sec">Private features</h3>
+        <div class="ob-tiles">
+          <button class="ob-tile" id="t-notes"><span><i data-ic="note"></i></span>Notes &amp; incidents</button>
+          <button class="ob-tile" id="t-msgs"><span class="tile-badge-host"><i data-ic="chat"></i><em class="a-badge" id="msgs-badge">1</em></span>Messages</button>
+          <button class="ob-tile" id="t-plan"><span><i data-ic="shield"></i></span>Safety plan</button>
+          <button class="ob-tile" id="t-docs"><span><i data-ic="folder"></i></span>Documents</button>
+        </div>
+        <p class="a-muted small ob-foot">Leaving the app locks this area. A cover app does not make Olive Branch impossible to discover.</p>
+        <span class="a-btn out light wide">Sign out on this device</span>
+      </div>
+      <div class="scrim" id="scrim"></div>
+      <div class="support2" id="support">
+        <button id="sp-map"><span><i data-ic="pin"></i></span>Map view</button>
+        <span><span><i data-ic="book"></i></span>Walkthrough</span>
+        <button id="sp-staff"><span><i data-ic="headset"></i></span>Request help from staff</button>
+        <span class="red"><span><i data-ic="warn"></i></span>Emergency</span>
+        <button id="sp-hot"><span><i data-ic="phone"></i></span>Hotline resources</button>
+        <button id="sp-contacts"><span><i data-ic="contacts"></i></span>Safe contacts</button>
+      </div>
+      <button class="fab2" id="fab" aria-label="Support"><i data-ic="plus"></i></button>
+      <button class="qx2" id="qx-home"><i data-ic="x"></i>Quick exit</button>
+    </section>
+
+    <!-- Notes & incidents (UserNotesScreen.kt) -->
+    <section class="scr a" id="s-notes">
+      <div class="statusbar" data-t="11:41"></div>
+      <header class="a-bar"><span class="a-ib"><i data-ic="back"></i></span><h1>Notes &amp; incidents</h1><span class="a-ib"><i data-ic="trash"></i></span><span class="a-tib sm"><i data-ic="plus"></i></span></header>
+      <div class="scroll a-pad">
+        <div class="a-field srch"><i data-ic="search"></i>Search notes</div>
+        <div class="a-chips"><span class="on"><i data-ic="check"></i>All entries</span><span>Notes</span><span>Incidents</span></div>
+        <div><span class="a-btn out sm"><i data-ic="sort"></i>Newest first</span></div>
+        <h4 class="a-lbl pin-h">Pinned</h4>
+        <div class="nt-card"><div class="nt-k"><span>Note</span><i data-ic="pin2" class="nt-pin on"></i></div><b>Things to pack</b><p>Passport, health card, charger, spare keys</p><small class="a-muted">Dec 2, 2026 · 23:40 EST</small></div>
+        <h4 class="a-lbl oth-h">Others</h4>
+        <button class="nt-card inc" id="e-inc"><div class="nt-k"><span>Incident <i data-ic="attach"></i></span><i data-ic="pin2" class="nt-pin"></i></div><b>Argument at home</b><p>Shouting and a broken phone. No injuries.</p><div class="nt-thumb"><span><i data-ic="photo"></i>broken-phone.jpg</span></div><small class="a-muted">Edited · Dec 2, 2026 · 23:44 EST</small><span class="a-btn out sm nt-editlog">Edit log (2)</span></button>
+      </div>
+      <i data-safefabs></i>
+    </section>
+    <section class="scr a" id="s-incident">
+      <div class="statusbar" data-t="11:44"></div>
+      <header class="a-bar"><span class="a-ib"><i data-ic="back"></i></span><h1>Edit private entry</h1><button class="a-ib" id="inc-share" aria-label="Manage note sharing"><i data-ic="share"></i></button><span class="a-ib"><i data-ic="pin2"></i></span><span class="a-ib"><i data-ic="trash"></i></span></header>
+      <div class="scroll a-pad">
+        <div class="a-chips split2"><span>Note</span><span class="on"><i data-ic="check"></i>Incident</span></div>
+        <div class="a-field"><label>Title (optional)</label>Argument at home</div>
+        <p class="a-muted small">Date, time, and location are optional but recommended.</p>
+        <div class="inc-dt"><i data-ic="calendar"></i><div><small>Date of incident</small><b>Dec 2, 2026</b></div><i data-ic="x" class="dt-x"></i></div>
+        <div class="inc-dt"><i data-ic="clock"></i><div><small>Approx. time</small><b>21:40</b></div><i data-ic="x" class="dt-x"></i></div>
+        <div class="a-field sel"><label>Location of incident</label><span>142 Harbord St, Toronto, ON</span><i data-ic="pin2"></i></div>
+        <small class="a-muted small">Enter coordinates, choose an address suggestion, or describe any location in your own words.</small>
+        <div class="inc-pin"><small>Drop or drag the pin</small><div class="map"><svg class="map-svg" id="inc-svg" viewBox="0 0 390 160" preserveAspectRatio="xMidYMid slice"></svg></div></div>
+        <div class="a-field tall"><label>Incident details (required)</label>Shouting and a broken phone. No injuries. I left the room and waited until it was quiet.</div>
+        <span class="a-btn wide"><i data-ic="attach"></i>Add attachment</span>
+        <p class="a-muted small">Incident attachments are automatically marked as evidence.</p>
+        <div class="inc-att-grid">
+          <div class="dc-card"><div class="dc-prev"><span class="dc-badge">Photo</span><span class="dc-ev">Evidence</span><i data-ic="photo"></i></div><div class="dc-meta"><b>broken-phone.jpg</b><i data-ic="x"></i></div></div>
+        </div>
+        <button class="a-btn wide" id="inc-save">Update private entry</button>
+        <span class="a-btn out wide sm">Edit log (2)</span>
+      </div>
+      <i data-safefabs></i>
+      <div class="scrim dark" id="ns-scrim"></div>
+      <div class="a-dlg" id="ns-sheet">
+        <b>Share private entry</b>
+        <p class="a-muted small">Only selected accepted friends can open this note or incident. Uncheck a person to revoke their access immediately.</p>
+        <button class="a-checkrow" id="ns-elise"><i class="a-cb"></i><div><b>Elise</b><small>@elise.runs</small></div></button>
+        <div class="a-checkrow"><i class="a-cb"></i><div><b>Maya</b><small>@maya.k</small></div></div>
+        <div class="a-dlg-b"><span class="a-link">Cancel</span><button class="a-btn sm" id="ns-done">Save</button></div>
+      </div>
+    </section>
+
+    <!-- Friends & messages (FriendsAndMessagesScreen.kt) -->
+    <section class="scr a" id="s-msgs">
+      <div class="statusbar" data-t="8:03"></div>
+      <header class="a-bar"><span class="a-ib"><i data-ic="back"></i></span><h1>Friends &amp; messages</h1></header>
+      <div class="a-tabs pad20"><span class="on" id="tab-dms">DMs <em class="a-badge">1</em></span><button id="tab-tix">Ticket chats <em class="a-badge" id="tix-badge" hidden>1</em></button></div>
+      <div class="scroll a-pad" id="pane-dms">
+        <div class="row-sb"><span class="a-fchip">Unread only</span><span class="a-btn sm"><i data-ic="invite"></i>Invite</span></div>
+        <div class="a-ocard"><small>Have an invite code? (optional)</small><div class="row-sb"><div class="a-field mini"><label>Invite code</label>&nbsp;</div><span class="a-btn sm">Add connection</span></div></div>
+        <p class="a-coll"><i data-ic="chev"></i>Outgoing Friend Requests</p>
+        <p class="a-coll"><i data-ic="chev"></i>Friends <span class="a-cnt">1</span></p>
+        <button class="cv-row" id="dm-sam"><i data-ic="person"></i><div><b>Elise</b><small>Secure message</small></div><em class="a-badge">1</em></button>
+        <span class="a-btn out wide sm">Archived chats (0)</span>
+      </div>
+      <div class="scroll a-pad" id="pane-tix" hidden>
+        <span class="a-fchip">Unread only</span>
+        <button class="cv-row" id="tix-support"><i data-ic="headset"></i><div><b>Support Ticket #12</b><small>Secure message</small></div><em class="a-badge">1</em></button>
+        <button class="cv-row" id="tix-consult"><i data-ic="headset"></i><div><b>Consult Ticket #7</b><small>New conversation</small></div></button>
+        <span class="a-btn out wide sm">Archived chats (0)</span>
+      </div>
+      <i data-safefabs></i>
+    </section>
+
+    <!-- Conversation (ConversationScreen.kt) -->
+    <section class="scr a" id="s-chat">
+      <div class="statusbar" data-t="8:04"></div>
+      <header class="cv-bar"><span class="a-ib"><i data-ic="back"></i></span><span class="cv-av" id="cv-av"><i data-ic="person"></i><em></em></span><div class="cv-t" id="cv-open"><b id="cv-name">Elise</b><small id="cv-sub">2 members</small></div><button class="a-ib" id="chat-call" aria-label="Start voice call"><i data-ic="phone"></i></button><span class="a-ib"><i data-ic="search"></i></span></header>
+      <span class="qx-c" tabindex="-1"><i data-ic="x"></i></span>
+      <div class="scroll chat-scroll" id="chat-scroll"><div class="msgs" id="msgs"></div></div>
+      <div class="vm-bar" id="vm-rec"><span class="a-ib"><i data-ic="x"></i></span><b id="vm-t">0:00 / 5:00</b><span class="vm-wave" id="vm-wave"></span></div>
+      <div class="vm-bar rev" id="vm-rev"><span class="a-ib"><i data-ic="x"></i></span><span class="vm-pl" id="vm-pl"><i data-ic="play"></i></span><div class="vm-rev-mid"><span class="vm-wave still"></span><small>0:07</small></div><button class="a-ib" id="vm-send" aria-label="Send"><i data-ic="send"></i></button></div>
+      <div class="composer2"><span class="a-ib"><i data-ic="attach"></i></span><div class="msgfield"><label>Message</label><span class="val" id="msg-val"></span><button class="a-ib mic-b" id="msg-mic" aria-label="Record a voice message"><i data-ic="mic"></i></button><button class="vm-stop-in" id="vm-stop" hidden aria-label="Stop recording"><i data-ic="stop"></i></button></div><button class="send2" id="msg-send" disabled><i data-ic="send"></i></button></div>
+    </section>
+
+
+    <!-- Chat info (ChatInfoScreen.kt: modal bottom sheet) -->
+    <section class="scr a ci-host" id="s-chatinfo">
+      <div class="statusbar" data-t="8:12"></div>
+      <div class="ci-sheet">
+        <header class="ci-bar"><button class="a-ib" id="ci-close" aria-label="Close"><i data-ic="x"></i></button><b>Chat info</b></header>
+        <div class="ci-leave-row"><span class="a-link dim" id="ci-leave">Leave group</span></div>
+        <div class="scroll a-pad ci-body" id="ci-main">
+          <div class="ci-head"><span class="cv-av" id="ci-av"><i data-ic="person"></i></span><b id="ci-name">Elise</b><small id="ci-count">2 people</small></div>
+          <hr class="a-div">
+          <div class="ci-lab">PEOPLE IN THIS CHAT</div>
+          <div id="ci-people"></div>
+          <hr class="a-div">
+          <button class="a-btn out wide ci-sqbtn" id="ci-add"><i data-ic="invite"></i>Add people</button>
+          <hr class="a-div">
+          <div class="ci-staff-sec" id="ci-staff"><b>Staff support</b><small>Create a separate support chat with everyone already in this conversation.</small><button class="a-btn out wide ci-sqbtn danger" id="ci-req"><i data-ic="headset"></i>Request staff</button></div>
+          <hr class="a-div">
+          <h4 class="ci-sh-h">Shared items</h4>
+          <small class="a-muted">No files or safety items have been shared yet.</small>
+        </div>
+        <div class="scroll a-pad ci-body" id="ci-addp" hidden>
+          <div class="ci-add-hd"><b>Add people</b><span class="a-link">Cancel</span></div>
+          <button class="a-btn out wide ci-sqbtn" id="ci-addmaya"><i data-ic="invite"></i>Add maya.k</button>
+        </div>
+      </div>
+      <span class="qx-c" tabindex="-1"><i data-ic="x"></i></span>
+      <div class="scrim dark" id="ci-scrim"></div>
+      <div class="a-dlg" id="ci-leavedlg">
+        <b>Leave group</b>
+        <p>Leave this group? You will stop receiving its messages. If you own the group, ownership passes to another member.</p>
+        <div class="a-dlg-b"><button class="a-link" id="ci-lcancel">Cancel</button><span class="a-link strong">Leave group</span></div>
+      </div>
+    </section>
+
+
+    <!-- Nutrition tab (FitnessNutritionPages.kt): TodayPage -->
+    <section class="scr a fit" id="s-nutri">
+      <div class="statusbar" data-t="7:48"></div>
+      <header class="fit-top"><h1>Olive Fitness</h1><span class="fit-gear"><i data-ic="gear"></i></span></header>
+      <nav class="fit-tabs"><span><i data-ic="home"></i>Home</span><span><i data-ic="walk"></i>Activity</span><span><i data-ic="heart"></i>Vitals</span><span class="on"><i data-ic="food"></i>Nutrition</span><span><i data-ic="spark"></i>AI Coach</span></nav>
+      <div class="scroll">
+        <h2 class="nu-h">Nutrition</h2><p class="a-muted fit-sub" style="margin-top:2px">Today</p>
+        <div class="nu-toprow">
+          <button class="a-btn" id="nu-add"><i data-ic="plus"></i>Add food</button>
+          <div class="nu-water"><span class="nu-glass"><i></i></span><div><small>Water</small><b>0 ml</b></div></div>
+        </div>
+        <div class="nu-qbtns"><span class="a-btn out sm">Recently logged</span><span class="a-btn out sm">Saved foods</span></div>
+        <div class="nu-sum-wrap" id="nu-sum">
+          <div class="nu-cal-card">
+            <div class="nu-top">
+              <div><small>Calories</small><b id="nu-cal">0</b><span class="nu-goal">Daily calorie goal · 2000 kcal</span></div>
+              <span class="nu-left-pill"><b id="nu-left">2000 kcal left</b></span>
+            </div>
+            <div class="bar-p nu-bar-lg"><i id="nu-bar" style="width:0%"></i></div>
+          </div>
+          <div class="nu-mac-card">
+            <div class="nu-mac">
+              <div><small>Carbohydrates</small><b id="nu-c">0 / 250 g</b><div class="bar-p thin"><i id="nu-bc" style="width:0%"></i></div></div>
+              <div><small>Fat</small><b id="nu-f">0 / 65 g</b><div class="bar-p thin"><i id="nu-bf" style="width:0%"></i></div></div>
+              <div><small>Protein</small><b id="nu-p">0 / 120 g</b><div class="bar-p thin"><i id="nu-bp" style="width:0%"></i></div></div>
+            </div>
+          </div>
+        </div>
+        <h3 class="nu-sec">Meals</h3>
+        <div class="nu-meal"><div class="nu-mh"><span class="fs-ic sq"><i data-ic="cup"></i></span><div><b>Breakfast</b><small id="nu-bk-kcal" hidden>0 kcal</small></div><button class="a-btn sm tonal" id="nu-log-bk">Log</button></div></div>
+        <div id="nu-bk-list"></div>
+        <div class="nu-meal"><div class="nu-mh"><span class="fs-ic sq"><i data-ic="lunch"></i></span><div><b>Lunch</b></div><span class="a-btn sm tonal">Log</span></div></div>
+        <div class="nu-meal"><div class="nu-mh"><span class="fs-ic sq"><i data-ic="food"></i></span><div><b>Dinner</b></div><span class="a-btn sm tonal">Log</span></div></div>
+        <div class="nu-meal"><div class="nu-mh"><span class="fs-ic sq"><i data-ic="bakery"></i></span><div><b>Snacks</b></div><span class="a-btn sm tonal">Log</span></div></div>
+        <div class="nu-other"><b>Other nutrients</b><i data-ic="down"></i></div>
+        <p class="a-muted small center nu-attr">Powered by FatSecret Platform API · Packaged-food data from Open Food Facts</p>
+      </div>
+    </section>
+
+    <!-- Find a food: search, barcode, manual entry (FitnessNutritionPages.kt, ManualFoodEntryDialog.kt) -->
+    <section class="scr a fit" id="s-findfood">
+      <div class="statusbar" data-t="7:49"></div>
+      <header class="fit-top"><h1>Olive Fitness</h1><span class="fit-gear"><i data-ic="gear"></i></span></header>
+      <nav class="fit-tabs"><span><i data-ic="home"></i>Home</span><span><i data-ic="walk"></i>Activity</span><span><i data-ic="heart"></i>Vitals</span><span class="on"><i data-ic="food"></i>Nutrition</span><span><i data-ic="spark"></i>AI Coach</span></nav>
+      <div class="scroll">
+        <h2 class="nu-h">Log Breakfast</h2>
+        <div class="a-chips" style="margin-top:10px"><span class="on">Search</span><span>Recently logged</span><span>Saved foods</span></div>
+        <div class="a-chips ff-modes" style="margin-top:8px"><span class="on" id="ff-chip-s">Search foods and brands</span><span id="ff-chip-b">Barcode</span><button class="a-ib" id="ff-manual" aria-label="Enter food manually"><i data-ic="edit"></i></button></div>
+        <div class="ff-field"><div class="msgfield ff-in"><label id="ff-label">Search foods and brands</label><span class="val" id="ff-val"></span><button class="a-ib ff-cam" id="ff-cam" aria-label="Scan barcode"><i data-ic="camera"></i></button></div><button class="a-ib ff-go" id="ff-search" aria-label="Search"><i data-ic="search"></i></button></div>
+        <div id="ff-res"></div>
+        <p class="a-muted small center nu-attr" style="margin-top:18px">Powered by FatSecret Platform API · Packaged-food data from Open Food Facts</p>
+      </div>
+      <div class="scrim" id="ff-scrim"></div>
+      <div class="a-dlg md" id="md">
+        <div class="md-h"><b>Manual food</b><button class="a-ib" id="md-cam" aria-label="Read label photo"><i data-ic="camera"></i></button></div>
+        <small class="md-note">Values per serving. Enter 0 for nutrients listed as zero.</small>
+        <small class="md-note rev" id="md-note" hidden>Check every scanned value and the serving size against the label before continuing.</small>
+        <div class="md-f"><label>Food name</label><span id="md-name"></span></div>
+        <div class="md-f"><label>Serving size</label><span id="md-serving" data-ph="1 bar (40 g)"></span></div>
+        <div class="md-g"><div class="md-f"><label>Calories</label><span id="md-cal"></span><em>kcal</em></div><div class="md-f"><label>Protein</label><span id="md-pro"></span><em>g</em></div><div class="md-f"><label>Carbohydrates</label><span id="md-car"></span><em>g</em></div><div class="md-f"><label>Fat</label><span id="md-fat"></span><em>g</em></div></div>
+        <div class="md-g md-x" id="md-extra"><div class="md-f"><label>Saturated fat</label><span id="md-sat"></span><em>g</em></div><div class="md-f"><label>Trans fat</label><span id="md-tra"></span><em>g</em></div><div class="md-f"><label>Fibre</label><span id="md-fib"></span><em>g</em></div><div class="md-f"><label>Sugar</label><span id="md-sug"></span><em>g</em></div><div class="md-f"><label>Sodium</label><span id="md-sod"></span><em>mg</em></div><div class="md-f"><label>Cholesterol</label><span id="md-cho"></span><em>mg</em></div><div class="md-f"><label>Potassium</label><span id="md-pot"></span><em>mg</em></div></div>
+        <span class="a-link" id="md-more">More nutrients (optional)</span>
+        <div class="a-dlg-b"><span class="a-btn out sm">Cancel</span><button class="a-btn sm" id="md-cont">Choose portion</button></div>
+      </div>
+      <div class="a-dlg pd-dlg" id="pd">
+        <div class="pd-h"><b id="pd-name">Oat &amp; Honey Granola Bar</b><i data-ic="bookmark"></i></div>
+        <div class="md-f"><label>Choose portion</label><span id="pd-por">1 bar (40 g)</span></div>
+        <p class="pd-mac" id="pd-macros">1 bar (40 g) · 190 kcal · P 4 g · C 29 g · F 7 g</p>
+        <div class="md-f"><label>Servings</label><span>1</span></div>
+        <div class="pd-meals"><span class="on"><i data-ic="check"></i>Breakfast</span><span>Lunch</span><span>Dinner</span><span>Snacks</span></div>
+        <div class="a-dlg-b"><span class="a-btn out sm">Cancel</span><button class="a-btn sm" id="pd-add">Add food</button></div>
+      </div>
+    </section>
+
+    <!-- The camera for barcodes and nutrition labels (both are a photo, read by the phone) -->
+    <section class="scr night" id="s-foodcam">
+      <div class="statusbar" data-t="7:50"></div>
+      <div class="fc">
+        <div class="fc-top"><span class="a-ib"><i data-ic="x"></i></span><b id="fc-title">Scan barcode</b></div>
+        <div class="fc-view" id="fc-view">
+          <div class="fc-sheet fc-bar"><b>Oat &amp; Honey</b><small>Granola Bar · Sample Foods</small><svg id="fc-bars" viewBox="0 0 200 70" preserveAspectRatio="none"></svg><em>5 901234 123457</em></div>
+          <div class="fc-sheet fc-lab"><b>Nutrition Facts</b><small>1 serving per bar</small><div class="l-r"><span>Serving size</span><b>1 bar (45 g)</b></div><hr><div class="l-r big"><span>Calories</span><b>210</b></div><div class="l-r"><span>Total Fat</span><b>8 g</b></div><div class="l-r sub"><span>Saturated Fat</span><b>1 g</b></div><div class="l-r"><span>Sodium</span><b>60 mg</b></div><div class="l-r"><span>Total Carbohydrate</span><b>31 g</b></div><div class="l-r sub"><span>Dietary Fiber</span><b>4 g</b></div><div class="l-r sub"><span>Total Sugars</span><b>9 g</b></div><div class="l-r"><span>Protein</span><b>5 g</b></div></div>
+          <i class="fc-line" id="fc-line"></i><i class="fc-c tl"></i><i class="fc-c tr"></i><i class="fc-c bl"></i><i class="fc-c br"></i>
+        </div>
+        <p id="fc-msg">Point at the barcode and take a photo</p>
+        <button class="fc-shutter" id="fc-shutter" aria-label="Take photo"></button>
+      </div>
+    </section>
+
+    <!-- Voice call (VoiceCallScreen.kt) -->
+    <section class="scr night" id="s-call">
+      <div class="statusbar" data-t="8:09"></div>
+      <div class="vc">
+        <div class="vc-top"><b>Olive Branch</b><button id="vc-min" class="vc-min" aria-label="Minimize call"><i data-ic="down"></i></button></div>
+        <span class="vc-qx" id="vc-qx" aria-label="Quick exit"><i data-ic="x"></i></span>
+        <span class="vc-av" id="vc-av"><i data-ic="headset"></i></span>
+        <h2>Elise</h2><p id="call-st">Calling…</p>
+        <div class="vc-wave" id="vc-wave" hidden><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="vc-btns"><span id="vc-mute" hidden><i data-ic="mic"></i><small>Mute</small></span><span id="vc-spk" hidden><i data-ic="vol_off"></i><small>Speaker</small></span><button id="call-end" class="vc-end"><i data-ic="phone"></i><small id="call-end-lbl">End call</small></button></div>
+      </div>
+    </section>
+
+    <!-- Safety plan (SafetyPlanScreen.kt) -->
+    <section class="scr a" id="s-plan">
+      <div class="statusbar" data-t="8:20"></div>
+      <div class="sp-topfixed">
+        <header class="a-bar"><span class="a-ib"><i data-ic="back"></i></span><div class="sp-htit"><h1 id="plan-title">Safety plan</h1><small id="plan-sub" hidden>Consult Ticket #7</small></div><span class="a-ib" id="plan-headset"><i data-ic="headset"></i></span></header>
+        <div class="a-tabs"><span class="on">Primary plan</span><span>Backup plan</span></div>
+        <div class="sp-jump"><span class="done"><i data-ic="check"></i>Documents</span><span>Quick-grab</span><span class="done"><i data-ic="check"></i>Safe destination</span><span>Transportation</span><span>Trusted contact / safe place to stay</span><span>Finances</span><span>After leaving</span></div>
+        <div class="sp-prog"><div class="sp-progrow"><b>Checklist progress</b><span class="a-muted">Prepared: <span id="p-all">11</span> / 31</span></div><div class="bar-p sp-bar"><i id="pb-all" style="width:35.5%"></i></div></div>
+      </div>
+      <div class="sp-sheet" id="plan-scroll">
+        <div class="sp-panel">
+          <small class="a-muted">Saved and synced.</small>
+          <h3>Important documents</h3>
+          <div class="sp-subprog"><small class="a-muted">Prepared: 3 / 7</small><div class="bar-p thin sp-bar"><i style="width:43%"></i></div></div>
+          <p class="a-muted small">Include what applies to you. Collect documents only when it is safe to do so.</p>
+          <p class="a-muted small">Uploaded files also appear in Documents.</p>
+          <div class="sp-it on"><i class="a-cb"></i><span>Driver's licence / government-issued photo ID</span><i data-ic="x"></i></div>
+          <span class="a-btn out sm sp-up">Upload Document</span>
+          <div class="sp-it on"><i class="a-cb"></i><span>Birth certificates</span><i data-ic="x"></i></div>
+          <span class="a-btn out sm sp-up">Upload Document</span>
+          <button class="sp-it" id="ck-pass"><i class="a-cb"></i><span>Passport / citizenship / immigration documents</span><i data-ic="x"></i></button>
+          <span class="a-btn out sm sp-up">Upload Document</span>
+          <div class="sp-it on"><i class="a-cb"></i><span>Health card</span><i data-ic="x"></i></div>
+          <span class="a-btn out sm sp-up">Upload Document</span>
+          <div class="sp-it"><i class="a-cb"></i><span>Prescriptions</span><i data-ic="x"></i></div>
+          <span class="a-btn out sm sp-up">Upload Document</span>
+          <span class="sp-add"><i data-ic="plus"></i>Add item</span>
+          <hr>
+          <h3>Quick-grab necessities</h3>
+          <div class="sp-subprog"><small class="a-muted">Prepared: 2 / 4</small><div class="bar-p thin sp-bar"><i style="width:50%"></i></div></div>
+          <div class="sp-it on"><i class="a-cb"></i><span>House and vehicle keys</span><i data-ic="x"></i></div>
+          <div class="sp-it on"><i class="a-cb"></i><span>Phone and charger</span><i data-ic="x"></i></div>
+          <div class="sp-it"><i class="a-cb"></i><span>Cash and bank cards</span><i data-ic="x"></i></div>
+          <hr>
+          <h3>Safe destination</h3>
+          <div class="sp-subprog"><small class="a-muted">Prepared: 3 / 3</small><div class="bar-p thin sp-bar"><i style="width:100%"></i></div></div>
+          <p class="a-muted small">Where will you go?</p>
+          <div class="sp-it on"><i class="a-cb"></i><span>Choose a safe place to go.</span><i data-ic="x"></i></div>
+          <div class="sp-it on"><i class="a-cb"></i><span>Write down the address and how to find it.</span><i data-ic="x"></i></div>
+          <div class="sp-it on"><i class="a-cb"></i><span>Check when you can arrive.</span><i data-ic="x"></i></div>
+          <hr>
+          <h3>Transportation</h3>
+          <div class="sp-subprog"><small class="a-muted">Prepared: 1 / 4</small><div class="bar-p thin sp-bar"><i style="width:25%"></i></div></div>
+          <div class="sp-it on"><i class="a-cb"></i><span>Save transit route to Elise’s street</span><i data-ic="x"></i></div>
+          <hr>
+          <h3>Trusted contact / safe place to stay</h3><p class="a-muted small">Who can you go to, and can you stay with them?</p>
+          <p class="a-muted small">Choose from your trusted contacts. You can also add someone new here.</p>
+          <p class="small">Selected for this plan: 1</p>
+          <div class="a-ocard sp-concard">
+            <div class="sp-con-top"><i class="a-cb on"></i><div><b>Elise</b><small>Friend · elise@example.org</small></div></div>
+            <div class="a-swrow static"><span>Safe to stay</span><span class="a-sw on"><i></i></span></div>
+          </div>
+          <span class="a-btn out sm">Add a contact</span>
+          <hr>
+          <h3>Finances</h3>
+          <div class="sp-subprog"><small class="a-muted">Prepared: 1 / 5</small><div class="bar-p thin sp-bar"><i style="width:20%"></i></div></div>
+          <div class="sp-it on"><i class="a-cb"></i><span>Keep emergency cash separate</span><i data-ic="x"></i></div>
+          <hr>
+          <h3>After leaving</h3>
+          <div class="sp-subprog"><small class="a-muted">Prepared: 1 / 4</small><div class="bar-p thin sp-bar"><i style="width:25%"></i></div></div>
+          <div class="sp-it on"><i class="a-cb"></i><span>Review privacy and device settings</span><i data-ic="x"></i></div>
+        </div>
+        <div class="sp-block" id="consult-card">
+          <p class="sp-st" id="consult-st"></p>
+          <button class="a-btn out" id="consult-open" hidden>Open consultation ticket</button>
+          <button class="a-btn out" id="consult-btn">Request consultation</button>
+          <div id="consult-sc-wrap" hidden>
+            <b class="small">Safe contact in support chat</b>
+            <button class="a-fchip" id="consult-add-elise">Elise</button>
+            <small class="a-muted">Choose one safe contact who already has access to this safety plan.</small>
+          </div>
+          <p class="a-muted small">Shares both plans with the next available staff member for editing. Staff chat is coming soon.</p>
+        </div>
+        <div class="sp-block" id="share-card">
+          <h3>Share with safe contacts</h3>
+          <p class="a-muted small">Only selected accepted friends can open this safety plan. You can remove access at any time.</p>
+          <button class="a-checkrow" id="share-elise"><i class="a-cb"></i><div><b>Elise</b><small>@elise.runs</small></div></button>
+          <button class="a-btn wide" id="share-save">Save sharing access</button>
+        </div>
+        <div class="sp-bottom-acts"><span class="a-btn out wide">Documents</span><span class="a-btn out wide">Tailor plan from questionnaire</span></div>
+        <div class="sp-staffbar" id="mark-bar" hidden><button class="a-btn out wide" id="mark-complete">Mark complete</button></div>
+        <p class="a-muted small src">Planning guidance: Public Health Agency of Canada. Adapt these prompts with someone you trust.</p>
+      </div>
+      <i data-safefabs></i>
+      <div class="scrim" id="mc-scrim"></div>
+      <div class="a-dlg" id="mc-dlg">
+        <b>Complete this consultation?</b>
+        <p>This archives the consultation chat for everyone and removes this safety plan from your staff inbox.</p>
+        <div class="a-dlg-b"><span class="a-link">Cancel</span><button class="a-btn sm" id="mc-ok">Mark complete</button></div>
+      </div>
+    </section>
+
+    <!-- Documents (SafetyDocumentsScreen.kt) -->
+    <section class="scr a" id="s-docs">
+      <div class="statusbar" data-t="11:52"></div>
+      <header class="a-bar doc-bar"><span class="a-ib"><i data-ic="back"></i></span><div class="doc-ht"><h1>Documents</h1><small class="a-muted">Keep photos, videos and important documents together.</small></div></header>
+      <div class="scroll a-pad">
+        <button class="a-btn wide" id="doc-upload"><i data-ic="upload"></i>Upload a file</button>
+        <div class="doc-chips"><span class="on"><i data-ic="check"></i>All</span><span>Photos</span><span>Videos</span><span>Document images</span></div>
+        <div class="doc-grid">
+          <div class="dc-card">
+            <div class="dc-prev"><span class="dc-badge">Photo</span><i data-ic="photo"></i></div>
+            <b>broken-phone.jpg</b><small class="a-muted">Your file</small>
+            <div class="ev2"><i class="a-cb on"></i><span>Evidence</span></div>
+            <div class="dc-acts"><span class="dc-ib"><i data-ic="share"></i></span><span class="dc-ib"><i data-ic="trash"></i></span></div>
+            <span class="a-btn out sm wide"><i data-ic="download"></i>Download offline</span>
+          </div>
+          <div class="dc-card">
+            <div class="dc-prev"><span class="dc-badge">PDF</span><i data-ic="pdf"></i></div>
+            <b>Birth certificate.pdf</b><small class="a-muted">Your file</small>
+            <div class="ev2"><i class="a-cb"></i><span>Evidence</span></div>
+            <div class="dc-acts"><span class="dc-ib"><i data-ic="share"></i></span><span class="dc-ib"><i data-ic="trash"></i></span></div>
+            <span class="a-btn out sm wide"><i data-ic="download"></i>Download offline</span>
+          </div>
+        </div>
+      </div>
+      <i data-safefabs></i>
+      <div class="scrim" id="doc-scrim"></div>
+      <div class="a-sheet" id="up-sheet">
+        <i class="grab"></i>
+        <b>Choose what to upload</b>
+        <p class="a-muted small">Open the private camera to take a photo, record a video or scan a document, or select an existing file from your device.</p>
+        <button class="a-btn wide" id="up-cam"><i data-ic="camera"></i>Camera</button>
+        <span class="a-btn out wide"><i data-ic="photo"></i>Photo or video</span>
+        <span class="a-btn out wide"><i data-ic="file"></i>Browse files (PNG, MP4, PDF, docs)</span>
+        <span class="a-link up-cancel">Cancel</span>
+      </div>
+    </section>
+    <!-- Private camera (CameraCaptureScreen.kt) -->
+    <section class="scr night" id="s-camera">
+      <div class="statusbar" data-t="11:53"></div>
+      <div class="cam2" id="cam-view">
+        <span class="cam-scrim tl"><i data-ic="back"></i></span>
+        <span class="cam-scrim tr"><i data-ic="flip"></i></span>
+        <div class="cam-zoom"><span><i data-ic="plus"></i></span><small>1.0×</small><span><i data-ic="minus"></i></span></div>
+        <div class="cam2-doc" id="cam-doc">
+          <b>RESIDENTIAL TENANCY AGREEMENT</b><small>SPECIMEN · DEMO DATA</small>
+          <p>Tenant: Noor A.</p><p>Unit 4B, 210 Elm Street</p><p>Term: 12 months from Sep 1, 2026</p><p>Rent: $1,850 monthly</p>
+          <i></i><i></i><i></i><i class="sig"></i>
+        </div>
+        <div class="cam2-busy" id="cam-busy"><span class="cam2-spin"></span>Scanning document…</div>
+      </div>
+      <div class="cam2-ctl" id="cam-ctl">
+        <div class="cam2-modes"><span>Photo</span><span>Video</span><span class="on">Document</span></div>
+        <button class="cam2-shutter" id="shutter" aria-label="Scan document"><i data-ic="file"></i></button>
+      </div>
+      <div class="cam2-review" id="cam-review">
+        <div class="cam2-ocr">
+          <b>Document scan complete</b>
+          <small>Text confidence: 94%</small>
+          <p>RESIDENTIAL TENANCY AGREEMENT<br>SPECIMEN · DEMO DATA<br>Tenant: Noor A.<br>Unit 4B, 210 Elm Street<br>Term: 12 months from Sep 1, 2026<br>Rent: $1,850 monthly</p>
+        </div>
+        <p class="cam2-saving" id="cam-saving">Saving privately…</p>
+        <div class="cam2-btns"><span class="cam2-retake">Take Again</span><button class="a-btn" id="cam-save">Save privately</button></div>
+      </div>
+      <i data-safefabs data-only-qx></i>
+      <p id="cam-st" hidden></p>
+    </section>
+
+    <!-- Hotline resources (UserSupportResources.kt) -->
+    <section class="scr a" id="s-hot">
+      <div class="statusbar" data-t="8:30"></div>
+      <div class="scroll a-pad" style="padding-top:10px">
+        <span class="a-link"><i data-ic="back"></i>Back</span>
+        <div class="ob-hd"><span class="serif ob-brand">Olive Branch</span><h1>Hotline resources</h1></div>
+        <div class="row2 tight"><span class="a-btn out light">Ontario</span><span class="a-btn">Use device location</span></div>
+        <div class="hot-cats"><span class="on">All</span><span><i data-ic="heartf" class="saved"></i>Saved (1)</span><span>Hotlines</span><span>Shelters</span><span>Legal aid</span><span>Counseling</span><span>Crisis services</span></div>
+        <div class="a-field srch"><i data-ic="search"></i>Search resources</div>
+        <div><span class="a-fchip">24/7 only</span></div>
+        <h4 class="a-lbl">Resources (3)</h4>
+        <div class="res"><div class="res-badges"><span class="res-cat">Hotline</span><span class="res-247"><i></i>24/7</span><i data-ic="heartf" class="saved"></i></div><b>Assaulted Women's Helpline (AWHL)</b><small class="a-muted">Toronto, Ontario</small><p>Confidential 24/7 provincial crisis line in over 200 languages for women experiencing domestic, emotional, or physical abuse.</p><div class="res-meta"><i data-ic="clock"></i><span>Hours: 24/7</span></div><strong class="res-ph">1-866-863-0511</strong><div class="res-acts"><span class="a-btn out sm"><i data-ic="phone"></i>Open dialer</span><span class="a-link">Service details <i data-ic="ext"></i></span></div></div>
+        <div class="res"><div class="res-badges"><span class="res-cat">Hotline</span><span class="res-247"><i></i>24/7</span><i data-ic="heart"></i></div><b>Toronto Stop Violence Against Women Helpline</b><small class="a-muted">Toronto, Ontario</small><p>24/7 crisis support, safety planning, and emergency shelter referrals in the GTA.</p><div class="res-meta"><i data-ic="clock"></i><span>Hours: 24/7</span></div><strong class="res-ph">416-863-0511</strong><div class="res-acts"><span class="a-btn out sm"><i data-ic="phone"></i>Open dialer</span><span class="a-link">Service details <i data-ic="ext"></i></span></div></div>
+        <div class="res"><div class="res-badges"><span class="res-cat">Crisis service</span><span class="res-247"><i></i>24/7</span><i data-ic="heart"></i></div><b>Gerstein Crisis Centre</b><small class="a-muted">Toronto, Ontario</small><p>24/7 community mental health crisis response, mobile crisis team, and short-stay crisis beds.</p><div class="res-meta"><i data-ic="pin"></i><span>Address: 100 Charles St E, Toronto, ON M4Y 1V3</span></div><div class="res-meta"><i data-ic="clock"></i><span>Hours: 24/7</span></div><strong class="res-ph">416-929-5200</strong><div class="res-acts"><span class="a-btn out sm"><i data-ic="phone"></i>Open dialer</span><span class="a-link">Service details <i data-ic="ext"></i></span><span class="a-link"><i data-ic="nav"></i>Directions</span></div></div>
+        <div class="hot-foot"><small class="a-muted">Contact details checked Nov 2026. Visit the service website for current availability.</small><span class="a-link">Full Canadian resource directory</span><span class="a-link">Worldwide support directory</span></div>
+      </div>
+      <i data-safefabs></i>
+    </section>
+
+    <!-- Safe contacts (ContactEditor) -->
+    <section class="scr a" id="s-contacts">
+      <div class="statusbar" data-t="8:16"></div>
+      <div class="scroll a-pad" style="padding-top:10px">
+        <span class="a-ib"><i data-ic="back"></i></span>
+        <div class="ob-hd"><span class="serif ob-brand">Olive Branch</span><h1>Safe contacts</h1><p class="a-muted">Save trusted people here so you can message or call them securely.</p></div>
+        <div class="con-stay-box" id="sc-stay-box" hidden><b>Safe to stay</b><small>• Elise</small></div>
+        <div class="con-card">
+          <div class="con-top">
+            <div><b>Elise</b><small>elise@example.org</small><small class="a-muted">Running club</small><em class="con-st-lbl" id="sc-stay-lbl" hidden>Safe to stay</em></div>
+            <button class="a-swrow compact" id="sw-stay" aria-label="Safe to stay"><span class="a-sw"><i></i></span></button>
+          </div>
+          <small class="a-muted">Turn this on if this trusted person has agreed that you can stay with them.</small>
+          <div class="con-link"><b>Chat account</b><small class="a-muted">Link this person to one accepted friend. Olive never matches accounts automatically.</small><div class="row-sb"><span class="a-btn out sm grow"><i data-ic="link"></i>Connected to @elise.runs</span><span class="a-link">Unlink</span></div></div>
+          <div class="con-acts"><span class="a-link">Edit</span><span class="a-link">Remove</span></div>
+        </div>
+        <h3 class="a-sec">Add a contact</h3>
+        <div class="a-field"><label>Contact name</label>&nbsp;</div>
+        <div class="a-field"><label>Phone or email</label>&nbsp;</div>
+        <div class="a-field"><label>Relationship (optional)</label>&nbsp;</div>
+        <div class="con-link"><b>Chat account</b><small class="a-muted">Link this person to one accepted friend. Olive never matches accounts automatically.</small><span class="a-btn out sm wide"><i data-ic="link"></i>Link a chat account</span></div>
+        <span class="a-btn wide">Save contact</span>
+      </div>
+      <i data-safefabs></i>
+    </section>
+
+    <!-- Map view, user (UserLocationScreen.kt + LocationDestinationBar + UserLocationMap + LocationDirectoryDialogs + LocationNavigationComponents) -->
+    <section class="scr a" id="s-loc">
+      <div class="statusbar" data-t="8:16"></div>
+      <div class="scroll lc-scroll" id="loc-scroll">
+        <header class="lc-head"><span class="a-ib"><i data-ic="back"></i></span><div><h1>Map view</h1><small>Your location and shared pins.</small></div></header>
+        <div class="a-field lc-q pill" id="lc-q"><i data-ic="search"></i><span id="lc-qt" class="ph">Search places, addresses, or coordinates</span></div>
+        <div class="lc-sugg" id="lc-sugg">
+          <button class="lc-sg" id="lc-sg1"><i data-ic="nav"></i><span><b>48 Birch Avenue</b><small>Toronto, ON</small></span></button>
+          <div class="lc-sg"><i data-ic="pin"></i><span><b>48 Birch Avenue East</b><small>Vaughan, ON</small></span></div>
+        </div>
+        <div class="lc-dsel-always" id="lc-dsel">
+          <div class="a-chips"><span class="on" id="lc-drive"><i data-ic="car"></i>Driving</span><span id="lc-walk"><i data-ic="walk"></i>Walking</span></div>
+          <span class="a-link" id="lc-clear" hidden>Clear destination</span>
+        </div>
+        <div class="lc-mapcard">
+          <div class="map"><svg class="map-svg" id="loc-svg" viewBox="0 0 390 600" preserveAspectRatio="xMidYMid slice"></svg></div>
+          <span class="mc-b tl" title="Expand map to full screen"><i data-ic="full"></i></span>
+          <div class="mc-stack"><span class="mc-b mc-3d on">3D</span><span class="mc-b"><i data-ic="plus"></i></span><span class="mc-b"><i data-ic="minus"></i></span><span class="mc-b"><i data-ic="compass"></i></span></div>
+          <span class="mc-b br" title="Recenter map"><i data-ic="locate"></i></span>
+        </div>
+        <div class="lc-filters"><span class="a-fchip" id="lc-saved"><i data-ic="heart"></i>Saved only (1)</span><span class="a-fchip"><i data-ic="pin"></i>Directory places (6)</span></div>
+        <div class="lc-route" id="lc-routecard">
+          <div class="nv-sum"><div><b>18 min · 1.4 km</b></div><span class="nv-pill"><i data-ic="clock"></i>8:34 PM</span></div>
+          <div class="nv-dest"><i data-ic="walk"></i>48 Birch Avenue</div>
+          <div class="nv-prog"><i></i></div>
+          <p class="nv-next" style="color:#253322">Next: Turn left onto Harbord Street</p>
+          <div class="row2 tight"><button class="a-btn out" id="lc-full"><i data-ic="full"></i>Full-screen navigation</button><span class="a-btn err"><i data-ic="x"></i>Stop navigation</span></div>
+        </div>
+        <div class="loc-card2" id="loc-card">
+          <b>Share live location with</b><small class="a-muted">Selected friends: 1</small>
+          <div class="a-field lc-fs"><i data-ic="search"></i><span class="ph">Search friends</span></div>
+          <div class="a-cbrow on"><span class="a-cb"></span><div><b>Elise</b><small class="a-muted" style="display:block">@elise.runs</small></div></div>
+          <p class="sp-st" id="loc-st"></p>
+          <button class="a-btn wide" id="loc-start"><i data-ic="pin"></i>Start sharing live location</button>
+        </div>
+      </div>
+      <i data-safefabs></i>
+      <div class="scrim" id="dur-scrim"></div>
+      <div class="a-dlg" id="dur-dlg">
+        <b>How long do you want to share your location?</b>
+        <div class="dur-opts">
+          <span class="a-btn out">10 seconds (testing)</span>
+          <button class="a-btn out" id="dur-share">1 hour</button>
+          <span class="a-btn out">2 hours</span><span class="a-btn out">8 hours</span><span class="a-btn out">24 hours</span>
+          <div class="a-field"><label>Custom hours</label>&nbsp;</div><small class="a-muted">Enter 1 to 72 hours.</small>
+        </div>
+        <div class="a-dlg-b"><span class="a-link">Cancel</span><span class="a-link dim">Share</span></div>
+      </div>
+      <div class="a-dlg" id="pl-dlg">
+        <div class="res-badges" style="margin-bottom:8px"><span class="res-cat">Hotline</span><span class="res-247"><i></i>24/7</span><i data-ic="heartf" class="saved"></i></div>
+        <b>Barbra Schlifer Commemorative Clinic Intake</b>
+        <small class="a-muted" style="display:block;margin-bottom:6px">Toronto, Ontario</small>
+        <p>Free legal representation, trauma-informed counselling, and multilingual interpretation for women experiencing violence.</p>
+        <p>Address: Suite 503, 489 College St, Toronto, ON M6G 1A5</p>
+        <p>Hours: Monday to Friday, 9:00 AM - 5:00 PM ET</p>
+        <p class="pl-ph">416-323-9149</p>
+        <div class="a-dlg-b" style="gap:14px"><span class="a-link"><i data-ic="nav"></i>Navigate</span><span class="a-link"><i data-ic="phone"></i>Open dialer</span><button class="a-link" id="pl-cancel">Cancel</button></div>
+      </div>
+    </section>
+
+    <!-- Full-screen navigation (LocationNavigationComponents.kt) -->
+    <section class="scr a" id="s-nav">
+      <div class="map"><svg class="map-svg" id="nav-svg" viewBox="0 0 390 800" preserveAspectRatio="xMidYMid slice"></svg></div>
+      <div class="nv-top" style="right:74px">
+        <span class="mc-b"><i data-ic="fullx"></i></span>
+        <div class="nv-banner">
+          <div class="nv-b1"><span class="nv-turn"><i data-ic="turnl"></i></span><div><small>120 m</small><b>Turn left onto Harbord Street</b></div></div>
+          <div class="nv-nextbar"><i data-ic="turnr"></i><p>Next: Turn right onto Birch Avenue</p></div>
+        </div>
+      </div>
+      <span class="qx-exit" style="top:36px" tabindex="-1"><i data-ic="x"></i></span>
+      <div class="mc-stack nv-stack"><span class="mc-b mc-3d on">3D</span><span class="mc-b"><i data-ic="plus"></i></span><span class="mc-b"><i data-ic="minus"></i></span><span class="mc-b on"><i data-ic="compass"></i></span></div>
+      <span class="mc-b nv-recenter" title="Recenter map"><i data-ic="locate"></i></span>
+      <div class="nv-sheet">
+        <i class="nv-grab"></i>
+        <div class="nv-sum"><div><b>18 min · 1.4 km</b></div><span class="nv-pill"><i data-ic="clock"></i>8:34 PM</span></div>
+        <div class="nv-dest"><i data-ic="walk"></i>48 Birch Avenue</div>
+        <div class="nv-prog"><i></i></div>
+        <div class="row2 tight"><button class="a-btn out" id="nv-mapview"><i data-ic="fullx"></i>Map view</button><span class="a-btn err"><i data-ic="x"></i>Stop navigation</span></div>
+      </div>
+    </section>
+
+    <!-- Map view, safe contact (UserLocationScreen.kt, role != USER) -->
+    <section class="scr a" id="s-scmap">
+      <div class="statusbar" data-t="8:19"></div>
+      <div class="scroll lc-scroll">
+        <header class="lc-head"><span class="a-ib"><i data-ic="back"></i></span><div><h1>Map view</h1><small>Locations shared with you.</small></div></header>
+        <div class="a-field lc-q pill"><i data-ic="search"></i><span class="ph">Search destination</span></div>
+        <div class="lc-mapcard sc">
+          <div class="map"><svg class="map-svg" id="sc-svg" viewBox="0 0 390 400" preserveAspectRatio="xMidYMid slice"></svg></div>
+          <span class="mc-b tl"><i data-ic="full"></i></span>
+          <div class="mc-stack"><span class="mc-b"><i data-ic="plus"></i></span><span class="mc-b"><i data-ic="minus"></i></span></div>
+          <span class="mc-b br3" title="Compass"><i data-ic="compass"></i></span><span class="mc-b br2" title="Recenter map"><i data-ic="locate"></i></span><span class="mc-b br on" title="Follow live user"><i data-ic="locate"></i></span>
+        </div>
+        <div class="loc-card2">
+          <b>Navigation</b><small class="a-muted">Blue marker: your location, visible only to you.</small>
+          <small class="a-lbl2">Navigate to</small>
+          <div class="a-chips"><span class="on" id="sc-noor"><i data-ic="check"></i>Noor</span></div>
+          <span class="a-btn wide"><i data-ic="nav"></i>Navigate</span>
+          <small class="a-muted">Routing sends your location to the map provider. It stays private from the user.</small>
+        </div>
+        <hr class="a-div">
+        <div class="a-swrow on"><span><b>Share saved location</b><small>Share your saved address with friends. No live tracking.</small></span><span class="a-sw"><i></i></span></div>
+      </div>
+      <i data-safefabs></i>
+    </section>
+
+    <!-- Request help from staff (StaffHelpScreen) -->
+    <section class="scr a" id="s-staffhelp">
+      <div class="statusbar" data-t="8:31"></div>
+      <header class="a-bar qx-r"><span class="a-ib"><i data-ic="back"></i></span></header>
+      <div class="sh2">
+        <h1 class="a-h">Request help from staff</h1>
+        <p class="a-muted">Olive Branch will securely connect you with an available staff member.</p>
+        <div class="sh-skel-row" id="sh-ic"><i class="sh-skel-av"></i><div class="sh-skel-bars"><i></i><i></i></div></div>
+        <p class="sp-st" id="sh-st">Looking for staff members…</p>
+        <span class="a-btn out wide">Cancel request</span>
+      </div>
+      <i data-safefabs></i>
+    </section>
+
+    <!-- Account activity (UserActivityHistoryScreen.kt) -->
+    <section class="scr a" id="s-activity">
+      <div class="statusbar" data-t="6:42"></div>
+      <div class="scroll a-pad" style="padding-top:10px">
+        <span class="a-link"><i data-ic="back"></i> Safe home</span>
+        <div class="ob-hd"><span class="serif ob-brand">Olive Branch</span><h1>Account activity</h1><p class="a-muted">Search activity between optional local date and time values.</p></div>
+        <div class="act-range">
+          <div class="act-rbtn"><i data-ic="calendar"></i><span><small>From</small>Nov 23, 2026 · 00:00</span><i data-ic="clock"></i></div>
+          <div class="act-rbtn"><i data-ic="calendar"></i><span><small>To</small>Nov 30, 2026 · 18:42</span><i data-ic="clock"></i></div>
+        </div>
+        <div class="act2"><h3>Settings history</h3><div class="act-card-item"><b>Cover app changed</b><small>Nov 21, 2026 · 20:02:11 EST</small></div><span class="a-link">See more</span></div>
+        <div class="act2"><h3>Trigger history</h3><div class="act-card-item"><b>Daily Digest search</b><small>Nov 30, 2026 · 07:11:04 EST</small></div><span class="a-link">See more</span></div>
+        <div class="act2"><h3>PIN attempt history</h3>
+          <div class="act-card-item"><b>Incorrect PIN</b><small>Nov 30, 2026 · 14:14:09 EST</small></div>
+          <div class="act-card-item"><b>Incorrect PIN</b><small>Nov 30, 2026 · 14:13:22 EST</small></div><span class="a-link">See more</span></div>
+        <div class="act2"><h3>Privacy events</h3><div class="act-card-item"><b>Screenshot blocked</b><small>Nov 27, 2026 · 18:30:18 EST</small></div><span class="a-link">See more</span></div>
+      </div>
+      <i data-safefabs></i>
+    </section>
+
+    <!-- Settings (UserSettingsScreen.kt) -->
+    <section class="scr a" id="s-settings">
+      <div class="statusbar" data-t="6:44"></div>
+      <header class="a-bar qx-r"><span class="a-ib"><i data-ic="back"></i></span><h1>Settings</h1><i data-pullchain></i></header>
+      <div class="a-tabs scrollable"><span class="on" id="st-profile">Profile</span><span>Password</span><button id="st-privacy">Privacy</button><span>Permissions</span></div>
+      <div class="scroll a-pad" id="set-profile">
+        <div class="set-sec-card">
+          <h3 class="a-sec" style="margin-top:0!important">Cover and private entry</h3>
+          <b>Choose your cover app</b>
+          <p class="a-muted small">The app stays open. Its icon and name update after you return to the Home screen.</p>
+          <div class="set-cover-stack"><span class="pick2 on" id="pick-news"><i data-ic="news"></i>News App · Daily Digest</span><button class="pick2" id="pick-fit"><i data-ic="dumbbell"></i>Olive Fitness</button></div>
+          <b>Choose an entry method</b>
+          <p class="a-muted small">Preferred method: New PIN. Safe entry uses your PIN unless you switch to device lock.</p>
+          <span class="a-btn out sm wide">Set up and use device lock</span>
+        </div>
+        <div class="set-sec-card">
+          <h3 class="a-sec" style="margin-top:0!important">Profile and location</h3>
+          <div class="a-field"><label>Full name (required)</label>Noor Haddad</div>
+          <span class="a-btn wide">Save settings</span>
+        </div>
+      </div>
+      <div class="scroll a-pad" id="set-privacy" hidden>
+        <div class="set-sec-card">
+          <div><b>Quick help</b><p class="a-muted small" style="margin-top:4px">In the cover app's Account or Settings tab, hold the Olive icon for 2 seconds to send an emergency alert and report to admins.</p></div>
+          <hr class="a-div">
+          <div class="a-swrow static"><span><b>Block screenshots and recordings</b><small>Protect this account's screens on this device.</small></span><span class="a-sw on"><i></i></span></div>
+          <hr class="a-div">
+          <div class="set-slider-wrap">
+            <div class="row-sb"><b>Idle lock delay</b><span class="a-link">1 min</span></div>
+            <div class="set-slider"><i></i><b></b></div>
+            <div class="set-ticks"><span>1 min</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7 min</span></div>
+            <p class="a-muted small">A 1- or 2-minute delay is recommended.</p>
+          </div>
+          <hr class="a-div">
+          <div class="a-swrow static"><span><b>Recent file caching</b><small>Keeps recently opened documents cached in app-private encrypted storage up to 250 MB so previously viewed files remain available temporarily.</small></span><span class="a-sw"><i></i></span></div>
+        </div>
+      </div>
+      <button class="fab2" tabindex="-1" aria-label="Support"><i data-ic="plus"></i></button>
+      <button class="qx2" id="qx-set" aria-label="Quick exit"><i data-ic="x"></i>Quick exit</button>
+    </section>
+
+    <!-- ===================== OLIVE TREE: ADMIN ===================== -->
+    <!-- AdminDashboard.kt + EmergencyAlertDialog -->
+    <section class="scr a" id="s-admin">
+      <div class="statusbar" data-t="23:11"></div>
+      <div class="scroll a-pad">
+        <header class="ot-h"><div><span class="serif ot-t">Olive Tree</span><h2>Admin panel</h2><small class="a-muted">Signed in as marcus</small></div><span class="a-ib"><i data-ic="gear"></i></span></header>
+        <div class="ad-cnt"><div><b>184</b>Users</div><div><b>61</b>Safe Contacts</div><div><b>12</b>Staff</div><div><b>3</b>Admins</div></div>
+        <div class="ad-tix"><div><b>9</b><small>Open tickets</small></div><div><b>214</b><small>Closed tickets</small></div></div>
+        <div class="a-ocard ad-em"><b>Emergency response</b><small class="a-muted">Emergency alerts, shared reports and live locations.</small><button class="a-btn" id="a-emerg">Emergency response</button></div>
+        <div class="ot-card"><i data-ic="shield"></i><div><b>Safety-plan consultations</b><small>View user safety plans.</small></div><i data-ic="arrow"></i></div>
+        <div class="ot-card"><i data-ic="people"></i><div><b>Accounts</b><small>View and manage accounts.</small></div><i data-ic="arrow"></i></div>
+        <div class="ot-card"><i data-ic="chart"></i><div><b>Staff management</b><small>View staff workloads.</small></div><i data-ic="arrow"></i></div>
+        <div class="ot-card"><i data-ic="chat"></i><div><b>Escalation chats</b><small>View escalated support chats.</small></div><i data-ic="arrow"></i></div>
+        <div class="ot-card" id="a-orgmap"><i data-ic="pin"></i><div><b>Live location map</b><small>See all user locations.</small></div><i data-ic="arrow"></i></div>
+        <span class="a-btn out wide">Sign out?</span>
+      </div>
+      <div class="scrim dark" id="pop-scrim"></div>
+      <div class="emg-pop" id="emg-pop">
+        <div class="ep-h"><span class="ep-ic"><i data-ic="warn"></i></span><div><span class="ep-pill">Emergency</span><b>A user requested emergency assistance.</b></div><span class="ep-x"><i data-ic="x"></i></span></div>
+        <div class="ep-b">
+          <div class="ep-who"><span><i data-ic="person"></i></span><div><b>noor</b><small>Dec 4, 2026 · 23:11</small></div></div>
+          <div class="ep-map" style="height:210px;border:1px solid #C8D2BF"><svg id="pop-svg" viewBox="0 0 390 600" preserveAspectRatio="xMidYMid slice"></svg><span class="ep-live"><i></i>Live</span></div>
+          <button class="a-btn wide" id="pop-track"><i data-ic="locate"></i>Track live location</button>
+          <span class="a-btn out wide"><i data-ic="note"></i>Emergency response</span>
+        </div>
+      </div>
+    </section>
+    <!-- AdminEmergencyResponse.kt -->
+    <section class="scr a" id="s-resp">
+      <div class="statusbar" data-t="23:14"></div>
+      <header class="er-headbar"><span class="a-ib"><i data-ic="back"></i></span><div><h1>Emergency response</h1><small>Emergency alerts, shared reports and live locations.</small></div></header>
+      <div class="scroll a-pad">
+        <div class="er-seg"><span class="on" id="seg-active">Active <b id="n-active">1</b></span><span id="seg-res">Resolved <b id="n-res">0</b></span></div>
+        <div class="er-card" id="alert">
+          <div class="er-h"><span class="er-ic"><i data-ic="warn" class="w"></i><i data-ic="check" class="c"></i></span><div><b>noor</b><small><i data-ic="clock"></i>Dec 4, 2026 · 23:11:42</small></div><span class="ep-pill">Emergency</span></div>
+          <div class="er-b">
+            <span class="a-btn wide"><i data-ic="pdf"></i>Open report PDF</span>
+            <button class="a-btn out wide" id="b-track"><i data-ic="locate"></i>Track live location</button>
+            <hr class="a-div">
+            <button class="a-btn tonal wide" id="b-resolve"><i data-ic="check" class="t1"></i><i data-ic="replay" class="t2"></i><span class="t1">Mark as resolved</span><span class="t2">Reopen request</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="scr a" id="s-map">
+      <div class="map"><svg class="map-svg" id="map-svg" viewBox="0 0 390 800" preserveAspectRatio="xMidYMid slice"></svg></div>
+      <div class="om-top"><button class="a-ib" id="map-back"><i data-ic="back"></i></button><b>Live location map</b></div>
+      <div class="mc-stack om-stack"><span class="mc-b"><i data-ic="plus"></i></span><span class="mc-b"><i data-ic="minus"></i></span><span class="mc-b" title="Search"><i data-ic="search"></i></span><span class="mc-b"><i data-ic="compass"></i></span></div>
+      <div class="sheet om-card" id="sheet">
+        <div class="row-sb"><b>noor</b><span class="om-live" style="color:#354E2C"><i></i>Live</span></div>
+        <div class="om-coords"><span><small class="a-muted">Latitude:</small> 43.66291</span><span><small class="a-muted">Longitude:</small> -79.40570</span></div>
+        <p class="a-muted small">Accuracy ±6.0 m · Updated Dec 4, 23:11:42</p>
+      </div>
+    </section>
+
+
+    <!-- Preferred language: the app ships in five languages (res/values, -ar, -es, -fr, -zh-rCN) -->
+    <section class="scr a" id="s-lang">
+      <div class="statusbar" data-t="9:12"></div>
+      <header class="a-bar qx-r"><span class="a-ib"><i data-ic="back"></i></span><h1>Language</h1></header>
+      <div class="scroll a-pad">
+        <p class="a-muted">Olive Branch is available in five languages.</p>
+        <div class="lg-row" id="lg-en"><b>English</b><small>Safety plan questionnaire</small></div>
+        <div class="lg-row" id="lg-ar"><b>العربية</b><small dir="rtl">استبيان خطة السلامة</small></div>
+        <div class="lg-row" id="lg-es"><b>Español</b><small>Cuestionario del plan de seguridad</small></div>
+        <div class="lg-row" id="lg-fr"><b>Français</b><small>Questionnaire du plan de sécurité</small></div>
+        <div class="lg-row" id="lg-zh"><b>简体中文</b><small>安全计划问卷</small></div>
+      </div>
+      <i data-safefabs></i>
+    </section>
+
+    <!-- Appearance with the lamp pull-chain (AppearanceSettings.kt: AppearancePullChain) -->
+    <section class="scr a" id="s-theme">
+      <div class="statusbar" data-t="9:14"></div>
+      <header class="a-bar qx-r"><span class="a-ib"><i data-ic="back"></i></span><h1>Appearance</h1></header>
+      <div class="pc" id="pc"><i data-pullchain-inner></i><button class="pc-fob" id="pc-fob" aria-label="Pull to switch light and dark"></button></div>
+      <div class="scroll a-pad">
+        <p class="a-muted">Follow the system, or choose light or dark yourself.</p>
+        <div class="a-chips"><span class="on" id="th-sys">System</span><span id="th-light">Light</span><span id="th-dark">Dark</span></div>
+        <div class="a-ocard"><b>Quick switch</b><small class="a-muted">Pull the chain at the top of any screen to flip between light and dark.</small></div>
+      </div>
+      <i data-safefabs></i>
+    </section>
+
+    <!-- Interactive walkthrough (WalkthroughCoachmarkOverlay.kt) -->
+    <section class="scr a" id="s-walk">
+      <div class="statusbar" data-t="9:16"></div>
+      <header class="a-bar qx-r"><span class="a-ib"><i data-ic="back"></i></span><h1>Walkthrough</h1></header>
+      <div class="scroll a-pad">
+        <div class="ob-hd"><span class="serif ob-brand">Olive Branch</span><h1>Table of contents</h1><p class="a-muted">Pick any feature from the Table of Contents to start an interactive guided tour right inside the live Olive Branch screens.</p></div>
+        <button class="wk-start-card" id="wk-plan"><span class="wk-ic"><i data-ic="play"></i></span><div><b>Start full walkthrough</b><small class="a-muted" style="display:block">46 interactive steps across every screen</small></div></button>
+        <h3 class="wk-cat-h">1. Privacy &amp; entry</h3>
+        <div class="wk-row"><span class="wk-ic"><i data-ic="lock"></i></span><div><b>Cover apps, trigger word &amp; PIN</b><small>Disguised entry, PIN attempts, and quick exit back to your cover app.</small></div><em>9 steps</em></div>
+        <h3 class="wk-cat-h">2. Core safety tools</h3>
+        <div class="wk-row"><span class="wk-ic"><i data-ic="shield_chk"></i></span><div><b>Safety plan</b><small>Build primary and backup safety checklists, save offline, share with trusted contacts, or request staff consultation.</small></div><em>8 steps</em></div>
+        <div class="wk-row"><span class="wk-ic"><i data-ic="chat"></i></span><div><b>Friends, messages, voice, media &amp; calls</b><small>Add friends or 48h invites, send chat-only voice notes, share media, call, search, unsend, and check Chat Info.</small></div><em>14 steps</em></div>
+        <h3 class="wk-cat-h">3. Support &amp; emergency</h3>
+        <div class="wk-row"><span class="wk-ic"><i data-ic="headset"></i></span><div><b>Staff help &amp; support chats</b><small>Open the Support menu (+) to request an organization staff advocate.</small></div><em>8 steps</em></div>
+        <h3 class="wk-cat-h">4. Account &amp; security</h3>
+        <div class="wk-row"><span class="wk-ic"><i data-ic="history"></i></span><div><b>Account activity &amp; password recovery</b><small>Review login events, configure idle lock, and verify recovery.</small></div><em>7 steps</em></div>
+      </div>
+      <div class="wk-coach" id="wk-coach"><div class="wk-coach-top"><small>Step <span id="wk-n">1</span> of 46</small><span class="a-link">Skip</span></div><b>Safety plan</b><p>Build primary and backup safety checklists.</p><div><span class="a-link">Back</span><button class="a-btn sm wk-next" id="wk-next">Next →</button></div></div>
+      <i data-safefabs></i>
+    </section>
+
+    <!-- Safety plan questionnaire (AccountOnboarding.kt: SafetyPlanQuestionnaireForm, Step 6 of onboarding) -->
+    <section class="scr a" id="s-quest">
+      <div class="statusbar" data-t="7:06"></div>
+      <div class="scroll a-pad onb-body" id="q-scroll">
+        <div class="ob-hd"><span class="serif ob-brand">Olive Branch</span><h1>Your profile</h1><p class="a-muted">Safety plan questionnaire</p></div>
+        <div class="onb-prog" id="q-prog"></div>
+        <p class="a-muted small">These optional questions tailor your starting safety-plan documents and checklist items. Everything stays in your private account profile and can be updated anytime.</p>
+        <div class="q-sec" id="q-abuse">
+          <b>Type of abuse experienced</b>
+          <small>Select any that apply to tailor safety, digital security, evidence, and support steps.</small>
+          <div class="q-list">
+            <div class="q-opt cb"><i class="a-cb"></i><span>Physical abuse</span></div>
+            <button class="q-opt cb" id="q-a1"><i class="a-cb"></i><span>Emotional, verbal, or psychological abuse</span></button>
+            <div class="q-opt cb"><i class="a-cb"></i><span>Financial or economic abuse</span></div>
+            <button class="q-opt cb" id="q-a2"><i class="a-cb"></i><span>Digital abuse, monitoring, or stalking</span></button>
+            <div class="q-opt cb"><i class="a-cb"></i><span>Sexual abuse or coercion</span></div>
+            <div class="q-opt cb"><i class="a-cb"></i><span>Cultural, spiritual, or immigration-status abuse</span></div>
+          </div>
+        </div>
+        <hr class="a-div">
+        <div class="q-sec" id="q-imm">
+          <b>Immigration or residency status</b>
+          <small>Helps list the identification, permit, and legal support documents relevant to you.</small>
+          <div class="q-list">
+            <div class="q-opt rb on"><i></i><span>Prefer not to say</span></div>
+            <div class="q-opt rb"><i></i><span>Citizen</span></div>
+            <div class="q-opt rb"><i></i><span>Permanent resident</span></div>
+            <div class="q-opt rb"><i></i><span>Work, study, visitor, or sponsored permit</span></div>
+            <div class="q-opt rb"><i></i><span>Refugee or claimant</span></div>
+            <div class="q-opt rb"><i></i><span>Undocumented or unsure of status</span></div>
+          </div>
+        </div>
+        <hr class="a-div">
+        <div class="q-sec" id="q-dep">
+          <b>Dependants leaving with you</b>
+          <small>Select everyone who needs to leave safely with you.</small>
+          <div class="q-list">
+            <div class="q-opt cb"><i class="a-cb"></i><span>Children</span></div>
+            <div class="q-opt cb"><i class="a-cb"></i><span>Elderly or adult dependant</span></div>
+            <button class="q-opt cb" id="q-d3"><i class="a-cb"></i><span>Pets or assistance animals</span></button>
+          </div>
+        </div>
+        <hr class="a-div">
+        <div class="q-sec" id="q-fin">
+          <b>Financial access &amp; independence</b>
+          <small>Tailors money access, banking records, and emergency financial aid steps.</small>
+          <div class="q-list">
+            <div class="q-opt rb"><i></i><span>Prefer not to say</span></div>
+            <div class="q-opt rb"><i></i><span>I have my own money or account</span></div>
+            <button class="q-opt rb" id="q-f2"><i></i><span>Accounts are shared or monitored</span></button>
+            <div class="q-opt rb"><i></i><span>No independent access to money</span></div>
+          </div>
+        </div>
+        <hr class="a-div">
+        <div class="q-sec" id="q-tr">
+          <b>Transportation when leaving</b>
+          <small>Shapes your quick-grab and travel planning checklists.</small>
+          <div class="q-list">
+            <div class="q-opt rb"><i></i><span>Prefer not to say</span></div>
+            <div class="q-opt rb"><i></i><span>Own or primary vehicle</span></div>
+            <button class="q-opt rb" id="q-t2"><i></i><span>Public transit or walking</span></button>
+            <div class="q-opt rb"><i></i><span>Need a ride from a trusted contact or service</span></div>
+          </div>
+        </div>
+        <hr class="a-div">
+        <div class="q-sec" id="q-ci">
+          <b>Legal, health &amp; housing needs</b>
+          <small>Select any that apply so those documents and follow-up steps appear in your plan.</small>
+          <div class="q-list">
+            <div class="q-opt cb"><i class="a-cb"></i><span>Active court, custody, or protection orders</span></div>
+            <div class="q-opt cb"><i class="a-cb"></i><span>Marriage, separation, or parenting records needed</span></div>
+            <button class="q-opt cb" id="q-c3"><i class="a-cb"></i><span>Regular prescriptions or ongoing medical care</span></button>
+            <button class="q-opt cb" id="q-c4"><i class="a-cb"></i><span>Shared lease, rental, or mortgage obligations</span></button>
+          </div>
+        </div>
+        <div class="onb-nav-inline"><span class="a-btn out"><i data-ic="back"></i>Back</span><button class="a-btn" id="q-apply">Save and update plan</button></div>
+      </div>
+    </section>
+
+    <!-- Emergency information report contents (EmergencyReportPdf.kt) -->
+    <section class="scr a" id="s-report">
+      <div class="statusbar" data-t="23:12"></div>
+      <header class="a-bar qx-r"><span class="a-ib"><i data-ic="back"></i></span><h1>Emergency report</h1></header>
+      <div class="scroll a-pad rp">
+        <div class="rp-doc">
+          <h2>Emergency information report</h2>
+          <small class="a-muted" style="display:block;margin:-4px 0 10px">Created Dec 4, 2026 · 23:11 EST · Confidential — shared only with authorized administrators.</small>
+          <div class="rp-sec" id="rp-user"><b>User information</b><p>Name · Username · Date of birth · Abuser name · Other victims or household members · Home address · Emergency button coordinates · Situation</p></div>
+          <div class="rp-sec" id="rp-con"><b>Emergency contacts</b><p>The people she chose to be reached.</p></div>
+          <div class="rp-sec" id="rp-inc"><b>Incident reports</b><p>Title · Date of incident · Approximate time · Location of incident · Description · Attached media, with file, type and evidence tag</p></div>
+          <div class="rp-sec" id="rp-oth"><b>Other evidence</b><p>These files were marked as evidence but were not attached to an incident report.</p></div>
+          <small class="a-muted">Anything missing reads &ldquo;Not provided&rdquo;. &nbsp;Olive Branch emergency report - page 1</small>
+        </div>
+      </div>
+      <i data-safefabs></i>
+    </section>
+
+
+    <!-- Onboarding (AccountSignInAndRegistration.kt, AccountProfileSetup.kt, AppPinSetup): one screen, pages swapped by the tour -->
+    <section class="scr a" id="s-ob">
+      <div class="statusbar" data-t="7:02"></div>
+      <div class="scroll a-pad onb-body" id="ob-scroll">
+        <div class="ob-hd"><span class="serif ob-brand">Olive Branch</span><h1 id="ob-h">Create your User account</h1><p class="a-muted" id="ob-sub">Use these credentials when setting up another device.</p></div>
+        <div class="onb-prog"><div class="onb-dots" id="ob-dots"></div><div class="onb-meta"><small id="ob-step">Step 1 of 7</small><small id="ob-reqc">0 of 9 required</small></div></div>
+        <div class="ob-fields" id="ob-body"></div>
+        <div class="onb-nav-inline"><button class="a-btn out" id="ob-back"><i data-ic="back"></i>Back</button><button class="a-btn" id="ob-next">Create account <i data-ic="arrow"></i></button></div>
+      </div>
+      <div class="scrim" id="ob-scrim"></div>
+      <div class="a-dlg" id="ob-cover"></div>
+    </section>
+
+    <!-- Account recovery (Settings, password tab): always enabled via account password (strings from res/values) -->
+    <section class="scr a" id="s-recset">
+      <div class="statusbar" data-t="7:40"></div>
+      <header class="a-bar qx-r"><span class="a-ib"><i data-ic="back"></i></span><h1>Settings</h1><i data-pullchain></i></header>
+      <div class="a-tabs scrollable"><span>Profile</span><span class="on">Password</span><span>Privacy</span><span>Permissions</span></div>
+      <div class="scroll a-pad">
+        <div class="set-sec-card">
+          <div id="rc-card"><b>Account recovery</b><small class="a-muted" style="display:block;margin-top:4px">Use your Olive Branch account password to restore encrypted chats and files on a new device.</small><small class="a-muted warn">Once enabled, password recovery remains permanently active so you can always restore access to encrypted data across devices.</small><p class="rc-ok" id="rc-ok">Password recovery is active and stays enabled to protect your encrypted data.</p><span class="a-btn out" id="rc-change" style="margin-top:6px">Change recovery password</span></div>
+        </div>
+      </div>
+      <i data-safefabs></i>
+    </section>
+
+    <!-- Monday night: the phone, broken. Non-graphic: just a dark, cracked screen. -->
+    <section class="scr" id="s-cracked">
+      <svg class="crk" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice"><rect width="390" height="844" fill="#050606"/><g stroke="#cfd6d0" stroke-opacity=".5" stroke-width="1.6" fill="none"><path d="M262 0 L238 120 L292 210 L246 318 L300 430 L228 560"/><path d="M238 120 L150 168 L96 290"/><path d="M292 210 L360 262 L390 340"/><path d="M246 318 L132 372 L40 360"/><path d="M300 430 L372 520"/><path d="M228 560 L170 700 L190 844"/><path d="M150 168 L120 60"/></g><g stroke="#fff" stroke-opacity=".18" stroke-width="1" fill="none"><path d="M240 130 L180 150 M246 330 L170 340 M300 440 L340 480"/></g></svg>
+      <p class="crk-t">No signal</p>
+    </section>
+
+    <!-- Web: Get Olive Branch (AppDownloadInstructions.tsx) -->
+    <section class="scr web-s" id="s-getapp">
+      <header class="web-hd">
+        <span class="web-brand"><i data-ic="leaf"></i><span>olive<em>branch</em><i>®</i></span></span>
+        <span class="web-hd-r">Sign in <i data-ic="ne_arrow"></i></span>
+        <i data-pullchain></i>
+      </header>
+      <div class="ga-main">
+        <span class="web-back"><i data-ic="back"></i>Back to Little Grove</span>
+        <div class="ga-head">
+          <h1 class="serif">Get Olive Branch</h1>
+          <p>Install on Android, add Little Grove to your iPhone or iPad, or use Olive Branch in your browser.</p>
+        </div>
+        <div class="ga-plats">
+          <section class="wcard ga-and" id="ga-android">
+            <span class="wmark"><i data-ic="download"></i></span>
+            <h2>Android</h2>
+            <p>Download the latest signed release and open the APK on your Android device to install it.</p>
+            <span class="wbtn"><i data-ic="download"></i>Download signed APK</span>
+            <p class="ga-note">Android may ask you to allow your browser to install apps from outside the Play Store.</p>
+            <div class="ga-qrbox">
+              <div class="ga-qrwrap"><img class="ga-qr" src="/brand/android-download-qr.svg" alt="QR code for the latest signed Android app"></div>
+              <div><h3><i data-ic="scan"></i>On another device?</h3><p>Scan the code with your Android phone to download the APK there.</p></div>
+            </div>
+          </section>
+          <section class="wcard">
+            <span class="wmark"><i data-ic="smartphone"></i></span>
+            <h2>iPhone and iPad</h2>
+            <p>Add Little Grove to your Home Screen from Safari.</p>
+            <ol class="ga-guide">
+              <li><i data-ic="globe"></i><span><b>Open <u>Little Grove</u> in Safari</b></span></li>
+              <li><i data-ic="share_ios"></i><span><b>Tap Share in Safari</b></span></li>
+              <li><i data-ic="plus_sq"></i><div><b>Choose Add to Home Screen</b><small>Turn on &ldquo;Open as Web App&rdquo; if offered, then tap Add.</small></div></li>
+            </ol>
+            <p class="ga-note">Keep your personal entry link separately so you can return to Safe Space.</p>
+            <span class="web-back">Apple’s installation guide <i data-ic="ne_arrow"></i></span>
+          </section>
+        </div>
+        <section class="wcard ga-brow">
+          <span class="wmark"><i data-ic="globe"></i></span>
+          <div><h2>Use Olive Branch in your browser</h2><p>Sign in with your existing account or create one to get started.</p></div>
+          <div class="ga-brow-act"><span class="wbtn">Open the web app <i data-ic="ne_arrow"></i></span><span class="web-back">Create an account</span></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- Web: Sign in + Unlock encrypted access (AccountEntryPage.tsx, main.tsx) -->
+    <section class="scr web-s" id="s-websign">
+      <header class="web-hd">
+        <span class="web-brand"><i data-ic="leaf"></i><span>olive<em>branch</em><i>®</i></span></span>
+        <span class="web-hd-r">Get the app <i data-ic="arrow"></i></span>
+        <i data-pullchain></i>
+      </header>
+      <div class="ws-split">
+        <aside class="ws-rail">
+          <span class="wmark dark"><i data-ic="person"></i></span>
+          <h2 class="serif">Personal and safe contact accounts</h2>
+          <p>Choose the account type you registered with to continue.</p>
+          <span class="web-back light"><i data-ic="back"></i>Back to Little Grove</span>
+        </aside>
+        <div class="ws-form">
+          <h1>Sign in to Olive Branch</h1>
+          <div class="wf"><label>Account type</label><div class="winput sel"><span>Personal account</span><i data-ic="down"></i></div></div>
+          <div class="wf"><label>Username</label><div class="winput"><span class="val" id="ws-u"></span></div></div>
+          <div class="wf"><label>Password</label><div class="winput sel"><span class="val" id="ws-p"></span><i data-ic="eye"></i></div></div>
+          <button class="wbtn wide" id="ws-go">Sign in <i data-ic="arrow"></i></button>
+          <div class="ws-links"><span>Need an account? <b>Create an account →</b></span><span>Replace a lost personal link →</span></div>
+        </div>
+      </div>
+      <div class="scrim web-blur" id="ws-scrim"></div>
+      <div class="wb-modal" id="ws-modal">
+        <div class="wb-mtop"><h3 class="serif">Unlock encrypted access</h3><span class="wb-mx"><i data-ic="x"></i></span></div>
+        <p>Enter your Olive Branch account password (the same password you sign in with) to unlock encrypted documents and messages in this browser.</p>
+        <div class="wf"><label>Account password</label><div class="winput sel"><span class="val" id="ws-up"></span><i data-ic="eye"></i></div></div>
+        <div class="wb-act"><button class="wbtn pill" id="ws-unlock">Unlock</button><span class="wbtn pill exit">Quick Exit</span><span class="wbtn pill quiet">Sign out</span></div>
+      </div>
+    </section>
+
+    <!-- Web: Safe Space Dashboard (SafeAppLayout.tsx, SafeAppDashboard.tsx) -->
+    <section class="scr web-s" id="s-webhome">
+      <div class="wshell">
+        <aside class="wside">
+          <div class="wside-brand"><span class="wside-ic"><i data-ic="leaf"></i></span><div><b class="serif">Olive Branch</b><small>Safe Space</small></div></div>
+          <div class="wside-nav">
+            <small>WORKSPACE</small>
+            <span class="on"><i data-ic="home"></i>Home</span>
+            <span><i data-ic="shield_chk"></i>Safety plan</span>
+            <span><i data-ic="note"></i>Notes &amp; incidents</span>
+            <span><i data-ic="folder"></i>Documents</span>
+            <small>CONNECTIONS</small>
+            <span><i data-ic="chat"></i>Friends &amp; messages</span>
+            <span><i data-ic="people"></i>Trusted contacts</span>
+            <span><i data-ic="pin"></i>Location</span>
+            <span><i data-ic="headset"></i>Staff help</span>
+            <span><i data-ic="phone"></i>Hotlines</span>
+            <small>ACCOUNT</small>
+            <span><i data-ic="person"></i>My profile</span>
+            <span><i data-ic="history"></i>Account activity</span>
+            <span><i data-ic="book"></i>Walkthrough</span>
+            <span><i data-ic="gear"></i>Settings</span>
+          </div>
+          <div class="wside-user"><span class="wside-av">N</span><div><b>@noor</b><small>Signed in</small></div></div>
+        </aside>
+        <div class="wmain">
+          <header class="wmain-hd"><h1>Your Safe Space</h1><span class="wmain-gear"><i data-ic="gear"></i></span><i data-pullchain></i></header>
+          <div class="wplan-hero">
+            <div><h2 class="serif">Your safety plan</h2><p>Keep your next steps, important documents, and backup plan in one place.</p><span class="wbtn sage">Open safety plan <i data-ic="arrow"></i></span></div>
+            <span class="wplan-badge"><i data-ic="shield_chk"></i></span>
+          </div>
+          <h3 class="wsec-h">Your tools</h3>
+          <div class="wgrid">
+            <div class="wtask wb-tile" id="wh-msgs"><span class="wt-ic"><i data-ic="chat"></i></span><div><b>Friends &amp; messages</b><small>Pick up a conversation or find a friend.</small></div><i data-ic="arrow"></i></div>
+            <div class="wtask wb-tile" id="wh-docs"><span class="wt-ic"><i data-ic="folder"></i></span><div><b>Documents</b><small>Open your files and documents shared with you.</small></div><i data-ic="arrow"></i></div>
+            <div class="wtask"><span class="wt-ic"><i data-ic="note"></i></span><div><b>Notes &amp; incidents</b><small>Write a private note or record an incident.</small></div><i data-ic="arrow"></i></div>
+            <div class="wtask"><span class="wt-ic"><i data-ic="pin"></i></span><div><b>Location</b><small>See your location options.</small></div><i data-ic="arrow"></i></div>
+          </div>
+          <h3 class="wsec-h">Find support</h3>
+          <div class="wgrid">
+            <div class="wtask"><span class="wt-ic"><i data-ic="book"></i></span><div><b>Walkthrough</b><small>Interactive demo and table of contents for all features.</small></div><i data-ic="arrow"></i></div>
+            <div class="wtask"><span class="wt-ic"><i data-ic="people"></i></span><div><b>Trusted contacts</b><small>Manage the people in your support network.</small></div><i data-ic="arrow"></i></div>
+            <div class="wtask"><span class="wt-ic"><i data-ic="headset"></i></span><div><b>Staff help</b><small>Start a support conversation.</small></div><i data-ic="arrow"></i></div>
+            <div class="wtask"><span class="wt-ic"><i data-ic="phone"></i></span><div><b>Hotlines</b><small>Find a helpline you can call.</small></div><i data-ic="arrow"></i></div>
+          </div>
+          <footer class="wfooter"><span class="web-back">Sign out</span></footer>
+        </div>
+        <div class="wfloat">
+          <span class="wbtn pill emg"><i data-ic="warn"></i>Emergency</span>
+          <span class="wbtn pill exit"><i data-ic="logout"></i>Quick Exit</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Elise's phone in duo mode: the other end of the conversation -->
+    <section class="scr a" id="s2-chat">
+      <div class="statusbar" data-t="8:04"></div>
+      <header class="cv-bar"><span class="a-ib"><i data-ic="back"></i></span><span class="cv-av"><i data-ic="person"></i><em></em></span><div class="cv-t"><b>Noor</b><small>2 members</small></div><span class="a-ib"><i data-ic="phone"></i></span><span class="a-ib"><i data-ic="search"></i></span></header>
+      <div class="scroll chat-scroll"><div class="msgs" id="msgs2"></div></div>
+      <div class="composer2"><span class="a-ib"><i data-ic="attach"></i></span><div class="msgfield"><label>Message</label><span class="val" id="msg2-val"></span><i data-ic="mic"></i></div><button class="send2" id="msg2-send" disabled aria-label="Send"><i data-ic="send"></i></button></div>
+    </section>
+    <section class="scr night" id="s2-call">
+      <div class="statusbar" data-t="8:09"></div>
+      <div class="vc">
+        <div class="vc-top no-qx" id="vc2-top" hidden><b>Olive Branch</b><span class="vc-min"><i data-ic="down"></i></span></div>
+        <span class="vc-av"><i data-ic="headset"></i></span><h2>Noor</h2><p id="call2-st">Incoming call</p>
+        <div class="vc-btns">
+          <div class="vc-row" id="vc2-inc-btns"><span class="vc-end dec"><i data-ic="phone"></i><small>Decline</small></span><button id="call2-ans" class="vc-end ans"><i data-ic="phone"></i><small>Accept</small></button></div>
+          <div class="vc-row" id="vc2-act-btns" hidden><span id="vc2-mute"><i data-ic="mic"></i><small>Mute</small></span><span id="vc2-spk"><i data-ic="vol_off"></i><small>Speaker</small></span><span class="vc-end"><i data-ic="phone"></i><small>Leave call</small></span></div>
+        </div>
+      </div>
+    </section>
+    <section class="scr a" id="s2-tk">
+      <div class="statusbar" data-t="8:41"></div>
+      <header class="cv-bar"><span class="a-ib"><i data-ic="back"></i></span><span class="cv-av"><i data-ic="headset"></i><em></em></span><div class="cv-t"><b>Consult Ticket #7</b><small>Olive Staff</small></div><span class="a-ib"><i data-ic="search"></i></span></header>
+      <div class="scroll chat-scroll"><div class="msgs" id="tk2-msgs"></div></div>
+      <div class="composer2"><span class="a-ib"><i data-ic="attach"></i></span><div class="msgfield"><label>Message</label><span class="val"></span><i data-ic="mic"></i></div><button class="send2" disabled aria-label="Send"><i data-ic="send"></i></button></div>
+    </section>
+
+    <!-- ===================== OTHER ROLES ===================== -->
+    <!-- Support ticket chat, user/staff side (ConversationScreen, ticket variant) -->
+    <section class="scr a" id="s-ticket">
+      <div class="statusbar" data-t="8:32"></div>
+      <header class="cv-bar"><span class="a-ib"><i data-ic="back"></i></span><span class="cv-av"><i data-ic="headset"></i><em></em></span><div class="cv-t"><b id="tk-title">Support Ticket #12</b><small id="tk-sub">Support conversation</small></div><span class="a-ib"><i data-ic="search"></i></span></header>
+      <span class="qx-c" id="tk-qx" tabindex="-1"><i data-ic="x"></i></span>
+      <div class="tk-staff-bar" id="tk-staff-bar" hidden>
+        <button class="a-btn out sm wide" id="tk-admbtn"><i data-ic="shield"></i>Request admin help</button>
+        <span class="a-btn out sm wide" style="color:#A6322E;border-color:rgba(166,50,46,.5)">Close chat for everyone</span>
+      </div>
+      <div class="scroll chat-scroll" id="tk-scroll"><div class="msgs" id="tk-msgs"></div></div>
+      <div class="composer2"><span class="a-ib" id="tk-attach"><i data-ic="attach"></i></span><div class="msgfield"><label>Message</label><span class="val"></span><i data-ic="mic"></i></div><button class="send2" disabled aria-label="Send"><i data-ic="send"></i></button></div>
+    </section>
+
+    <!-- Elise: Safe Contact (SafeContactDashboard.kt) -->
+    <section class="scr a" id="s-safe">
+      <div class="statusbar" data-t="9:31"></div>
+      <div class="scroll a-pad">
+        <header class="ot-h"><div><span class="serif ot-t">Olive Branch</span><h2>Safe Contact</h2><p class="a-muted" style="margin-top:4px">Stay connected and respond when someone you trust reaches out.</p></div><span class="ob-acts2"><span class="a-ib"><i data-ic="camera"></i></span><span class="a-ib"><i data-ic="gear"></i></span></span></header>
+        <div class="sc-btn-stack"><span class="a-btn wide"><i data-ic="person"></i>My profile</span><span class="a-btn out wide"><i data-ic="pin"></i>Map view</span></div>
+        <h3 class="ob-sec">Private features</h3>
+        <div class="sc-card"><span><i data-ic="note"></i></span><div><b>Notes &amp; incidents</b><small>Keep your own private notes and incident records.</small></div><i data-ic="chev"></i></div>
+        <div class="sc-card"><span><i data-ic="chat"></i></span><div><b>Messages</b><small>Find trusted connections and keep conversations together.</small></div><i data-ic="chev"></i></div>
+        <button class="sc-card" id="sc-plan"><span><i data-ic="shield"></i></span><div><b>Safety plan</b><small>View safety plans that users have shared with you.</small></div><i data-ic="chev"></i></button>
+        <div class="sc-card"><span><i data-ic="folder"></i></span><div><b>Documents</b><small>Store your files and open documents shared with you.</small></div><i data-ic="chev"></i></div>
+        <div class="sc-card"><span><i data-ic="book"></i></span><div><b>Walkthrough</b><small>Interactive demo and table of contents for all features.</small></div><i data-ic="chev"></i></div>
+        <span class="a-btn out light wide" style="margin-top:6px">Sign out on this device</span>
+      </div>
+    </section>
+    <section class="scr a" id="s-shared">
+      <div class="statusbar" data-t="9:31"></div>
+      <header class="a-bar"><span class="a-ib"><i data-ic="back"></i></span></header>
+      <div class="scroll a-pad">
+        <h1 class="a-h">Safety plan</h1>
+        <p class="a-muted">Open plans that users have explicitly shared with your account.</p>
+        <button class="shp-card" id="sh-view"><i data-ic="shield"></i><div><b>noor</b><small class="a-muted" style="display:block">View shared plan</small></div><i data-ic="arrow"></i></button>
+      </div>
+    </section>
+    <section class="scr a" id="s-sharedplan">
+      <div class="statusbar" data-t="9:32"></div>
+      <div class="sp-topfixed">
+        <header class="a-bar"><button class="a-ib" id="sh-done" aria-label="Back"><i data-ic="back"></i></button><div class="sp-htit"><h1>Safety plan</h1><small>noor</small></div></header>
+        <div class="a-tabs"><span class="on">Primary plan</span><span>Backup plan</span></div>
+        <div class="sp-jump"><span class="done"><i data-ic="check"></i>Documents</span><span>Quick-grab</span><span class="done"><i data-ic="check"></i>Safe destination</span><span>Transportation</span><span>Trusted contact / safe place to stay</span><span>Finances</span><span>After leaving</span></div>
+        <div class="sp-prog"><div class="sp-progrow"><b>Checklist progress</b><span class="a-muted">Prepared: 12 / 31</span></div><div class="bar-p sp-bar"><i style="width:38.7%"></i></div></div>
+      </div>
+      <div class="sp-sheet">
+        <div class="sp-panel ro">
+          <small class="a-muted">Saved and synced.</small>
+          <h3>Important documents</h3>
+          <div class="sp-it on"><i class="a-cb"></i><span>Driver's licence / government-issued photo ID</span></div>
+          <div class="sp-it on"><i class="a-cb"></i><span>Birth certificates</span></div>
+          <div class="sp-it on"><i class="a-cb"></i><span>Passport / citizenship / immigration documents</span></div>
+          <div class="sp-it on"><i class="a-cb"></i><span>Health card</span></div>
+          <hr>
+          <h3>Safe destination</h3>
+          <div class="sp-it on"><i class="a-cb"></i><span>Choose a safe place to go.</span></div>
+          <div class="sp-it on"><i class="a-cb"></i><span>Write down the address and how to find it.</span></div>
+        </div>
+        <span class="a-btn out wide">Documents</span>
+        <p class="a-muted small src">Planning guidance: Public Health Agency of Canada. Adapt these prompts with someone you trust.</p>
+      </div>
+    </section>
+
+    <!-- Priya: Staff (StaffDashboard.kt) -->
+    <section class="scr a" id="s-staff">
+      <div class="statusbar" data-t="9:40"></div>
+      <div class="scroll a-pad">
+        <header class="ot-h"><div><span class="serif ot-t">Olive Tree</span><h2>Staff panel</h2><small class="a-muted">Signed in as priya</small></div><span class="a-ib"><i data-ic="gear"></i></span></header>
+        <button class="ot-card" id="st-plans"><i data-ic="shield"></i><div><b>Safety-plan consultations</b><small>View assigned safety plans.</small></div><em class="a-badge">1</em><i data-ic="arrow"></i></button>
+        <div class="ot-card"><i data-ic="chat"></i><div><b>Support chats</b><small>View assigned support chats.</small></div><em class="a-badge">1</em><i data-ic="arrow"></i></div>
+        <div class="ot-card"><i data-ic="pin"></i><div><b>Live location map</b><small>See all user locations.</small></div><i data-ic="arrow"></i></div>
+        <span class="a-btn out wide">Sign out?</span>
+      </div>
+    </section>
+    <section class="scr a" id="s-consult">
+      <div class="statusbar" data-t="9:41"></div>
+      <div class="scroll a-pad">
+        <span class="a-link">Back</span>
+        <div class="ob-hd"><span class="serif ob-brand">Olive Tree</span><h1>Safety-plan consultations</h1><p class="a-muted">View and edit plans shared with you.</p></div>
+        <div class="a-swrow static"><span><b>Available for new consultations</b></span><span class="a-sw on"><i></i></span></div>
+        <div class="a-ocard" style="border-radius:22px"><p class="a-coll" style="margin-top:0!important"><span style="flex:1">Assigned to you (1)</span><i data-ic="chevu"></i></p><hr class="a-div" style="margin:8px 0">
+          <button class="cs-item" id="st-open"><b>Consult Ticket #7</b><small class="pri">Plan Consults</small><small class="a-muted">Open the shared safety plan</small></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== END ===================== -->
+    <section class="scr night" id="s-end">
+      <div class="end">
+        <img class="end-logo" src="/brand/welcome_olive_logo.png" alt="Olive">
+        <p class="end-tag">Everyday on the outside. A safe space inside.</p>
+        <div class="end-apps">
+          <figure><img src="/brand/ic_news_launcher_art.png" alt=""><figcaption>Daily Digest</figcaption></figure>
+          <figure><img src="/brand/ic_fitness_launcher_art.png" alt=""><figcaption>Olive Fitness</figcaption></figure>
+          <figure><img src="/brand/ic_game_web-512.png" alt=""><figcaption>Little Grove</figcaption></figure>
+          <figure><img src="/brand/ic_branch_launcher_art.png" alt=""><figcaption>Olive Branch</figcaption></figure>
+          <figure><img src="/brand/ic_tree_launcher_art.png" alt=""><figcaption>Olive Tree</figcaption></figure>
+        </div>
+        <button class="btn glass" id="replay"><i data-ic="replay"></i>Again</button>
+      </div>
+    </section>
+
+    <!-- Normal Android Phone Home Screen while disguised ongoing call runs in background (VoipCallForegroundService) -->
+    <section class="scr night" id="s-phonehome">
+      <div class="ph-bar"><span>8:09</span><span class="ph-pill"><i></i><span id="ph-time">00:05</span></span><span class="ph-st"><i data-ic="signal"></i><i data-ic="wifi"></i><i data-ic="battery"></i></span></div>
+      <div class="ph-notif">
+        <div class="ph-nh"><span class="ph-nic"><i data-ic="leaf"></i></span><b>Olive Fitness</b><small>now</small></div>
+        <p class="ph-nt">Call running in background</p>
+        <div class="ph-nacts"><span>End call</span><span>Quick exit</span></div>
+      </div>
+      <div class="ph-hero">
+        <div class="ph-clock">8:09</div>
+        <div class="ph-date">Wed, Dec 3</div>
+      </div>
+      <div class="ph-search"><i data-ic="search"></i><span>Search phone &amp; web</span></div>
+      <div class="ph-grid">
+        <div class="ph-app"><span class="ph-ic ph-cal"><i data-ic="calendar"></i></span><small>Calendar</small></div>
+        <div class="ph-app"><span class="ph-ic ph-clk"><i data-ic="clock"></i></span><small>Clock</small></div>
+        <div class="ph-app"><span class="ph-ic ph-pht"><i data-ic="photo"></i></span><small>Photos</small></div>
+        <div class="ph-app"><span class="ph-ic ph-web"><i data-ic="globe"></i></span><small>Browser</small></div>
+        <div class="ph-app"><span class="ph-ic ph-msg"><i data-ic="chat"></i></span><small>Messages</small></div>
+        <div class="ph-app"><span class="ph-ic ph-map"><i data-ic="map"></i></span><small>Maps</small></div>
+        <div class="ph-app"><span class="ph-ic ph-cam"><i data-ic="camera"></i></span><small>Camera</small></div>
+        <div class="ph-app"><span class="ph-ic ph-fit"><img src="/brand/ic_fitness_launcher_art.png" alt=""></span><small>Olive Fitness</small></div>
+      </div>
+      <div class="ph-nav"><i></i></div>
+    </section>
+
+    <!-- Draggable floating call bubble overlay (VoiceCallScreen.kt DraggableCallBubble) -->
+    <button class="call-bubble" id="call-bubble" hidden aria-label="Return to call">
+      <span class="cb-orb"><i data-ic="phone"></i><em class="cb-dot"></em></span>
+      <span class="cb-time" id="cb-time">00:04</span>
+    </button>
+
+    <div class="flash" id="flash"></div>
+  </div>
+  <div class="caption" id="caption" role="status" aria-live="polite"><span id="caption-text"></span></div>
+  <div class="toast" id="toast"></div>
+  <span class="dtag" id="dtag1"></span>
+</div>
+<div id="device2" aria-hidden="true"><div id="screen2"></div><span class="dtag" id="dtag2"></span></div>
+<script type="module" src="./tour.js"></script>
+</body>
+</html>

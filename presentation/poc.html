@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Olive live device PoC</title>
+<style>body{margin:0;background:#111;color:#ddd;font:14px system-ui;display:flex;gap:16px;padding:16px}
+canvas{height:90vh;background:#000;border-radius:24px;cursor:pointer}
+#hud{min-width:220px}button{display:block;margin:4px 0;padding:6px 12px}</style></head>
+<body><canvas id="screen" width="640" height="1440"></canvas>
+<div id="hud"><div>status: <b id="st">-</b></div><div>size: <b id="sz">-</b></div><div>decoded FPS: <b id="fps">0</b></div>
+<div>input&rarr;frame latency: <b id="lat">-</b> ms (last), avg <b id="avg">-</b></div><div>frames: <b id="n">0</b></div>
+<button id="b">Back</button><button id="h">Home</button><button id="r">Recents</button><button id="rot">Rotate</button></div>
+<script type="module">
+import { LiveDevice } from './src/stream/LiveDevice.js';
+import { DeviceInput } from './src/input/DeviceInput.js';
+const bridge = 'ws://' + (location.host || '127.0.0.1:8787');
+const canvas = document.getElementById('screen'), $ = (i) => document.getElementById(i);
+const dev = new LiveDevice(canvas, { bridge }); const input = new DeviceInput(canvas, { bridge });
+let t0 = 0, lats = [];
+canvas.addEventListener('pointerdown', () => { t0 = performance.now(); });
+canvas.addEventListener('pointerup', () => { t0 = performance.now(); });
+dev.addEventListener('status', (e) => $('st').textContent = e.detail.state);
+dev.addEventListener('resize', (e) => $('sz').textContent = e.detail.width + 'x' + e.detail.height);
+dev.addEventListener('fps', (e) => { $('fps').textContent = e.detail.fps.toFixed(1); $('n').textContent = e.detail.decoded; });
+dev.addEventListener('frame', (e) => { if (t0) { const l = e.detail.t - t0; t0 = 0; lats.push(l); lats = lats.slice(-30); $('lat').textContent = l.toFixed(0); $('avg').textContent = (lats.reduce((a, b) => a + b, 0) / lats.length).toFixed(0); } });
+dev.onNeedKeyframe = () => input.send({ t: 'keyframe' });
+$('b').onclick = () => input.back(); $('h').onclick = () => input.home(); $('r').onclick = () => input.recents(); $('rot').onclick = () => input.rotate();
+dev.connect(); window.dev = dev; window.input = input;
+</script></body></html>

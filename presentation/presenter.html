@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Olive — Presenter</title>
+<link rel="icon" href="/brand/olive.svg">
+<style>
+body{margin:0;background:#11160f;color:#e6eedd;font:15px/1.4 system-ui,sans-serif;padding:24px}
+h1{font:600 13px/1 system-ui;letter-spacing:.2em;text-transform:uppercase;opacity:.6;margin:0 0 16px}
+#now{font-size:28px;margin:0 0 6px} #note{opacity:.8;min-height:2.8em} #state{opacity:.6;margin:8px 0 18px}
+button{background:#2b3a26;color:#fff;border:1px solid #4a5d40;border-radius:8px;padding:10px 16px;font:inherit;margin:0 6px 6px 0;cursor:pointer}
+ol{padding-left:22px} li{padding:4px 0;cursor:pointer;opacity:.75} li.cur{opacity:1;font-weight:600;color:#e8d27a} li.hold::after{content:'  ● live hold';color:#e8d27a;font-size:12px}
+#clock{float:right;font-variant-numeric:tabular-nums;font-size:22px}
+</style></head>
+<body>
+<span id="clock">00:00</span><h1>Olive · presenter</h1>
+<div id="now">—</div><div id="note"></div><div id="state"></div>
+<button data-c="prev">◀ Prev</button><button data-c="next">Next ▶</button><button data-c="pause">Pause / resume</button>
+<button data-c="focus">Give keys to device</button><button data-c="release">Release device</button><button data-c="restart">Restart</button>
+<ol id="cps"></ol>
+<script>
+const ch = new BroadcastChannel('olive-film'); const $ = (s) => document.querySelector(s);
+const send = (cmd, x = {}) => ch.postMessage({ type: 'cmd', cmd, ...x });
+document.querySelectorAll('button').forEach((b) => (b.onclick = () => send(b.dataset.c)));
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') send('next'); if (e.key === 'ArrowLeft') send('prev'); if (e.key === ' ') { e.preventDefault(); send('pause'); } });
+let built = '';
+ch.onmessage = ({ data: m }) => {
+  if (m.type !== 'state') return;
+  $('#now').textContent = m.label || '—'; $('#note').textContent = m.note || '';
+  $('#state').textContent = `${m.time.toFixed(1)}s / ${m.duration.toFixed(0)}s · ${m.paused ? 'paused' : m.moving ? 'playing' : m.hold ? 'LIVE HOLD: ' + m.hold + (m.focused ? ' (keys → device)' : '') : 'stopped'}`;
+  const sig = m.cps.map((c) => c.label).join();
+  if (sig !== built) { built = sig; $('#cps').innerHTML = m.cps.map((c) => `<li data-l="${c.label}" class="${c.hold ? 'hold' : ''}">${c.label} <small style="opacity:.5">${c.time.toFixed(1)}s</small></li>`).join('');
+    $('#cps').querySelectorAll('li').forEach((li) => (li.onclick = () => send('goto', { label: li.dataset.l }))); }
+  $('#cps').querySelectorAll('li').forEach((li, i) => li.classList.toggle('cur', i === m.index));
+};
+ch.postMessage({ type: 'hello' });
+const t0 = Date.now(); setInterval(() => { const s = (Date.now() - t0) / 1000 | 0; $('#clock').textContent = `${String(s / 60 | 0).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 1000);
+</script>
+</body></html>
